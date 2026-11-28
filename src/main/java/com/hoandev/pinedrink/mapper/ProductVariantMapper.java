@@ -118,5 +118,8 @@ public class ProductVariantMapper {
         if (request.getDisplayOrder() != null) {
             variant.setDisplayOrder(request.getDisplayOrder());
         }
+        if (request.getStatus() != null) {
+            variant.setStatus(request.getStatus().getValue());
+        }
     }
 }

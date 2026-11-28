@@ -4,7 +4,6 @@ import com.hoandev.pinedrink.entity.Category;
 import com.hoandev.pinedrink.entity.Product;
 import com.hoandev.pinedrink.entity.dto.request.Product.CreateProductRequest;
 import com.hoandev.pinedrink.entity.dto.request.Product.UpdateProductRequest;
-import com.hoandev.pinedrink.entity.dto.request.Product.UpdateProductStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ProductResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ProductSummaryResponse;
@@ -12,6 +11,7 @@ import com.hoandev.pinedrink.entity.enums.CategoryStatus;
 import com.hoandev.pinedrink.entity.enums.FileVisibility;
 import com.hoandev.pinedrink.entity.enums.ProductStatus;
 import com.hoandev.pinedrink.exception.BaseException;
+import com.hoandev.pinedrink.utils.HardDelete;
 import com.hoandev.pinedrink.exception.ErrorCode;
 import com.hoandev.pinedrink.mapper.ProductMapper;
 import com.hoandev.pinedrink.repository.CategoryRepository;
@@ -113,6 +113,9 @@ public class ProductServiceImpl implements ProductService {
             product.setCategory(category);
         }
         productMapper.updateEntity(product, request);
+        if (request.getStatus() != null && ProductStatus.ACTIVE == request.getStatus()) {
+            validateActiveCategory(product.getCategory());
+        }
         String uploadedImageUrl = uploadProductImage(imageFile);
         if (uploadedImageUrl != null) {
             product.setImageUrl(uploadedImageUrl);
@@ -134,30 +137,13 @@ public class ProductServiceImpl implements ProductService {
     /** {@inheritDoc} */
     @Override
     @Transactional
-    public ProductResponse updateStatus(String id, UpdateProductStatusRequest request) {
-        accessScopeService.assertSystemAccess();
-        Product product = getProductOrThrow(id);
-        if (ProductStatus.ACTIVE.getValue().equals(request.getStatus().getValue())) {
-            validateActiveCategory(product.getCategory());
-        }
-        product.setStatus(request.getStatus().getValue());
-        product = productRepository.save(product);
-        log.info("Product status updated: id={}, code={}, status={}", product.getId(), product.getCode(), product.getStatus());
-        return productMapper.toResponse(product);
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    @Transactional
     public void delete(String id) {
         accessScopeService.assertSystemAccess();
         Product product = getProductOrThrow(id);
-        if (ProductStatus.INACTIVE.getValue().equals(product.getStatus())) {
-            throw new BaseException(ErrorCode.PRODUCT_005);
-        }
-        product.setStatus(ProductStatus.INACTIVE.getValue());
-        productRepository.save(product);
-        log.info("Product deleted (soft): id={}, code={}", product.getId(), product.getCode());
+        String imageUrl = product.getImageUrl();
+        HardDelete.execute(productRepository, product);
+        deleteManagedProductImage(imageUrl);
+        log.info("Product deleted: id={}, code={}", product.getId(), product.getCode());
     }
 
     /** {@inheritDoc} */

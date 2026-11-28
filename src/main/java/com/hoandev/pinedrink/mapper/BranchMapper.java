@@ -157,5 +157,8 @@ public class BranchMapper {
         if (request.getAveragePreparationMinutes() != null) {
             branch.setAveragePreparationMinutes(request.getAveragePreparationMinutes());
         }
+        if (request.getStatus() != null) {
+            branch.setStatus(request.getStatus());
+        }
     }
 }

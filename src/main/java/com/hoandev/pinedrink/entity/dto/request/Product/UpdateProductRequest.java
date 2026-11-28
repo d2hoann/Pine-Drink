@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.entity.dto.request.Product;
 
+import com.hoandev.pinedrink.entity.enums.ProductStatus;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -47,4 +48,6 @@ public class UpdateProductRequest {
     private String availableSugarLevels;
 
     private String categoryId;
+
+    private ProductStatus status;
 }

@@ -12,6 +12,8 @@ public class ReportJobResponse {
     private String id;
     private String reportType;
     private String fileFormat;
+    private String branchId;
+    private String filters;
     private String status;
     private String fileUrl;
     private String errorMessage;

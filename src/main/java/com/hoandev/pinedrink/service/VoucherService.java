@@ -2,7 +2,6 @@ package com.hoandev.pinedrink.service;
 
 import com.hoandev.pinedrink.entity.dto.request.Voucher.CreateVoucherRequest;
 import com.hoandev.pinedrink.entity.dto.request.Voucher.UpdateVoucherRequest;
-import com.hoandev.pinedrink.entity.dto.request.Voucher.UpdateVoucherStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Voucher.VoucherResponse;
 import com.hoandev.pinedrink.entity.dto.response.Voucher.VoucherSummaryResponse;
@@ -30,14 +29,6 @@ public interface VoucherService {
      */
     VoucherResponse update(String id, UpdateVoucherRequest request);
 
-    /**
-     * Updates the status of a voucher.
-     *
-     * @param id      the ID of the voucher to update
-     * @param request the request containing the new status
-     * @return the updated voucher response
-     */
-    VoucherResponse updateStatus(String id, UpdateVoucherStatusRequest request);
     /**
      * Deletes a voucher.
      *

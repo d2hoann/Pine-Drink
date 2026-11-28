@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.entity;
 
+import com.hoandev.pinedrink.repository.result.SalesDetailReportResult;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -11,6 +12,25 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Entity
+@SqlResultSetMapping(name = "SalesDetailReportResultMapping", classes = @ConstructorResult(
+        targetClass = SalesDetailReportResult.class,
+        columns = {
+                @ColumnResult(name = "orderCode", type = String.class),
+                @ColumnResult(name = "completedAt", type = LocalDateTime.class),
+                @ColumnResult(name = "branchCode", type = String.class),
+                @ColumnResult(name = "branchName", type = String.class),
+                @ColumnResult(name = "productCode", type = String.class),
+                @ColumnResult(name = "productName", type = String.class),
+                @ColumnResult(name = "variantName", type = String.class),
+                @ColumnResult(name = "quantity", type = Integer.class),
+                @ColumnResult(name = "unitPrice", type = BigDecimal.class),
+                @ColumnResult(name = "lineTotal", type = BigDecimal.class),
+                @ColumnResult(name = "orderType", type = String.class),
+                @ColumnResult(name = "paymentMethod", type = String.class),
+                @ColumnResult(name = "customerName", type = String.class),
+                @ColumnResult(name = "totalRows", type = Long.class),
+                @ColumnResult(name = "reportTotal", type = BigDecimal.class)
+        }))
 @Table(name = "od_order")
 public class Order extends BaseEntity {
 

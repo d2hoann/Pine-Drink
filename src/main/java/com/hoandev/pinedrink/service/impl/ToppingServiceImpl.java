@@ -3,13 +3,13 @@ package com.hoandev.pinedrink.service.impl;
 import com.hoandev.pinedrink.entity.Topping;
 import com.hoandev.pinedrink.entity.dto.request.ProductTopping.CreateToppingRequest;
 import com.hoandev.pinedrink.entity.dto.request.ProductTopping.UpdateToppingRequest;
-import com.hoandev.pinedrink.entity.dto.request.ProductTopping.UpdateToppingStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ToppingResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ToppingSummaryResponse;
 import com.hoandev.pinedrink.entity.enums.FileVisibility;
 import com.hoandev.pinedrink.entity.enums.ToppingStatus;
 import com.hoandev.pinedrink.exception.BaseException;
+import com.hoandev.pinedrink.utils.HardDelete;
 import com.hoandev.pinedrink.exception.ErrorCode;
 import com.hoandev.pinedrink.mapper.ToppingMapper;
 import com.hoandev.pinedrink.repository.ToppingRepository;
@@ -119,27 +119,13 @@ public class ToppingServiceImpl implements ToppingService {
     /** {@inheritDoc} */
     @Override
     @Transactional
-    public ToppingResponse updateStatus(String id, UpdateToppingStatusRequest request) {
-        accessScopeService.assertSystemAccess();
-        Topping topping = getToppingOrThrow(id);
-        topping.setStatus(request.getStatus().getValue());
-        topping = toppingRepository.save(topping);
-        log.info("Topping status updated: id={}, code={}, status={}", topping.getId(), topping.getCode(), topping.getStatus());
-        return toppingMapper.toResponse(topping);
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    @Transactional
     public void delete(String id) {
         accessScopeService.assertSystemAccess();
         Topping topping = getToppingOrThrow(id);
-        if (ToppingStatus.INACTIVE.getValue().equals(topping.getStatus())) {
-            throw new BaseException(ErrorCode.TOPPING_003);
-        }
-        topping.setStatus(ToppingStatus.INACTIVE.getValue());
-        toppingRepository.save(topping);
-        log.info("Topping deleted (soft): id={}, code={}", topping.getId(), topping.getCode());
+        String imageUrl = topping.getImageUrl();
+        HardDelete.execute(toppingRepository, topping);
+        deleteManagedToppingImage(imageUrl);
+        log.info("Topping deleted: id={}, code={}", topping.getId(), topping.getCode());
     }
 
     /** {@inheritDoc} */

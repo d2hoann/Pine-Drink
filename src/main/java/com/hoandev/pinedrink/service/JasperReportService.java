@@ -1,6 +1,8 @@
 package com.hoandev.pinedrink.service;
 
 import com.hoandev.pinedrink.entity.dto.report.ProductCatalogReportDto;
+import com.hoandev.pinedrink.entity.dto.report.SalesDetailReportDto;
+import com.hoandev.pinedrink.entity.enums.ReportFileFormat;
 
 /**
  * Service dùng để render các template JasperReports.
@@ -17,4 +19,13 @@ public interface JasperReportService {
      * @return nội dung PDF dạng byte
      */
     byte[] generateProductCatalogPdf(ProductCatalogReportDto data);
+
+    /**
+     * Sinh bảng kê chi tiết bán hàng bằng Jasper.
+     *
+     * @param data dữ liệu đã chuẩn hóa cho mẫu báo cáo
+     * @param format định dạng PDF hoặc XLSX
+     * @return nội dung tệp dạng byte
+     */
+    byte[] generateSalesDetail(SalesDetailReportDto data, ReportFileFormat format);
 }

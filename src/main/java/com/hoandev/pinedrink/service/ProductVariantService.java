@@ -2,7 +2,6 @@ package com.hoandev.pinedrink.service;
 
 import com.hoandev.pinedrink.entity.dto.request.ProductTopping.CreateProductVariantRequest;
 import com.hoandev.pinedrink.entity.dto.request.ProductTopping.UpdateProductVariantRequest;
-import com.hoandev.pinedrink.entity.dto.request.ProductTopping.UpdateProductVariantStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ProductVariantResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ProductVariantSummaryResponse;
@@ -30,16 +29,6 @@ public interface ProductVariantService {
      * @return biến thể sản phẩm sau khi xử lý
      */
     ProductVariantResponse update(String productId, String variantId, UpdateProductVariantRequest request);
-
-    /**
-     * Cập nhật trạng thái của biến thể sản phẩm.
-     *
-     * @param productId định danh sản phẩm
-     * @param variantId định danh biến thể sản phẩm
-     * @param request dữ liệu để cập nhật trạng thái biến thể sản phẩm
-     * @return biến thể sản phẩm sau khi xử lý
-     */
-    ProductVariantResponse updateStatus(String productId, String variantId, UpdateProductVariantStatusRequest request);
 
     /**
      * Vô hiệu hóa biến thể của sản phẩm được chỉ định.

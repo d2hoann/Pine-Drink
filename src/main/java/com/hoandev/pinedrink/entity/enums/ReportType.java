@@ -3,7 +3,9 @@ package com.hoandev.pinedrink.entity.enums;
 /** Các loại báo cáo được sử dụng trong nghiệp vụ. */
 public enum ReportType implements BaseEnum {
     /** Danh mục hàng bán. */
-    PRODUCT_CATALOG("PRODUCT_CATALOG");
+    PRODUCT_CATALOG("PRODUCT_CATALOG"),
+    /** Bảng kê chi tiết các mặt hàng thuộc đơn đã hoàn tất. */
+    SALES_DETAIL("SALES_DETAIL");
 
     private final String value;
 

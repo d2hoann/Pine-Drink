@@ -1,6 +1,7 @@
 package com.hoandev.pinedrink.entity.dto.request.Voucher;
 
 import com.hoandev.pinedrink.entity.enums.DiscountType;
+import com.hoandev.pinedrink.entity.enums.EntityStatus;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -64,4 +65,6 @@ public class UpdateVoucherRequest {
     private LocalDateTime endAt;
 
     private List<@NotBlank(message = "Branch id must not be blank") String> branchIds;
+
+    private EntityStatus status;
 }

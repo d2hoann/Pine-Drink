@@ -2,7 +2,6 @@ package com.hoandev.pinedrink.controller;
 
 import com.hoandev.pinedrink.entity.dto.request.Category.CreateCategoryRequest;
 import com.hoandev.pinedrink.entity.dto.request.Category.UpdateCategoryRequest;
-import com.hoandev.pinedrink.entity.dto.request.Category.UpdateCategoryStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.BaseResponse;
 import com.hoandev.pinedrink.entity.dto.response.Category.CategoryOptionResponse;
 import com.hoandev.pinedrink.entity.dto.response.Category.CategoryResponse;
@@ -19,7 +18,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -116,23 +114,6 @@ public class CategoryController {
         log.info("Updating category with image: id={}", id);
         CategoryResponse response = categoryService.update(id, request, file);
         return ResponseEntity.ok(BaseResponse.success(response, "Category updated successfully"));
-    }
-
-    /**
-     * Cập nhật trạng thái của danh mục sản phẩm.
-     *
-     * @param id định danh danh mục sản phẩm
-     * @param request dữ liệu để cập nhật trạng thái danh mục sản phẩm
-     * @return phản hồi HTTP chứa kết quả danh mục sản phẩm
-     */
-    @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('PERM_CATEGORY_UPDATE')")
-    public ResponseEntity<BaseResponse<CategoryResponse>> updateStatus(
-            @PathVariable String id,
-            @Valid @RequestBody UpdateCategoryStatusRequest request) {
-        log.info("Updating category status: id={}, status={}", id, request.getStatus());
-        CategoryResponse response = categoryService.updateStatus(id, request);
-        return ResponseEntity.ok(BaseResponse.success(response, "Category status updated successfully"));
     }
 
     /**

@@ -3,7 +3,6 @@ package com.hoandev.pinedrink.service.impl;
 import com.hoandev.pinedrink.entity.Category;
 import com.hoandev.pinedrink.entity.dto.request.Category.CreateCategoryRequest;
 import com.hoandev.pinedrink.entity.dto.request.Category.UpdateCategoryRequest;
-import com.hoandev.pinedrink.entity.dto.request.Category.UpdateCategoryStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.Category.CategoryOptionResponse;
 import com.hoandev.pinedrink.entity.dto.response.Category.CategoryResponse;
 import com.hoandev.pinedrink.entity.dto.response.Category.CategorySummaryResponse;
@@ -12,6 +11,7 @@ import com.hoandev.pinedrink.entity.enums.CategoryStatus;
 import com.hoandev.pinedrink.entity.enums.FileVisibility;
 import com.hoandev.pinedrink.entity.enums.ProductStatus;
 import com.hoandev.pinedrink.exception.BaseException;
+import com.hoandev.pinedrink.utils.HardDelete;
 import com.hoandev.pinedrink.exception.ErrorCode;
 import com.hoandev.pinedrink.mapper.CategoryMapper;
 import com.hoandev.pinedrink.repository.CategoryRepository;
@@ -103,6 +103,7 @@ public class CategoryServiceImpl implements CategoryService {
         accessScopeService.assertSystemAccess();
         Category category = getCategoryOrThrow(id);
         String oldImageUrl = category.getImageUrl();
+        String oldStatus = category.getStatus();
         categoryMapper.updateEntity(category, request);
         String uploadedImageUrl = uploadCategoryImage(imageFile);
         if (uploadedImageUrl != null) {
@@ -111,8 +112,9 @@ public class CategoryServiceImpl implements CategoryService {
         String newImageUrl = category.getImageUrl();
         try {
             category = categoryRepository.save(category);
+            int affectedProducts = syncProductsByCategoryStatus(category, oldStatus);
             deleteReplacedCategoryImage(oldImageUrl, newImageUrl);
-            log.info("Category updated: id={}, code={}", category.getId(), category.getCode());
+            log.info("Category updated: id={}, code={}, status={}, syncedProducts={}", category.getId(), category.getCode(), category.getStatus(), affectedProducts);
             return categoryMapper.toResponse(category);
         } catch (RuntimeException ex) {
             if (uploadedImageUrl != null) {
@@ -125,40 +127,13 @@ public class CategoryServiceImpl implements CategoryService {
     /** {@inheritDoc} */
     @Override
     @Transactional
-    public CategoryResponse updateStatus(String id, UpdateCategoryStatusRequest request) {
-        accessScopeService.assertSystemAccess();
-        Category category = getCategoryOrThrow(id);
-        String oldStatus = category.getStatus();
-        category.setStatus(request.getStatus().getValue());
-        category = categoryRepository.save(category);
-        int affectedProducts = syncProductsByCategoryStatus(category, oldStatus);
-        log.info("Category status updated: id={}, code={}, status={}", category.getId(), category.getCode(), category.getStatus());
-        if (affectedProducts > 0) {
-            log.info("Products synced by category status update: categoryId={}, oldStatus={}, newStatus={}, count={}",
-                    category.getId(), oldStatus, category.getStatus(), affectedProducts);
-        }
-        return categoryMapper.toResponse(category);
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    @Transactional
     public void delete(String id) {
         accessScopeService.assertSystemAccess();
         Category category = getCategoryOrThrow(id);
-        if (CategoryStatus.INACTIVE.getValue().equals(category.getStatus())) {
-            throw new BaseException(ErrorCode.CATEGORY_003);
-        }
-        category.setStatus(CategoryStatus.INACTIVE.getValue());
-        categoryRepository.save(category);
-        int affectedProducts = updateProductsByCategory(
-                category.getId(),
-                ProductStatus.ACTIVE.getValue(),
-                ProductStatus.INACTIVE.getValue());
-        log.info("Category deleted (soft): id={}, code={}", category.getId(), category.getCode());
-        if (affectedProducts > 0) {
-            log.info("Products inactivated by category delete: categoryId={}, count={}", category.getId(), affectedProducts);
-        }
+        String imageUrl = category.getImageUrl();
+        HardDelete.execute(categoryRepository, category);
+        deleteManagedCategoryImage(imageUrl);
+        log.info("Category deleted: id={}, code={}", category.getId(), category.getCode());
     }
 
     /** {@inheritDoc} */

@@ -64,6 +64,9 @@ public class VoucherMapper {
         voucher.setUsageLimitPerCustomer(request.getUsageLimitPerCustomer());
         voucher.setStartAt(request.getStartAt());
         voucher.setEndAt(request.getEndAt());
+        if (request.getStatus() != null) {
+            voucher.setStatus(request.getStatus().getValue());
+        }
     }
 
     /**

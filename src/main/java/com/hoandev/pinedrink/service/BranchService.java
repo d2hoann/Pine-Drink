@@ -2,7 +2,6 @@ package com.hoandev.pinedrink.service;
 
 import com.hoandev.pinedrink.entity.dto.request.Branch.CreateBranchRequest;
 import com.hoandev.pinedrink.entity.dto.request.Branch.UpdateBranchRequest;
-import com.hoandev.pinedrink.entity.dto.request.Branch.UpdateBranchStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.Branch.BranchOptionResponse;
 import com.hoandev.pinedrink.entity.dto.response.Branch.BranchResponse;
 import com.hoandev.pinedrink.entity.dto.response.Branch.BranchSummaryResponse;
@@ -30,15 +29,6 @@ public interface BranchService {
      * @return thông tin chi nhánh đã cập nhật
      */
     BranchResponse update(String id, UpdateBranchRequest request);
-
-    /**
-     * Cập nhật trạng thái chi nhánh (kích hoạt/vô hiệu hóa).
-     *
-     * @param id mã chi nhánh
-     * @param request yêu cầu cập nhật trạng thái
-     * @return thông tin chi nhánh đã cập nhật
-     */
-    BranchResponse updateStatus(String id, UpdateBranchStatusRequest request);
 
     /**
      * Xóa một chi nhánh.

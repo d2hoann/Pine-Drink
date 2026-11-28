@@ -2,7 +2,6 @@ package com.hoandev.pinedrink.controller;
 
 import com.hoandev.pinedrink.entity.dto.request.Voucher.CreateVoucherRequest;
 import com.hoandev.pinedrink.entity.dto.request.Voucher.UpdateVoucherRequest;
-import com.hoandev.pinedrink.entity.dto.request.Voucher.UpdateVoucherStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.BaseResponse;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Voucher.VoucherResponse;
@@ -19,7 +18,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -77,23 +75,6 @@ public class VoucherController {
         log.info("Updating voucher: id={}", id);
         VoucherResponse response = voucherService.update(id, request);
         return ResponseEntity.ok(BaseResponse.success(response, "Voucher updated successfully"));
-    }
-
-    /**
-     * Cập nhật trạng thái của mã ưu đãi.
-     *
-     * @param id định danh mã ưu đãi
-     * @param request dữ liệu để cập nhật trạng thái mã ưu đãi
-     * @return phản hồi HTTP chứa kết quả mã ưu đãi
-     */
-    @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('PERM_VOUCHER_UPDATE')")
-    public ResponseEntity<BaseResponse<VoucherResponse>> updateStatus(
-            @PathVariable String id,
-            @Valid @RequestBody UpdateVoucherStatusRequest request) {
-        log.info("Updating voucher status: id={}, status={}", id, request.getStatus());
-        VoucherResponse response = voucherService.updateStatus(id, request);
-        return ResponseEntity.ok(BaseResponse.success(response, "Voucher status updated successfully"));
     }
 
     /**

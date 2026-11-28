@@ -23,6 +23,8 @@ public class ReportJobMapper {
                 .id(job.getId())
                 .reportType(job.getReportType())
                 .fileFormat(job.getFileFormat())
+                .branchId(job.getBranch() == null ? null : job.getBranch().getId())
+                .filters(job.getFilters())
                 .status(job.getStatus())
                 .fileUrl(job.getFileUrl())
                 .errorMessage(job.getErrorMessage())

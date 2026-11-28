@@ -1,6 +1,7 @@
 package com.hoandev.pinedrink.repository;
 
 import com.hoandev.pinedrink.entity.Order;
+import com.hoandev.pinedrink.repository.custom.OrderRepositoryCustom;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,7 +17,7 @@ import java.util.Optional;
 
 /** Truy vấn và lưu dữ liệu đơn hàng. */
 @Repository
-public interface OrderRepository extends JpaRepository<Order, String> {
+public interface OrderRepository extends JpaRepository<Order, String>, OrderRepositoryCustom {
     /**
      * Tìm đơn hàng theo mã đơn hàng duy nhất.
      *

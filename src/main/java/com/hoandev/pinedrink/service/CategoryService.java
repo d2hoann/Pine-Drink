@@ -2,7 +2,6 @@ package com.hoandev.pinedrink.service;
 
 import com.hoandev.pinedrink.entity.dto.request.Category.CreateCategoryRequest;
 import com.hoandev.pinedrink.entity.dto.request.Category.UpdateCategoryRequest;
-import com.hoandev.pinedrink.entity.dto.request.Category.UpdateCategoryStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.Category.CategoryOptionResponse;
 import com.hoandev.pinedrink.entity.dto.response.Category.CategoryResponse;
 import com.hoandev.pinedrink.entity.dto.response.Category.CategorySummaryResponse;
@@ -49,15 +48,6 @@ public interface CategoryService {
      * @return danh mục sản phẩm sau khi xử lý
      */
     CategoryResponse update(String id, UpdateCategoryRequest request, MultipartFile imageFile);
-
-    /**
-     * Cập nhật trạng thái của danh mục sản phẩm.
-     *
-     * @param id định danh danh mục sản phẩm
-     * @param request dữ liệu để cập nhật trạng thái danh mục sản phẩm
-     * @return danh mục sản phẩm sau khi xử lý
-     */
-    CategoryResponse updateStatus(String id, UpdateCategoryStatusRequest request);
 
     /**
      * Vô hiệu hóa danh mục và đồng bộ trạng thái sản phẩm của danh mục.

@@ -2,7 +2,6 @@ package com.hoandev.pinedrink.service;
 
 import com.hoandev.pinedrink.entity.dto.request.Product.CreateProductRequest;
 import com.hoandev.pinedrink.entity.dto.request.Product.UpdateProductRequest;
-import com.hoandev.pinedrink.entity.dto.request.Product.UpdateProductStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ProductResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ProductSummaryResponse;
@@ -46,15 +45,6 @@ public interface ProductService {
      * @return sản phẩm sau khi xử lý
      */
     ProductResponse update(String id, UpdateProductRequest request, MultipartFile imageFile);
-
-    /**
-     * Cập nhật trạng thái của sản phẩm.
-     *
-     * @param id định danh sản phẩm
-     * @param request dữ liệu để cập nhật trạng thái sản phẩm
-     * @return sản phẩm sau khi xử lý
-     */
-    ProductResponse updateStatus(String id, UpdateProductStatusRequest request);
 
     /**
      * Ngừng bán sản phẩm bằng cách cập nhật trạng thái.

@@ -4,13 +4,13 @@ import com.hoandev.pinedrink.entity.Branch;
 import com.hoandev.pinedrink.entity.BranchHours;
 import com.hoandev.pinedrink.entity.dto.request.Branch.CreateBranchRequest;
 import com.hoandev.pinedrink.entity.dto.request.Branch.UpdateBranchRequest;
-import com.hoandev.pinedrink.entity.dto.request.Branch.UpdateBranchStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.Branch.BranchOptionResponse;
 import com.hoandev.pinedrink.entity.dto.response.Branch.BranchResponse;
 import com.hoandev.pinedrink.entity.dto.response.Branch.BranchSummaryResponse;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.enums.BranchStatus;
 import com.hoandev.pinedrink.exception.BaseException;
+import com.hoandev.pinedrink.utils.HardDelete;
 import com.hoandev.pinedrink.exception.ErrorCode;
 import com.hoandev.pinedrink.mapper.BranchMapper;
 import com.hoandev.pinedrink.mapper.BranchHoursMapper;
@@ -94,27 +94,11 @@ public class BranchServiceImpl implements BranchService {
     /** {@inheritDoc} */
     @Override
     @Transactional
-    public BranchResponse updateStatus(String id, UpdateBranchStatusRequest request) {
-        accessScopeService.assertCanManageBranch(id);
-        Branch branch = getBranchOrThrow(id);
-        branch.setStatus(request.getStatus());
-        branch = branchRepository.save(branch);
-        log.info("Branch status updated: id={}, code={}, status={}", branch.getId(), branch.getCode(), branch.getStatus());
-        return branchMapper.toResponse(branch);
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    @Transactional
     public void delete(String id) {
         accessScopeService.assertCanDeleteBranch(id);
         Branch branch = getBranchOrThrow(id);
-        if (BranchStatus.INACTIVE.getValue().equals(branch.getStatus())) {
-            throw new BaseException(ErrorCode.BRANCH_004);
-        }
-        branch.setStatus(BranchStatus.INACTIVE.getValue());
-        branchRepository.save(branch);
-        log.info("Branch deleted (soft): id={}, code={}", branch.getId(), branch.getCode());
+        HardDelete.execute(branchRepository, branch);
+        log.info("Branch deleted: id={}, code={}", branch.getId(), branch.getCode());
     }
 
     /** {@inheritDoc} */

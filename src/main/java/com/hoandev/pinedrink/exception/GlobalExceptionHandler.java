@@ -130,7 +130,7 @@ public class GlobalExceptionHandler {
     private HttpStatus resolveHttpStatus(ErrorCode errorCode) {
         if (errorCode == null) return HttpStatus.BAD_REQUEST;
         if (errorCode == ErrorCode.ATTENDANCE_404) return HttpStatus.NOT_FOUND;
-        if (errorCode == ErrorCode.ATTENDANCE_409) return HttpStatus.CONFLICT;
+        if (errorCode == ErrorCode.ATTENDANCE_409 || errorCode == ErrorCode.COM_006) return HttpStatus.CONFLICT;
         String code = errorCode.getCode();
         if (code.startsWith("AUTH_")) {
             if (code.equals("AUTH_GOOGLE_004")) return HttpStatus.CONFLICT;

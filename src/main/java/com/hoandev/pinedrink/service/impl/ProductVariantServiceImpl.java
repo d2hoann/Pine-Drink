@@ -4,13 +4,13 @@ import com.hoandev.pinedrink.entity.Product;
 import com.hoandev.pinedrink.entity.ProductVariant;
 import com.hoandev.pinedrink.entity.dto.request.ProductTopping.CreateProductVariantRequest;
 import com.hoandev.pinedrink.entity.dto.request.ProductTopping.UpdateProductVariantRequest;
-import com.hoandev.pinedrink.entity.dto.request.ProductTopping.UpdateProductVariantStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ProductVariantResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ProductVariantSummaryResponse;
 import com.hoandev.pinedrink.entity.enums.ProductStatus;
 import com.hoandev.pinedrink.entity.enums.ProductVariantStatus;
 import com.hoandev.pinedrink.exception.BaseException;
+import com.hoandev.pinedrink.utils.HardDelete;
 import com.hoandev.pinedrink.exception.ErrorCode;
 import com.hoandev.pinedrink.mapper.ProductVariantMapper;
 import com.hoandev.pinedrink.repository.ProductRepository;
@@ -83,27 +83,11 @@ public class ProductVariantServiceImpl implements ProductVariantService {
     /** {@inheritDoc} */
     @Override
     @Transactional
-    public ProductVariantResponse updateStatus(String productId, String variantId, UpdateProductVariantStatusRequest request) {
-        accessScopeService.assertSystemAccess();
-        ProductVariant variant = getVariantOrThrow(productId, variantId);
-        variant.setStatus(request.getStatus().getValue());
-        variant = productVariantRepository.save(variant);
-        log.info("Product variant status updated: id={}, productId={}, variantCode={}, status={}", variant.getId(), productId, variant.getVariantCode(), variant.getStatus());
-        return productVariantMapper.toResponse(variant);
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    @Transactional
     public void delete(String productId, String variantId) {
         accessScopeService.assertSystemAccess();
         ProductVariant variant = getVariantOrThrow(productId, variantId);
-        if (ProductVariantStatus.INACTIVE.getValue().equals(variant.getStatus())) {
-            throw new BaseException(ErrorCode.PRODUCT_009);
-        }
-        variant.setStatus(ProductVariantStatus.INACTIVE.getValue());
-        productVariantRepository.save(variant);
-        log.info("Product variant deleted (soft): id={}, productId={}, variantCode={}", variant.getId(), productId, variant.getVariantCode());
+        HardDelete.execute(productVariantRepository, variant);
+        log.info("Product variant deleted: id={}, productId={}, variantCode={}", variant.getId(), productId, variant.getVariantCode());
     }
 
     /** {@inheritDoc} */
