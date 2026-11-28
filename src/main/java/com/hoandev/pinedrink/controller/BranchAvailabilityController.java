@@ -23,6 +23,11 @@ import java.util.List;
 public class BranchAvailabilityController {
     private final BranchAvailabilityService branchAvailabilityService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu tình trạng bán theo chi nhánh.
+     *
+     * @param branchAvailabilityService dịch vụ tình trạng bán theo chi nhánh được sử dụng
+     */
     public BranchAvailabilityController(BranchAvailabilityService branchAvailabilityService) {
         this.branchAvailabilityService = branchAvailabilityService;
     }

@@ -34,6 +34,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Triển khai nghiệp vụ tin nhắn theo hợp đồng của dịch vụ. */
 @Service
 @Slf4j
 public class ChatMessageServiceImpl implements ChatMessageService {
@@ -48,6 +49,19 @@ public class ChatMessageServiceImpl implements ChatMessageService {
     private final RealtimePublishService realtimePublishService;
     private final RealtimeEventPublisher realtimeEventPublisher;
 
+    /**
+     * Khởi tạo thành phần xử lý tin nhắn với các phụ thuộc cần dùng.
+     *
+     * @param chatRoomRepository repository truy cập cuộc trò chuyện
+     * @param chatMessageRepository repository truy cập tin nhắn
+     * @param accountRepository repository truy cập tài khoản
+     * @param chatAccessService dịch vụ quyền truy cập cuộc trò chuyện được sử dụng
+     * @param chatMapper bộ ánh xạ dữ liệu trò chuyện
+     * @param accessScopeService dịch vụ phạm vi truy cập được sử dụng
+     * @param eventFactory bộ tạo sự kiện cần phát
+     * @param realtimePublishService dịch vụ sự kiện thời gian thực Publish được sử dụng
+     * @param realtimeEventPublisher bộ phát sự kiện thời gian thực
+     */
     public ChatMessageServiceImpl(ChatRoomRepository chatRoomRepository, ChatMessageRepository chatMessageRepository, AccountRepository accountRepository, ChatAccessService chatAccessService, ChatMapper chatMapper, AccessScopeService accessScopeService, RealtimeEventFactory eventFactory, RealtimePublishService realtimePublishService, RealtimeEventPublisher realtimeEventPublisher) {
         this.chatRoomRepository = chatRoomRepository;
         this.chatMessageRepository = chatMessageRepository;
@@ -60,6 +74,7 @@ public class ChatMessageServiceImpl implements ChatMessageService {
         this.realtimeEventPublisher = realtimeEventPublisher;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public ChatMessageResponse send(SendChatMessageRequest request, String senderAccountId) {
@@ -88,6 +103,7 @@ public class ChatMessageServiceImpl implements ChatMessageService {
         return response;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public PageResponse<ChatMessageResponse> getMessages(String roomId, String accountId, Pageable pageable) {
@@ -101,6 +117,11 @@ public class ChatMessageServiceImpl implements ChatMessageService {
         return PageResponse.from(messages, content);
     }
 
+    /**
+     * Kiểm tra tính hợp lệ của thông báo.
+     *
+     * @param request dữ liệu để gửi tin nhắn
+     */
     private void validateMessage(SendChatMessageRequest request) {
         boolean hasContent = request.content() != null && !request.content().isBlank();
         boolean hasMetadata = request.metadata() != null && !request.metadata().isBlank();
@@ -109,6 +130,12 @@ public class ChatMessageServiceImpl implements ChatMessageService {
         }
     }
 
+    /**
+     * Chuẩn hóa thông báo loại trước khi sử dụng.
+     *
+     * @param messageType thông báo loại
+     * @return thông báo loại trước khi sử dụng
+     */
     private String normalizeMessageType(String messageType) {
         if (messageType == null || messageType.isBlank()) {
             return "TEXT";
@@ -116,6 +143,12 @@ public class ChatMessageServiceImpl implements ChatMessageService {
         return messageType.trim().toUpperCase();
     }
 
+    /**
+     * Rút gọn nội dung tin nhắn để hiển thị trong danh sách cuộc trò chuyện.
+     *
+     * @param message thông báo
+     * @return nội dung rút gọn để hiển thị trong danh sách
+     */
     private String preview(ChatMessage message) {
         if ("TEXT".equals(message.getMessageType()) && message.getContent() != null) {
             String content = message.getContent().trim();
@@ -124,6 +157,13 @@ public class ChatMessageServiceImpl implements ChatMessageService {
         return "[" + message.getMessageType() + "]";
     }
 
+    /**
+     * Hoãn gửi sự kiện đến sau khi giao dịch ghi tin nhắn đã commit.
+     *
+     * @param room cuộc trò chuyện
+     * @param response phản hồi
+     * @param senderAccountId định danh tài khoản gửi
+     */
     private void publishAfterCommit(ChatRoom room, ChatMessageResponse response, String senderAccountId) {
         ChatMessagePayload payload = new ChatMessagePayload(
                 response.roomId(),
@@ -155,6 +195,13 @@ public class ChatMessageServiceImpl implements ChatMessageService {
         });
     }
 
+    /**
+     * Xác định Sender loại từ dữ liệu hiện có.
+     *
+     * @param room cuộc trò chuyện
+     * @param senderAccountId định danh tài khoản gửi
+     * @return giá trị kiểu {@code String} dùng cho bước xử lý tiếp theo
+     */
     private String resolveSenderType(ChatRoom room, String senderAccountId) {
         if (room.getCustomerAccount() != null && senderAccountId.equals(room.getCustomerAccount().getId())) {
             return "CUSTOMER";

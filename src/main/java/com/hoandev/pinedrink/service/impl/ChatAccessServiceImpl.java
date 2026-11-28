@@ -8,15 +8,22 @@ import com.hoandev.pinedrink.service.AccessScopeService;
 import com.hoandev.pinedrink.service.ChatAccessService;
 import org.springframework.stereotype.Service;
 
+/** Triển khai nghiệp vụ quyền truy cập cuộc trò chuyện theo hợp đồng của dịch vụ. */
 @Service
 public class ChatAccessServiceImpl implements ChatAccessService {
 
     private final AccessScopeService accessScopeService;
 
+    /**
+     * Khởi tạo thành phần xử lý quyền truy cập cuộc trò chuyện với các phụ thuộc cần dùng.
+     *
+     * @param accessScopeService dịch vụ phạm vi truy cập được sử dụng
+     */
     public ChatAccessServiceImpl(AccessScopeService accessScopeService) {
         this.accessScopeService = accessScopeService;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void assertCanAccessRoom(ChatRoom room, String accountId) {
         if (room == null || accountId == null) {

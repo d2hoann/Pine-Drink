@@ -47,6 +47,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+/** Tạo đơn từ giỏ, giữ hạn mức bán, áp ưu đãi và xử lý các chuyển trạng thái đơn hàng. */
 @Service
 @Slf4j
 public class OrderServiceImpl implements OrderService {
@@ -76,6 +77,34 @@ public class OrderServiceImpl implements OrderService {
     private final PaymentService paymentService;
     private final BranchHoursRepository branchHoursRepository;
 
+    /**
+     * Khởi tạo thành phần xử lý đơn hàng với các phụ thuộc cần dùng.
+     *
+     * @param orderRepository repository truy cập đơn hàng
+     * @param orderItemRepository repository truy cập mặt hàng trong đơn
+     * @param orderItemToppingRepository repository truy cập topping của mặt hàng trong đơn
+     * @param cartRepository repository truy cập giỏ hàng
+     * @param cartItemRepository repository truy cập mặt hàng trong giỏ
+     * @param cartItemToppingRepository repository truy cập topping của mặt hàng trong giỏ
+     * @param customerProfileRepository repository truy cập hồ sơ khách hàng
+     * @param customerAddressRepository repository truy cập địa chỉ khách hàng
+     * @param branchRepository repository truy cập chi nhánh
+     * @param orderDeliveryRepository repository truy cập thông tin giao hàng của đơn
+     * @param orderStatusHistoryRepository repository truy cập lịch sử trạng thái đơn hàng
+     * @param voucherRepository repository truy cập mã ưu đãi
+     * @param voucherUsageRepository repository truy cập lượt sử dụng mã ưu đãi
+     * @param voucherBranchRepository repository truy cập chi nhánh áp dụng mã ưu đãi
+     * @param dailyStockService dịch vụ hạn mức bán theo ngày của biến thể tại chi nhánh được sử dụng
+     * @param deliveryFeeService dịch vụ phí giao hàng được sử dụng
+     * @param orderMapper bộ ánh xạ dữ liệu đơn hàng
+     * @param orderProperties cấu hình nghiệp vụ đơn hàng
+     * @param rabbitTemplate client gửi thông điệp RabbitMQ
+     * @param rabbitMqProperties cấu hình exchange, queue và khóa định tuyến
+     * @param realtimePublishService dịch vụ sự kiện thời gian thực Publish được sử dụng
+     * @param realtimeEventFactory bộ đóng gói sự kiện thời gian thực
+     * @param paymentService dịch vụ thanh toán được sử dụng
+     * @param branchHoursRepository repository truy cập lịch mở cửa của chi nhánh
+     */
     public OrderServiceImpl(OrderRepository orderRepository, OrderItemRepository orderItemRepository, OrderItemToppingRepository orderItemToppingRepository, CartRepository cartRepository, CartItemRepository cartItemRepository, CartItemToppingRepository cartItemToppingRepository, CustomerProfileRepository customerProfileRepository, CustomerAddressRepository customerAddressRepository, BranchRepository branchRepository, OrderDeliveryRepository orderDeliveryRepository, OrderStatusHistoryRepository orderStatusHistoryRepository, VoucherRepository voucherRepository, VoucherUsageRepository voucherUsageRepository, VoucherBranchRepository voucherBranchRepository, BranchVariantDailyStockService dailyStockService, DeliveryFeeService deliveryFeeService, OrderMapper orderMapper, OrderProperties orderProperties, RabbitTemplate rabbitTemplate, RabbitMqProperties rabbitMqProperties, RealtimePublishService realtimePublishService, RealtimeEventFactory realtimeEventFactory, PaymentService paymentService, BranchHoursRepository branchHoursRepository) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
@@ -103,6 +132,7 @@ public class OrderServiceImpl implements OrderService {
         this.branchHoursRepository = branchHoursRepository;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public OrderResponse createOrder(String customerId, CreateOrderRequest request) {
@@ -286,6 +316,11 @@ public class OrderServiceImpl implements OrderService {
         return toOrderResponse(order);
     }
 
+    /**
+     * Kiểm tra mặt hàng trong giỏ có thể đặt tại chi nhánh trước khi tạo đơn.
+     *
+     * @param cartItems giỏ hàng các mặt hàng
+     */
     private void validateOrderableCartItems(List<CartItem> cartItems) {
         for (CartItem cartItem : cartItems) {
             Product product = cartItem.getProduct();
@@ -298,6 +333,7 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public OrderResponse getOrderById(String orderId, String customerId) {
@@ -312,6 +348,7 @@ public class OrderServiceImpl implements OrderService {
         return toOrderResponse(order);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public OrderResponse getOrderByCode(String orderCode, String customerId) {
@@ -326,6 +363,7 @@ public class OrderServiceImpl implements OrderService {
         return toOrderResponse(order);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public Page<OrderResponse> getCustomerOrders(String customerId, Pageable pageable) {
@@ -334,6 +372,7 @@ public class OrderServiceImpl implements OrderService {
         return new PageImpl<>(responses, pageable, ordersPage.getTotalElements());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public Page<OrderListItemResponse> getCustomerOrderSummaries(String customerId, Pageable pageable) {
@@ -342,6 +381,7 @@ public class OrderServiceImpl implements OrderService {
         return new PageImpl<>(responses, pageable, ordersPage.getTotalElements());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public Page<OrderResponse> getBranchOrders(String branchId, String status, Pageable pageable) {
@@ -356,6 +396,7 @@ public class OrderServiceImpl implements OrderService {
         return new PageImpl<>(responses, pageable, ordersPage.getTotalElements());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public Page<OrderListItemResponse> getBranchOrderSummaries(String branchId, String status, Pageable pageable) {
@@ -370,6 +411,7 @@ public class OrderServiceImpl implements OrderService {
         return new PageImpl<>(responses, pageable, ordersPage.getTotalElements());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public Page<OrderResponse> getAllOrders(String status, Pageable pageable) {
@@ -384,6 +426,7 @@ public class OrderServiceImpl implements OrderService {
         return new PageImpl<>(responses, pageable, ordersPage.getTotalElements());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public Page<OrderListItemResponse> getAllOrderSummaries(String status, Pageable pageable) {
@@ -398,6 +441,7 @@ public class OrderServiceImpl implements OrderService {
         return new PageImpl<>(responses, pageable, ordersPage.getTotalElements());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public OrderResponse updateOrderStatus(String orderId, UpdateOrderStatusRequest request) {
@@ -471,6 +515,13 @@ public class OrderServiceImpl implements OrderService {
         return toOrderResponse(order);
     }
 
+    /**
+     * Kiểm tra trạng thái đích có được phép chuyển từ trạng thái hiện tại của đơn.
+     *
+     * @param currentStatus trạng thái hiện tại
+     * @param newStatus trạng thái sau khi cập nhật
+     * @return {@code true} nếu điều kiện kiểm tra được đáp ứng
+     */
     private boolean isValidStatusTransition(String currentStatus, String newStatus) {
         // Định nghĩa các chuyển trạng thái hợp lệ
         switch (currentStatus) {
@@ -498,6 +549,12 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /**
+     * Ghi nhận thanh toán trực tiếp khi thao tác chuyển trạng thái yêu cầu thanh toán.
+     *
+     * @param order đơn hàng
+     * @param request dữ liệu để cập nhật trạng thái đơn hàng
+     */
     private void recordPaymentIfRequired(Order order, UpdateOrderStatusRequest request) {
         if ("PAID".equals(order.getPaymentStatus())) {
             return;
@@ -514,6 +571,7 @@ public class OrderServiceImpl implements OrderService {
                 .build());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public OrderResponse cancelOrder(String orderId, String customerId, CancelOrderRequest request) {
@@ -565,12 +623,22 @@ public class OrderServiceImpl implements OrderService {
         return toOrderResponse(order);
     }
 
+    /**
+     * Sinh mã đơn hàng.
+     *
+     * @return mã đã được đọc hoặc chuẩn hóa
+     */
     private String generateOrderCode() {
         String timestamp = String.valueOf(System.currentTimeMillis());
         String random = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
         return "ORD-" + timestamp.substring(timestamp.length() - 8) + "-" + random;
     }
 
+    /**
+     * Gửi thông điệp trễ để kiểm tra hết hạn của đơn đang chờ.
+     *
+     * @param orderId định danh đơn hàng
+     */
     private void sendOrderExpiryMessage(String orderId) {
         try {
             int delayMs = orderProperties.getExpire().getTimeoutMinutes() * 60 * 1000;
@@ -591,6 +659,12 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /**
+     * Định dạng địa chỉ để sử dụng trong kết quả.
+     *
+     * @param address địa chỉ
+     * @return địa chỉ để sử dụng trong kết quả
+     */
     private String formatAddress(CustomerAddress address) {
         return String.format("%s, %s, %s, %s - %s (%s)",
                 address.getAddressLine(),
@@ -601,10 +675,21 @@ public class OrderServiceImpl implements OrderService {
                 address.getReceiverPhone());
     }
 
+    /**
+     * Kiểm tra sự tồn tại của văn bản.
+     *
+     * @param value giá trị
+     * @return {@code true} nếu điều kiện kiểm tra được đáp ứng
+     */
     private boolean hasText(String value) {
         return value != null && !value.isBlank();
     }
 
+    /**
+     * Hoàn lại phần hạn mức đã giữ cho các mặt hàng của đơn.
+     *
+     * @param order đơn hàng
+     */
     private void releaseStock(Order order) {
         List<OrderItem> items = orderItemRepository.findByOrderIdWithVariant(order.getId());
         String branchId = getBranchId(order);
@@ -622,6 +707,11 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /**
+     * Chuyển lượng giữ chỗ thành lượng đã bán khi đơn hoàn tất.
+     *
+     * @param order đơn hàng
+     */
     private void confirmSoldStock(Order order) {
         List<OrderItem> items = orderItemRepository.findByOrderIdWithVariant(order.getId());
         String branchId = getBranchId(order);
@@ -639,6 +729,14 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /**
+     * Lưu lịch sử chuyển trạng thái của đơn.
+     *
+     * @param order đơn hàng
+     * @param oldStatus trạng thái trước khi cập nhật
+     * @param newStatus trạng thái sau khi cập nhật
+     * @param reason lý do
+     */
     private void saveStatusHistory(Order order, String oldStatus, String newStatus, String reason) {
         OrderStatusHistory history = new OrderStatusHistory();
         history.setOrder(order);
@@ -648,6 +746,15 @@ public class OrderServiceImpl implements OrderService {
         orderStatusHistoryRepository.save(history);
     }
 
+    /**
+     * Tính số tiền giảm từ mã ưu đãi và giá trị đơn hàng.
+     *
+     * @param voucherCode mã mã ưu đãi
+     * @param subtotal tổng tiền trước phụ phí hoặc giảm giá
+     * @param branchId định danh chi nhánh
+     * @param customerId định danh khách hàng
+     * @return số tiền giảm từ mã ưu đãi và giá trị đơn hàng
+     */
     private BigDecimal calculateDiscount(String voucherCode, BigDecimal subtotal, String branchId, String customerId) {
         if (voucherCode == null || voucherCode.isBlank()) {
             return BigDecimal.ZERO;
@@ -683,6 +790,14 @@ public class OrderServiceImpl implements OrderService {
         return discount.min(subtotal);
     }
 
+    /**
+     * Ghi lượt sử dụng mã ưu đãi khi tạo đơn.
+     *
+     * @param voucherCode mã mã ưu đãi
+     * @param order đơn hàng
+     * @param customer khách hàng
+     * @param discountAmount số tiền giảm giá
+     */
     private void saveVoucherUsage(String voucherCode, Order order, CustomerProfile customer, BigDecimal discountAmount) {
         if (voucherCode == null || voucherCode.isBlank()) {
             return;
@@ -701,6 +816,12 @@ public class OrderServiceImpl implements OrderService {
         voucherUsageRepository.save(usage);
     }
 
+    /**
+     * Lưu giao hàng.
+     *
+     * @param request dữ liệu để tạo đơn hàng
+     * @param order đơn hàng
+     */
     private void saveDelivery(CreateOrderRequest request, Order order) {
         if (!"DELIVERY".equals(order.getOrderType())) {
             return;
@@ -716,6 +837,15 @@ public class OrderServiceImpl implements OrderService {
         orderDeliveryRepository.save(delivery);
     }
 
+    /**
+     * Phát sự kiện đơn hàng mới tạo sự kiện.
+     *
+     * @param orderId định danh đơn hàng
+     * @param orderCode mã nghiệp vụ của đơn hàng
+     * @param branchId định danh chi nhánh
+     * @param customerAccountId định danh khách hàng tài khoản
+     * @param totalAmount tổng số số tiền
+     */
     private void publishOrderCreatedEvent(String orderId, String orderCode, String branchId,
                                           String customerAccountId, BigDecimal totalAmount) {
         try {
@@ -736,6 +866,17 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /**
+     * Phát sự kiện thay đổi trạng thái đơn hàng sự kiện.
+     *
+     * @param orderId định danh đơn hàng
+     * @param orderCode mã nghiệp vụ của đơn hàng
+     * @param oldStatus trạng thái trước khi cập nhật
+     * @param newStatus trạng thái sau khi cập nhật
+     * @param reason lý do
+     * @param branchId định danh chi nhánh
+     * @param customerAccountId định danh khách hàng tài khoản
+     */
     private void publishOrderStatusChangedEvent(String orderId, String orderCode, String oldStatus,
                                                 String newStatus, String reason, String branchId,
                                                 String customerAccountId) {
@@ -758,6 +899,12 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
+    /**
+     * Chuyển dữ liệu đơn hàng sang kiểu phản hồi của API.
+     *
+     * @param order đơn hàng
+     * @return đơn hàng sau khi xử lý
+     */
     private OrderResponse toOrderResponse(Order order) {
         List<OrderItem> orderItems = orderItemRepository.findByOrderId(order.getId());
 
@@ -784,6 +931,12 @@ public class OrderServiceImpl implements OrderService {
         return orderMapper.toResponse(order, itemResponses);
     }
 
+    /**
+     * Chuyển đổi dữ liệu sang đơn hàng List mặt hàng Responses.
+     *
+     * @param orders danh sách đơn hàng
+     * @return danh sách đơn hàng thỏa các điều kiện yêu cầu
+     */
     private List<OrderListItemResponse> toOrderListItemResponses(List<Order> orders) {
         if (orders == null || orders.isEmpty()) {
             return new ArrayList<>();
@@ -800,6 +953,13 @@ public class OrderServiceImpl implements OrderService {
                 .toList();
     }
 
+    /**
+     * Chuyển dữ liệu đơn hàng sang kiểu phản hồi của API.
+     *
+     * @param order đơn hàng
+     * @param items các mặt hàng
+     * @return dữ liệu đơn hàng sang kiểu phản hồi của API
+     */
     private OrderListItemResponse toOrderListItemResponse(Order order, List<OrderItem> items) {
         return OrderListItemResponse.builder()
                 .id(order.getId())
@@ -815,19 +975,44 @@ public class OrderServiceImpl implements OrderService {
                 .build();
     }
 
+    /**
+     * Kiểm tra điều kiện khách hàng đơn hàng.
+     *
+     * @param order đơn hàng
+     * @param customerId định danh khách hàng
+     * @return {@code true} nếu điều kiện kiểm tra được đáp ứng
+     */
     private boolean isCustomerOrder(Order order, String customerId) {
         return customerId != null && customerId.equals(getCustomerId(order));
     }
 
+    /**
+     * Lấy định danh khách hàng.
+     *
+     * @param order đơn hàng
+     * @return định danh khách hàng
+     */
     private String getCustomerId(Order order) {
         CustomerProfile customer = order.getCustomer();
         return customer != null ? customer.getId() : null;
     }
 
+    /**
+     * Lấy định danh chi nhánh.
+     *
+     * @param order đơn hàng
+     * @return định danh chi nhánh
+     */
     private String getBranchId(Order order) {
         return order.getBranch().getId();
     }
 
+    /**
+     * Tạo các mặt hàng Preview.
+     *
+     * @param items các mặt hàng
+     * @return các mặt hàng Preview
+     */
     private String buildItemsPreview(List<OrderItem> items) {
         if (items == null || items.isEmpty()) {
             return "No items";
@@ -850,6 +1035,12 @@ public class OrderServiceImpl implements OrderService {
         return preview;
     }
 
+    /**
+     * Chuyển đổi dữ liệu sang đơn hàng phản hồi List.
+     *
+     * @param orders danh sách đơn hàng
+     * @return danh sách đơn hàng thỏa các điều kiện yêu cầu
+     */
     private List<OrderResponse> toOrderResponseList(List<Order> orders) {
         if (orders.isEmpty()) {
             return new ArrayList<>();
@@ -890,6 +1081,12 @@ public class OrderServiceImpl implements OrderService {
             return orderMapper.toResponse(order, itemResponses);
         }).collect(Collectors.toList());
     }
+    /**
+     * Kiểm tra lịch hoạt động của chi nhánh trước khi nhận đơn.
+     *
+     * @param branchId định danh chi nhánh
+     * @param requestedTime thời điểm được yêu cầu
+     */
     private void validateBranchOpen(String branchId, LocalDateTime requestedTime) {
         LocalDateTime time = requestedTime == null ? LocalDateTime.now() : requestedTime;
         int dayOfWeek = time.getDayOfWeek().getValue();

@@ -47,6 +47,7 @@ public interface CusAddressService {
      * Retrieves all addresses for the current authenticated customer.
      *
      * @return list of customer addresses
+     * @param pageable thông tin phân trang và sắp xếp
      */
     PageResponse<CustomerAddressResponse> getAllByCurrentCustomer(Pageable pageable);
 

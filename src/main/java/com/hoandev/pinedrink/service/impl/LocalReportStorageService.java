@@ -24,10 +24,16 @@ public class LocalReportStorageService implements ReportStorageService {
 
     private final Path rootDir;
 
+    /**
+     * Khởi tạo thành phần xử lý Local lưu trữ tệp báo cáo với các phụ thuộc cần dùng.
+     *
+     * @param rootDir thư mục gốc lưu trữ
+     */
     public LocalReportStorageService(Path rootDir) {
         this.rootDir = rootDir;
     }
 
+    /** {@inheritDoc} */
     @Override
     public String save(byte[] bytes, String relativeFolder, String filename) {
         try {
@@ -47,6 +53,7 @@ public class LocalReportStorageService implements ReportStorageService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public Resource load(String relativePath) {
         try {
@@ -61,11 +68,18 @@ public class LocalReportStorageService implements ReportStorageService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public Path resolve(String relativePath) {
         return resolveSafe(relativePath);
     }
 
+    /**
+     * Phân giải đường dẫn tệp báo cáo và kiểm tra tệp thuộc thư mục lưu trữ.
+     *
+     * @param relativePath đường dẫn tương đối trong thư mục lưu trữ
+     * @return đường dẫn đã kiểm tra nằm trong thư mục lưu trữ
+     */
     private Path resolveSafe(String relativePath) {
         Path path = rootDir.resolve(relativePath == null ? "" : relativePath).normalize();
         if (!path.startsWith(rootDir)) {

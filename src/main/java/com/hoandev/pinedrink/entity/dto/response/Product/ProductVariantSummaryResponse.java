@@ -9,6 +9,7 @@ import lombok.ToString;
 
 import java.math.BigDecimal;
 
+/** Dữ liệu rút gọn của biến thể sản phẩm dùng khi hiển thị danh sách. */
 @Getter
 @Setter
 @ToString

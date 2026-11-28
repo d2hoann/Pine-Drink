@@ -29,6 +29,7 @@ public class OrderProperties {
     /** Cấu hình timeout tự huỷ/expire */
     private Expire expire = new Expire();
     
+    /** Thông số tính phí và phạm vi giao hàng của đơn. */
     @Getter
     @Setter
     public static class Delivery {
@@ -63,6 +64,7 @@ public class OrderProperties {
         private BigDecimal freeThreshold = BigDecimal.valueOf(200000);
     }
     
+    /** Thiết lập thời hạn cho phép hủy đơn hàng. */
     @Getter
     @Setter
     public static class Cancel {
@@ -77,6 +79,7 @@ public class OrderProperties {
         private Integer timeoutMinutes = 30;
     }
 
+    /** Thiết lập thời hạn chờ và cơ chế xử lý đơn quá hạn. */
     @Getter
     @Setter
     public static class Expire {

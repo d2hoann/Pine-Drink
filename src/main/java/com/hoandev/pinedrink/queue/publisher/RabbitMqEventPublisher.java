@@ -20,6 +20,12 @@ public class RabbitMqEventPublisher implements EventPublisher {
     private final RabbitTemplate rabbitTemplate;
     private final RabbitMqProperties properties;
 
+    /**
+     * Khởi tạo đối tượng với các giá trị được cung cấp.
+     *
+     * @param rabbitTemplate client gửi thông điệp RabbitMQ
+     * @param properties cấu hình của thành phần đang khởi tạo
+     */
     public RabbitMqEventPublisher(RabbitTemplate rabbitTemplate, RabbitMqProperties properties) {
         this.rabbitTemplate = rabbitTemplate;
         this.properties = properties;

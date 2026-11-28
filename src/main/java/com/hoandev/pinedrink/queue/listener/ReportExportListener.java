@@ -19,14 +19,19 @@ public class ReportExportListener {
 
     private final ReportExportService reportExportService;
 
+    /**
+     * Khởi tạo đối tượng với các giá trị được cung cấp.
+     *
+     * @param reportExportService dịch vụ xuất báo cáo được sử dụng
+     */
     public ReportExportListener(ReportExportService reportExportService) {
         this.reportExportService = reportExportService;
     }
 
     /**
-     * Consume yêu cầu xuất báo cáo từ report queue đã cấu hình.
-     * <p>
-     * @param event thông điệp mô tả job báo cáo cần được xuất
+     * Nhận yêu cầu từ hàng đợi RabbitMQ và chuyển tác vụ cho dịch vụ xuất báo cáo.
+     *
+     * @param event thông điệp chứa định danh tác vụ xuất báo cáo
      */
     @RabbitListener(queues = "${app.rabbitmq.report.queue}")
     public void handleReportExportRequested(ReportExportRequestedEvent event) {

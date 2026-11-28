@@ -56,21 +56,25 @@ public class GeocodingRequestEvent implements DomainEvent {
      */
     private String fullAddress;
     
+    /** {@inheritDoc} */
     @Override
     public String eventId() {
         return eventId;
     }
     
+    /** {@inheritDoc} */
     @Override
     public String eventType() {
         return eventType;
     }
     
+    /** {@inheritDoc} */
     @Override
     public Instant occurredAt() {
         return occurredAt;
     }
     
+    /** {@inheritDoc} */
     @Override
     public String source() {
         return source;

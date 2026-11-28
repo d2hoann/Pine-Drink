@@ -43,6 +43,10 @@ public interface AccountRoleAssignmentRepository extends JpaRepository<AccountRo
 
     /**
      * Retrieves active assignments with role and scope loaded.
+     *
+     * @param accountId định danh tài khoản
+     * @param now mốc để xét gán quyền còn hiệu lực
+     * @return các gán vai trò còn hiệu lực của tài khoản
      */
     @Query("""
             select a
@@ -59,6 +63,10 @@ public interface AccountRoleAssignmentRepository extends JpaRepository<AccountRo
 
     /**
      * Retrieves active assignments for multiple accounts with role and scope loaded.
+     *
+     * @param accountIds danh sách định danh tài khoản cần truy vấn
+     * @param now mốc để xét gán quyền còn hiệu lực
+     * @return các gán vai trò còn hiệu lực của những tài khoản được chỉ định
      */
     @Query("""
             select a
@@ -76,6 +84,9 @@ public interface AccountRoleAssignmentRepository extends JpaRepository<AccountRo
 
     /**
      * Retrieves all assignments with role and scope loaded.
+     *
+     * @param accountId định danh tài khoản
+     * @return các vai trò cùng phạm vi đã gán cho tài khoản
      */
     @Query("""
             select a
@@ -90,6 +101,9 @@ public interface AccountRoleAssignmentRepository extends JpaRepository<AccountRo
 
     /**
      * Loads one assignment with role and scope.
+     *
+     * @param assignmentId định danh bản ghi gán vai trò
+     * @return bản ghi gán vai trò kèm chi tiết, hoặc rỗng nếu không tìm thấy
      */
     @Query("""
             select a
@@ -103,6 +117,12 @@ public interface AccountRoleAssignmentRepository extends JpaRepository<AccountRo
 
     /**
      * Checks whether an active, non-expired assignment already exists for the same account-role-scope.
+     *
+     * @param accountId định danh tài khoản
+     * @param roleId định danh vai trò
+     * @param scopeId định danh phạm vi quyền
+     * @param now mốc để xét gán quyền còn hiệu lực
+     * @return {@code true} nếu tài khoản đã có vai trò còn hiệu lực trong phạm vi
      */
     @Query("""
             select case when count(a) > 0 then true else false end
@@ -123,6 +143,13 @@ public interface AccountRoleAssignmentRepository extends JpaRepository<AccountRo
      */
     List<AccountRoleAssignment> findByRoleId(String roleId);
 
+    /**
+     * Tìm gán vai trò cho tài khoản theo định danh vai trò.
+     *
+     * @param roleId định danh vai trò
+     * @param now thời điểm hiện tại dùng để đối chiếu
+     * @return danh sách gán vai trò cho tài khoản thỏa các điều kiện yêu cầu
+     */
     @Query("""
             select distinct a.account.id
             from AccountRoleAssignment a

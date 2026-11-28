@@ -29,6 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
+/** Triển khai nghiệp vụ danh mục sản phẩm theo hợp đồng của dịch vụ. */
 @Service
 @Slf4j
 public class CategoryServiceImpl implements CategoryService {
@@ -39,6 +40,16 @@ public class CategoryServiceImpl implements CategoryService {
     private final CodeGenerator codeGenerator;
     private final FileStorageService fileStorageService;
 
+    /**
+     * Khởi tạo thành phần xử lý danh mục sản phẩm với các phụ thuộc cần dùng.
+     *
+     * @param categoryRepository repository truy cập danh mục sản phẩm
+     * @param productRepository repository truy cập sản phẩm
+     * @param categoryMapper bộ ánh xạ dữ liệu danh mục sản phẩm
+     * @param accessScopeService dịch vụ phạm vi truy cập được sử dụng
+     * @param codeGenerator bộ sinh mã nghiệp vụ
+     * @param fileStorageService dịch vụ lưu trữ tệp được sử dụng
+     */
     public CategoryServiceImpl(CategoryRepository categoryRepository, ProductRepository productRepository, CategoryMapper categoryMapper, AccessScopeService accessScopeService, CodeGenerator codeGenerator, FileStorageService fileStorageService) {
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
@@ -48,12 +59,14 @@ public class CategoryServiceImpl implements CategoryService {
         this.fileStorageService = fileStorageService;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public CategoryResponse create(CreateCategoryRequest request) {
         return create(request, null);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public CategoryResponse create(CreateCategoryRequest request, MultipartFile imageFile) {
@@ -76,12 +89,14 @@ public class CategoryServiceImpl implements CategoryService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public CategoryResponse update(String id, UpdateCategoryRequest request) {
         return update(id, request, null);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public CategoryResponse update(String id, UpdateCategoryRequest request, MultipartFile imageFile) {
@@ -107,6 +122,7 @@ public class CategoryServiceImpl implements CategoryService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public CategoryResponse updateStatus(String id, UpdateCategoryStatusRequest request) {
@@ -124,6 +140,7 @@ public class CategoryServiceImpl implements CategoryService {
         return categoryMapper.toResponse(category);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void delete(String id) {
@@ -144,12 +161,14 @@ public class CategoryServiceImpl implements CategoryService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public CategoryResponse getById(String id) {
         return categoryMapper.toResponse(getCategoryOrThrow(id));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public PageResponse<CategorySummaryResponse> getSummaries(Pageable pageable) {
@@ -158,6 +177,7 @@ public class CategoryServiceImpl implements CategoryService {
         return PageResponse.from(categories, content);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List<CategoryOptionResponse> getActiveOptions() {
@@ -167,10 +187,21 @@ public class CategoryServiceImpl implements CategoryService {
                 .toList();
     }
 
+    /**
+     * Lấy danh mục sản phẩm hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
+     *
+     * @param id định danh danh mục sản phẩm
+     * @return danh mục sản phẩm sau khi xử lý
+     */
     private Category getCategoryOrThrow(String id) {
         return categoryRepository.findById(id).orElseThrow(() -> new BaseException(ErrorCode.CATEGORY_001));
     }
 
+    /**
+     * Xác định mã nghiệp vụ khi tạo danh mục sản phẩm.
+     *
+     * @return mã đã được đọc hoặc chuẩn hóa
+     */
     private String resolveCreateCode() {
         String generatedCode = codeGenerator.generate("CA", "CATEGORY");
         if (categoryRepository.existsByCode(generatedCode)) {
@@ -179,6 +210,12 @@ public class CategoryServiceImpl implements CategoryService {
         return generatedCode;
     }
 
+    /**
+     * Tải ảnh danh mục vào kho công khai khi biểu mẫu có gửi tệp ảnh.
+     *
+     * @param imageFile tệp ảnh tải lên, nếu có
+     * @return URL ảnh đã lưu hoặc {@code null} nếu không có tệp
+     */
     private String uploadCategoryImage(MultipartFile imageFile) {
         if (imageFile == null || imageFile.isEmpty()) {
             return null;
@@ -186,6 +223,12 @@ public class CategoryServiceImpl implements CategoryService {
         return fileStorageService.uploadFile(imageFile, "categories", FileVisibility.PUBLIC);
     }
 
+    /**
+     * Xóa ảnh trước đó khỏi kho khi URL ảnh đã thay đổi.
+     *
+     * @param oldImageUrl URL ảnh trước khi cập nhật
+     * @param newImageUrl URL ảnh sau khi cập nhật
+     */
     private void deleteReplacedCategoryImage(String oldImageUrl, String newImageUrl) {
         if (oldImageUrl == null || oldImageUrl.isBlank()) {
             return;
@@ -196,6 +239,11 @@ public class CategoryServiceImpl implements CategoryService {
         deleteManagedCategoryImage(oldImageUrl);
     }
 
+    /**
+     * Xóa ảnh khỏi kho nếu URL thuộc thư mục được ứng dụng quản lý.
+     *
+     * @param imageUrl ảnh địa chỉ URL
+     */
     private void deleteManagedCategoryImage(String imageUrl) {
         if (imageUrl == null || imageUrl.isBlank()) {
             return;
@@ -206,10 +254,23 @@ public class CategoryServiceImpl implements CategoryService {
         fileStorageService.deleteFile(imageUrl);
     }
 
+    /**
+     * Kiểm tra URL để xác định ảnh thuộc thư mục do ứng dụng quản lý.
+     *
+     * @param imageUrl ảnh địa chỉ URL
+     * @return {@code true} nếu điều kiện kiểm tra được đáp ứng
+     */
     private boolean isManagedCategoryImage(String imageUrl) {
         return imageUrl.startsWith("categories/") || imageUrl.contains("/categories/");
     }
 
+    /**
+     * Đồng bộ trạng thái Products By danh mục sản phẩm.
+     *
+     * @param category danh mục sản phẩm
+     * @param oldStatus trạng thái trước khi cập nhật
+     * @return giá trị kiểu {@code int} dùng cho bước xử lý tiếp theo
+     */
     private int syncProductsByCategoryStatus(Category category, String oldStatus) {
         String newStatus = category.getStatus();
         if (oldStatus.equals(newStatus)) {
@@ -230,6 +291,14 @@ public class CategoryServiceImpl implements CategoryService {
         return 0;
     }
 
+    /**
+     * Cập nhật Products By danh mục sản phẩm.
+     *
+     * @param categoryId định danh danh mục sản phẩm
+     * @param currentStatus trạng thái hiện tại
+     * @param productStatus trạng thái sản phẩm
+     * @return số dòng bị tác động
+     */
     private int updateProductsByCategory(String categoryId, String currentStatus, String productStatus) {
         return productRepository.updateStatusByCategoryIdAndStatus(categoryId, currentStatus, productStatus);
     }

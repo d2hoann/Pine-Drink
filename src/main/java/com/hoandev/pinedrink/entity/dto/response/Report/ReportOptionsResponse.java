@@ -6,6 +6,7 @@ import lombok.Data;
 
 import java.util.List;
 
+/** Dữ liệu tùy chọn dùng để lọc báo cáo được trao đổi qua API. */
 @Data
 @Builder
 public class ReportOptionsResponse {

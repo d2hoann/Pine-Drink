@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Triển khai nghiệp vụ tình trạng bán theo chi nhánh theo hợp đồng của dịch vụ. */
 @Service
 @Slf4j
 public class BranchAvailabilityServiceImpl implements BranchAvailabilityService {
@@ -29,6 +30,17 @@ public class BranchAvailabilityServiceImpl implements BranchAvailabilityService 
     private final BranchAvailabilityMapper branchAvailabilityMapper;
     private final AccessScopeService accessScopeService;
 
+    /**
+     * Khởi tạo thành phần xử lý tình trạng bán theo chi nhánh với các phụ thuộc cần dùng.
+     *
+     * @param branchProductAvailabilityRepository repository truy cập tình trạng bán sản phẩm tại chi nhánh
+     * @param branchToppingAvailabilityRepository repository truy cập tình trạng bán topping tại chi nhánh
+     * @param branchRepository repository truy cập chi nhánh
+     * @param productRepository repository truy cập sản phẩm
+     * @param toppingRepository repository truy cập topping
+     * @param branchAvailabilityMapper bộ ánh xạ dữ liệu tình trạng bán theo chi nhánh
+     * @param accessScopeService dịch vụ phạm vi truy cập được sử dụng
+     */
     public BranchAvailabilityServiceImpl(BranchProductAvailabilityRepository branchProductAvailabilityRepository, BranchToppingAvailabilityRepository branchToppingAvailabilityRepository, BranchRepository branchRepository, ProductRepository productRepository, ToppingRepository toppingRepository, BranchAvailabilityMapper branchAvailabilityMapper, AccessScopeService accessScopeService) {
         this.branchProductAvailabilityRepository = branchProductAvailabilityRepository;
         this.branchToppingAvailabilityRepository = branchToppingAvailabilityRepository;
@@ -255,28 +267,66 @@ public class BranchAvailabilityServiceImpl implements BranchAvailabilityService 
                 .toList();
     }
     /*------PRIVATE METHOD-------*/
+    /**
+     * Lấy chi nhánh hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
+     *
+     * @param branchId định danh chi nhánh
+     * @return chi nhánh sau khi xử lý
+     */
     private Branch getBranchOrThrow(String branchId) {
         return branchRepository.findById(branchId).orElseThrow(() -> new BaseException(ErrorCode.BRANCH_001));
     }
 
+    /**
+     * Lấy sản phẩm hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
+     *
+     * @param productId định danh sản phẩm
+     * @return sản phẩm sau khi xử lý
+     */
     private Product getProductOrThrow(String productId) {
         return productRepository.findById(productId).orElseThrow(() -> new BaseException(ErrorCode.PRODUCT_001));
     }
 
+    /**
+     * Lấy topping hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
+     *
+     * @param toppingId định danh topping
+     * @return topping sau khi xử lý
+     */
     private Topping getToppingOrThrow(String toppingId) {
         return toppingRepository.findById(toppingId).orElseThrow(() -> new BaseException(ErrorCode.TOPPING_001));
     }
 
+    /**
+     * Lấy tình trạng bán sản phẩm hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
+     *
+     * @param branchId định danh chi nhánh
+     * @param id định danh tình trạng bán theo chi nhánh
+     * @return tình trạng bán sản phẩm tại chi nhánh sau khi xử lý
+     */
     private BranchProductAvailability getProductAvailabilityOrThrow(String branchId, String id) {
         return branchProductAvailabilityRepository.findByIdAndBranchId(id, branchId)
                 .orElseThrow(() -> new BaseException(ErrorCode.BRANCH_008));
     }
 
+    /**
+     * Lấy tình trạng bán topping hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
+     *
+     * @param branchId định danh chi nhánh
+     * @param id định danh tình trạng bán theo chi nhánh
+     * @return tình trạng bán topping tại chi nhánh sau khi xử lý
+     */
     private BranchToppingAvailability getToppingAvailabilityOrThrow(String branchId, String id) {
         return branchToppingAvailabilityRepository.findByIdAndBranchId(id, branchId)
                 .orElseThrow(() -> new BaseException(ErrorCode.BRANCH_010));
     }
 
+    /**
+     * Kiểm tra tính hợp lệ của Availability Range.
+     *
+     * @param availableFrom thời điểm bắt đầu bán
+     * @param availableTo thời điểm kết thúc bán
+     */
     private void validateAvailabilityRange(LocalDateTime availableFrom, LocalDateTime availableTo) {
         if (availableFrom != null && availableTo != null && !availableFrom.isBefore(availableTo)) {
             throw new BaseException(ErrorCode.BRANCH_012);

@@ -9,6 +9,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/** Đại diện tài khoản, vai trò và quyền dùng khi xác thực và phân quyền. */
 @Getter
 public class UserPrincipal implements UserDetails {
 
@@ -19,6 +20,16 @@ public class UserPrincipal implements UserDetails {
     private final String status;
     private final List<GrantedAuthority> authorities;
 
+    /**
+     * Khởi tạo thành phần xử lý danh tính và quyền của người dùng với các phụ thuộc cần dùng.
+     *
+     * @param id định danh danh tính và quyền của người dùng
+     * @param username tên đăng nhập
+     * @param email địa chỉ email của tài khoản
+     * @param password mật khẩu
+     * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @param authorities tập vai trò và quyền của tài khoản
+     */
     public UserPrincipal(String id, String username, String email, String password, String status, List<GrantedAuthority> authorities) {
         this.id = id;
         this.username = username;
@@ -28,21 +39,29 @@ public class UserPrincipal implements UserDetails {
         this.authorities = authorities;
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUsername() {
         return username;
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getPassword() {
         return password;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return authorities;
     }
 
+    /**
+     * Lấy vai trò dưới dạng authority.
+     *
+     * @return danh sách danh tính và quyền của người dùng thỏa các điều kiện yêu cầu
+     */
     public List<String> getRoleAuthorities() {
         return authorities.stream()
                 .map(GrantedAuthority::getAuthority)
@@ -51,6 +70,11 @@ public class UserPrincipal implements UserDetails {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Lấy quyền dưới dạng authority.
+     *
+     * @return danh sách danh tính và quyền của người dùng thỏa các điều kiện yêu cầu
+     */
     public List<String> getPermissionAuthorities() {
         return authorities.stream()
                 .map(GrantedAuthority::getAuthority)
@@ -59,21 +83,25 @@ public class UserPrincipal implements UserDetails {
                 .collect(Collectors.toList());
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isAccountNonExpired() {
         return true;
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isAccountNonLocked() {
         return true;
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isCredentialsNonExpired() {
         return true;
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isEnabled() {
         return "ACTIVE".equals(status);

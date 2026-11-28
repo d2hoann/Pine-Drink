@@ -8,9 +8,16 @@ import com.hoandev.pinedrink.entity.dto.response.DailyStock.DailyStockLogRespons
 import com.hoandev.pinedrink.entity.dto.response.DailyStock.DailyStockResponse;
 import org.springframework.stereotype.Component;
 
+/** Ánh xạ hạn mức bán trong ngày giữa dữ liệu nghiệp vụ và các kiểu trao đổi của API. */
 @Component
 public class DailyStockMapper {
 
+    /**
+     * Ánh xạ dữ liệu hạn mức bán trong ngày sang cấu trúc phản hồi của API.
+     *
+     * @param stock bản ghi hạn mức bán
+     * @return hạn mức bán trong ngày sau khi xử lý
+     */
     public DailyStockResponse toResponse(BranchVariantDailyStock stock) {
         if (stock == null) {
             return null;
@@ -39,6 +46,12 @@ public class DailyStockMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ dữ liệu nhật ký thay đổi hạn mức bán sang cấu trúc phản hồi của API.
+     *
+     * @param log nhật ký
+     * @return nhật ký thay đổi hạn mức bán sau khi xử lý
+     */
     public DailyStockLogResponse toLogResponse(BranchVariantStockLog log) {
         if (log == null) {
             return null;
@@ -62,6 +75,12 @@ public class DailyStockMapper {
                 .build();
     }
 
+    /**
+     * Tính số lượng còn có thể bán từ hạn mức và lượng đã sử dụng.
+     *
+     * @param stock bản ghi hạn mức bán
+     * @return số lượng còn có thể bán từ hạn mức và lượng đã sử dụng
+     */
     private int available(BranchVariantDailyStock stock) {
         return stock.getDailyQuantity() - stock.getSoldQuantity() - stock.getReservedQuantity();
     }

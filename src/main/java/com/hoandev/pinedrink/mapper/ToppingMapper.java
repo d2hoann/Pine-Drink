@@ -7,9 +7,16 @@ import com.hoandev.pinedrink.entity.dto.response.Product.ToppingResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ToppingSummaryResponse;
 import org.springframework.stereotype.Component;
 
+/** Ánh xạ topping giữa dữ liệu nghiệp vụ và các kiểu trao đổi của API. */
 @Component
 public class ToppingMapper {
 
+    /**
+     * Ánh xạ dữ liệu topping sang cấu trúc phản hồi của API.
+     *
+     * @param topping topping
+     * @return topping sau khi xử lý
+     */
     public ToppingResponse toResponse(Topping topping) {
         if (topping == null) {
             return null;
@@ -28,6 +35,12 @@ public class ToppingMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ thông tin tóm tắt topping để hiển thị trong danh sách.
+     *
+     * @param topping topping
+     * @return dữ liệu topping được trả cho bên gọi
+     */
     public ToppingSummaryResponse toSummaryResponse(Topping topping) {
         if (topping == null) {
             return null;
@@ -44,6 +57,12 @@ public class ToppingMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ dữ liệu đầu vào để tạo bản ghi topping.
+     *
+     * @param request dữ liệu để tạo topping
+     * @return topping sau khi xử lý
+     */
     public Topping toEntity(CreateToppingRequest request) {
         if (request == null) {
             return null;
@@ -57,6 +76,12 @@ public class ToppingMapper {
         return topping;
     }
 
+    /**
+     * Áp dụng dữ liệu thay đổi lên đối tượng topping hiện có.
+     *
+     * @param topping topping
+     * @param request dữ liệu để cập nhật topping
+     */
     public void updateEntity(Topping topping, UpdateToppingRequest request) {
         if (topping == null || request == null) {
             return;

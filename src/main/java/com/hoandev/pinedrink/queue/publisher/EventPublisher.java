@@ -13,12 +13,18 @@ public interface EventPublisher {
     /**
      * Publishes an event, automatically resolving the target exchange and routing key
      * from the event type.
+     *
+     * @param event sự kiện cần xử lý hoặc gửi
      */
     void publish(DomainEvent event);
 
     /**
      * Publishes an event to a specific exchange and routing key,
      * bypassing automatic routing resolution.
+     *
+     * @param exchange exchange RabbitMQ nhận thông điệp
+     * @param routingKey khóa định tuyến của thông điệp
+     * @param event sự kiện cần xử lý hoặc gửi
      */
     void publish(String exchange, String routingKey, DomainEvent event);
 }

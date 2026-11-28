@@ -7,6 +7,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 
+/** Dữ liệu yêu cầu cập nhật địa chỉ khách hàng. */
 @Getter
 @Setter
 @ToString

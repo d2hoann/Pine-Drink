@@ -8,6 +8,7 @@ import lombok.Data;
 
 import java.time.LocalDate;
 
+/** Dữ liệu yêu cầu sao chép hạn mức bán trong ngày. */
 @Data
 public class CopyDailyStockQuotaRequest {
 

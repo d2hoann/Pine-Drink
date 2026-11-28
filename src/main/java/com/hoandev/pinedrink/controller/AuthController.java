@@ -39,6 +39,11 @@ public class AuthController {
 
     private final AuthService authService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu xác thực.
+     *
+     * @param authService dịch vụ xác thực được sử dụng
+     */
     public AuthController(AuthService authService) {
         this.authService = authService;
     }
@@ -124,6 +129,12 @@ public class AuthController {
         );
     }
 
+    /**
+     * Xác thực người dùng bằng ID token do Google cấp.
+     *
+     * @param request dữ liệu của yêu cầu đăng nhập Google
+     * @return phản hồi HTTP chứa kết quả đăng nhập
+     */
     @PostMapping("/google")
     public ResponseEntity<BaseResponse<LoginResponse>> googleLogin(
             @RequestBody @Valid GoogleLoginRequest request

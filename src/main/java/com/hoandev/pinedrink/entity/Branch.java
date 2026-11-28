@@ -6,6 +6,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
+/** Dữ liệu lưu trữ cho chi nhánh. */
 @Getter
 @Setter
 @Entity

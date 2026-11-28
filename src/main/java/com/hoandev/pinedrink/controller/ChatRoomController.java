@@ -32,6 +32,12 @@ public class ChatRoomController {
     private final ChatRoomService chatRoomService;
     private final ChatMessageService chatMessageService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu cuộc trò chuyện.
+     *
+     * @param chatRoomService dịch vụ cuộc trò chuyện được sử dụng
+     * @param chatMessageService dịch vụ tin nhắn được sử dụng
+     */
     public ChatRoomController(ChatRoomService chatRoomService, ChatMessageService chatMessageService) {
         this.chatRoomService = chatRoomService;
         this.chatMessageService = chatMessageService;

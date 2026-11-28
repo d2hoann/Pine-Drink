@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Dữ liệu lưu trữ cho thiết lập ứng dụng. */
 @Getter
 @Setter
 @Entity

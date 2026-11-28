@@ -13,6 +13,7 @@ import lombok.ToString;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Dữ liệu yêu cầu cập nhật tùy chọn đá và đường trong giỏ. */
 @Getter
 @Setter
 @Builder

@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
 
+/** Khai báo thư mục lưu tệp báo cáo và thời hạn xử lý tác vụ. */
 @Getter
 @Setter
 @Validated
@@ -24,6 +25,12 @@ public class ReportStorageProperties {
     @NotNull
     private Duration runningTimeout;
 
+    /**
+     * Phân giải đường dẫn gốc lưu báo cáo từ cấu hình.
+     *
+     * @return đường dẫn gốc của kho báo cáo cục bộ
+     * @throws IOException nếu không thể đọc hoặc ghi dữ liệu tệp
+     */
     @Bean
     public Path reportStorageRootPath() throws IOException {
         Path path = Paths.get(localDir).toAbsolutePath().normalize();

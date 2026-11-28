@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
+/** Dữ liệu yêu cầu gán vai trò. */
 @Data
 @Builder
 @NoArgsConstructor

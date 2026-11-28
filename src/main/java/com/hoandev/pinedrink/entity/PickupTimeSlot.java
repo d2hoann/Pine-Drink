@@ -6,6 +6,7 @@ import lombok.Setter;
 
 import java.time.LocalTime;
 
+/** Dữ liệu lưu trữ cho khung giờ nhận hàng tại quầy. */
 @Getter
 @Setter
 @Entity

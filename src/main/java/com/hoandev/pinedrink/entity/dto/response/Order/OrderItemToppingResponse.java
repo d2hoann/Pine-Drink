@@ -4,6 +4,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 
+/** Dữ liệu topping của mặt hàng trong đơn được trao đổi qua API. */
 @Getter
 @Setter
 @Builder

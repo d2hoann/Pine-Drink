@@ -14,17 +14,29 @@ import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.util.Collections;
 
+/** Kiểm tra ID token Google và trích xuất danh tính đã xác minh. */
 @Component
 public class GoogleTokenVerifier {
 
     private final String clientId;
     private final GoogleIdTokenVerifier verifier;
 
+    /**
+     * Khởi tạo thành phần xử lý Google token Verifier với các phụ thuộc cần dùng.
+     *
+     * @param clientId định danh HTTP client
+     */
     public GoogleTokenVerifier(@Value("${app.oauth2.google.client-id:}") String clientId) {
         this.clientId = clientId;
         this.verifier = buildVerifier(clientId);
     }
 
+    /**
+     * Xác minh ID token Google và lấy dữ liệu danh tính từ token hợp lệ.
+     *
+     * @param rawIdToken ID token nguyên gốc
+     * @return danh tính đã xác minh từ Google sau khi xử lý
+     */
     public GoogleUserInfo verify(String rawIdToken) {
         if (rawIdToken == null || rawIdToken.isBlank()) {
             throw new BaseException(ErrorCode.AUTH_GOOGLE_001);
@@ -63,6 +75,12 @@ public class GoogleTokenVerifier {
         );
     }
 
+    /**
+     * Tạo Verifier.
+     *
+     * @param clientId định danh HTTP client
+     * @return Verifier
+     */
     private GoogleIdTokenVerifier buildVerifier(String clientId) {
         try {
             return new GoogleIdTokenVerifier.Builder(
@@ -74,11 +92,19 @@ public class GoogleTokenVerifier {
         }
     }
 
+    /**
+     * Đọc một thuộc tính dạng văn bản từ dữ liệu token Google.
+     *
+     * @param payload nội dung thông điệp
+     * @param claimName tên thuộc tính cần đọc trên token
+     * @return một thuộc tính dạng văn bản từ dữ liệu token Google
+     */
     private String stringClaim(GoogleIdToken.Payload payload, String claimName) {
         Object value = payload.get(claimName);
         return value instanceof String text && !text.isBlank() ? text : null;
     }
 
+    /** Thông tin danh tính trích xuất từ ID token Google đã xác minh. */
     @Getter
     public static class GoogleUserInfo {
         private final String subject;
@@ -86,6 +112,14 @@ public class GoogleTokenVerifier {
         private final String name;
         private final String picture;
 
+        /**
+         * Khởi tạo thành phần xử lý danh tính đã xác minh từ Google với các phụ thuộc cần dùng.
+         *
+         * @param subject tiêu đề của thông điệp
+         * @param email địa chỉ email của tài khoản
+         * @param name tên
+         * @param picture địa chỉ ảnh đại diện
+         */
         public GoogleUserInfo(String subject, String email, String name, String picture) {
             this.subject = subject;
             this.email = email;

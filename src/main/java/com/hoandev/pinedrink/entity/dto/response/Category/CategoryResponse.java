@@ -9,6 +9,7 @@ import lombok.ToString;
 
 import java.time.LocalDateTime;
 
+/** Dữ liệu danh mục sản phẩm được trao đổi qua API. */
 @Getter
 @Setter
 @ToString

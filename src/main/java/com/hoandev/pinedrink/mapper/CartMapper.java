@@ -15,9 +15,17 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Ánh xạ giỏ hàng giữa dữ liệu nghiệp vụ và các kiểu trao đổi của API. */
 @Component
 public class CartMapper {
 
+    /**
+     * Ánh xạ dữ liệu giỏ hàng sang cấu trúc phản hồi của API.
+     *
+     * @param cart giỏ hàng
+     * @param items các mặt hàng
+     * @return giỏ hàng sau khi xử lý
+     */
     public CartResponse toResponse(Cart cart, List<CartItemResponse> items) {
         if (cart == null) {
             return null;
@@ -39,6 +47,13 @@ public class CartMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ dữ liệu giỏ hàng sang cấu trúc phản hồi của API.
+     *
+     * @param customerId định danh khách hàng
+     * @param branchId định danh chi nhánh
+     * @return giỏ hàng sau khi xử lý
+     */
     public CartResponse toEmptyResponse(String customerId, String branchId) {
         return CartResponse.builder()
                 .customerId(customerId)
@@ -49,6 +64,13 @@ public class CartMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ dữ liệu mặt hàng trong giỏ sang cấu trúc phản hồi của API.
+     *
+     * @param item mặt hàng
+     * @param toppings danh sách topping đã chọn
+     * @return mặt hàng trong giỏ sau khi xử lý
+     */
     public CartItemResponse toItemResponse(CartItem item, List<CartItemToppingResponse> toppings) {
         if (item == null) {
             return null;
@@ -77,6 +99,12 @@ public class CartMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ dữ liệu topping của mặt hàng trong giỏ sang cấu trúc phản hồi của API.
+     *
+     * @param itemTopping mặt hàng topping
+     * @return topping của mặt hàng trong giỏ sau khi xử lý
+     */
     public CartItemToppingResponse toToppingResponse(CartItemTopping itemTopping) {
         if (itemTopping == null) {
             return null;
@@ -95,6 +123,12 @@ public class CartMapper {
                 .build();
     }
 
+    /**
+     * Chuyển giá trị sang kiểu talQuantity.
+     *
+     * @param items các mặt hàng
+     * @return giá trị sang kiểu talQuantity
+     */
     private Integer totalQuantity(List<CartItemResponse> items) {
         return items.stream()
                 .map(CartItemResponse::getQuantity)
@@ -102,6 +136,12 @@ public class CartMapper {
                 .reduce(0, Integer::sum);
     }
 
+    /**
+     * Tính tổng tiền các mặt hàng trong giỏ trước các khoản ngoài giỏ.
+     *
+     * @param items các mặt hàng
+     * @return tổng tiền các mặt hàng trong giỏ trước các khoản ngoài giỏ
+     */
     private BigDecimal subtotalAmount(List<CartItemResponse> items) {
         return items.stream()
                 .map(CartItemResponse::getTotalPrice)
@@ -109,6 +149,12 @@ public class CartMapper {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
+    /**
+     * Tính tổng tiền topping của mặt hàng.
+     *
+     * @param toppings danh sách topping đã chọn
+     * @return tổng tiền topping của mặt hàng
+     */
     private BigDecimal subtotalToppings(List<CartItemToppingResponse> toppings) {
         return toppings.stream()
                 .map(CartItemToppingResponse::getTotalPrice)

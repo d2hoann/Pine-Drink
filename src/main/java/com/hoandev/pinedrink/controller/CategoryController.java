@@ -40,10 +40,21 @@ public class CategoryController {
 
     private final CategoryService categoryService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu danh mục sản phẩm.
+     *
+     * @param categoryService dịch vụ danh mục sản phẩm được sử dụng
+     */
     public CategoryController(CategoryService categoryService) {
         this.categoryService = categoryService;
     }
 
+    /**
+     * Tạo danh mục sản phẩm.
+     *
+     * @param request dữ liệu để tạo danh mục sản phẩm
+     * @return phản hồi HTTP chứa kết quả danh mục sản phẩm
+     */
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_CATEGORY_CREATE')")
     public ResponseEntity<BaseResponse<CategoryResponse>> create(@Valid @RequestBody CreateCategoryRequest request) {
@@ -53,6 +64,13 @@ public class CategoryController {
                 .body(BaseResponse.success(response, "Category created successfully"));
     }
 
+    /**
+     * Tạo danh mục sản phẩm từ yêu cầu multipart, có thể kèm tệp ảnh.
+     *
+     * @param request dữ liệu để tạo danh mục sản phẩm
+     * @param file tệp gửi kèm yêu cầu
+     * @return phản hồi HTTP chứa kết quả danh mục sản phẩm
+     */
     @PostMapping(consumes = "multipart/form-data")
     @PreAuthorize("hasAuthority('PERM_CATEGORY_CREATE')")
     public ResponseEntity<BaseResponse<CategoryResponse>> createWithImage(
@@ -64,6 +82,13 @@ public class CategoryController {
                 .body(BaseResponse.success(response, "Category created successfully"));
     }
 
+    /**
+     * Cập nhật danh mục sản phẩm.
+     *
+     * @param id định danh danh mục sản phẩm
+     * @param request dữ liệu để cập nhật danh mục sản phẩm
+     * @return phản hồi HTTP chứa kết quả danh mục sản phẩm
+     */
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_CATEGORY_UPDATE')")
     public ResponseEntity<BaseResponse<CategoryResponse>> update(
@@ -74,6 +99,14 @@ public class CategoryController {
         return ResponseEntity.ok(BaseResponse.success(response, "Category updated successfully"));
     }
 
+    /**
+     * Cập nhật danh mục sản phẩm từ yêu cầu multipart, có thể thay ảnh.
+     *
+     * @param id định danh danh mục sản phẩm
+     * @param request dữ liệu để cập nhật danh mục sản phẩm
+     * @param file tệp gửi kèm yêu cầu
+     * @return phản hồi HTTP chứa kết quả danh mục sản phẩm
+     */
     @PutMapping(value = "/{id}", consumes = "multipart/form-data")
     @PreAuthorize("hasAuthority('PERM_CATEGORY_UPDATE')")
     public ResponseEntity<BaseResponse<CategoryResponse>> updateWithImage(
@@ -85,6 +118,13 @@ public class CategoryController {
         return ResponseEntity.ok(BaseResponse.success(response, "Category updated successfully"));
     }
 
+    /**
+     * Cập nhật trạng thái của danh mục sản phẩm.
+     *
+     * @param id định danh danh mục sản phẩm
+     * @param request dữ liệu để cập nhật trạng thái danh mục sản phẩm
+     * @return phản hồi HTTP chứa kết quả danh mục sản phẩm
+     */
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasAuthority('PERM_CATEGORY_UPDATE')")
     public ResponseEntity<BaseResponse<CategoryResponse>> updateStatus(
@@ -95,6 +135,12 @@ public class CategoryController {
         return ResponseEntity.ok(BaseResponse.success(response, "Category status updated successfully"));
     }
 
+    /**
+     * Vô hiệu hóa danh mục sản phẩm.
+     *
+     * @param id định danh danh mục sản phẩm
+     * @return phản hồi HTTP chứa kết quả thao tác
+     */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_CATEGORY_DELETE')")
     public ResponseEntity<BaseResponse<Void>> delete(@PathVariable String id) {
@@ -103,6 +149,12 @@ public class CategoryController {
         return ResponseEntity.ok(BaseResponse.success(null, "Category deleted successfully"));
     }
 
+    /**
+     * Lấy chi tiết danh mục sản phẩm theo định danh.
+     *
+     * @param id định danh danh mục sản phẩm
+     * @return phản hồi HTTP chứa kết quả danh mục sản phẩm
+     */
     @GetMapping("/{id}")
     public ResponseEntity<BaseResponse<CategoryResponse>> getById(@PathVariable String id) {
         log.info("Getting category: id={}", id);
@@ -110,6 +162,12 @@ public class CategoryController {
         return ResponseEntity.ok(BaseResponse.success(response, "Category retrieved successfully"));
     }
 
+    /**
+     * Lấy một trang danh mục sản phẩm theo bộ lọc của yêu cầu.
+     *
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa một trang dữ liệu danh mục sản phẩm
+     */
     @GetMapping
     public ResponseEntity<BaseResponse<PageResponse<CategorySummaryResponse>>> getAll(
             @PageableDefault(size = 20, sort = "displayOrder", direction = Sort.Direction.ASC) Pageable pageable) {
@@ -118,6 +176,11 @@ public class CategoryController {
         return ResponseEntity.ok(BaseResponse.success(response, "Categories retrieved successfully"));
     }
 
+    /**
+     * Liệt kê danh mục sản phẩm đang hoạt động.
+     *
+     * @return phản hồi HTTP chứa danh sách danh mục sản phẩm
+     */
     @GetMapping("/active")
     public ResponseEntity<BaseResponse<List<CategoryOptionResponse>>> getAllActive() {
         log.info("Getting active categories");

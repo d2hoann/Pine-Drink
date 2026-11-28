@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/** Cung cấp API tài khoản. */
 @RestController
 @RequestMapping("/api/v1/accounts")
 @Slf4j
@@ -30,10 +31,25 @@ public class AccountController {
 
     private final AccountService accountService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu tài khoản.
+     *
+     * @param accountService dịch vụ tài khoản được sử dụng
+     */
     public AccountController(AccountService accountService) {
         this.accountService = accountService;
     }
 
+    /**
+     * Tìm và phân trang tài khoản theo bộ lọc quản trị.
+     *
+     * @param keyword từ khóa tìm kiếm
+     * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @param roleCode mã vai trò
+     * @param branchId định danh chi nhánh
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa một trang dữ liệu tài khoản
+     */
     @GetMapping
     @PreAuthorize("hasAuthority('PERM_ACCOUNT_VIEW')")
     public ResponseEntity<BaseResponse<PageResponse<AccountListItemResponse>>> searchAccounts(
@@ -47,6 +63,12 @@ public class AccountController {
         return ResponseEntity.ok(BaseResponse.success(response, "Accounts retrieved successfully"));
     }
 
+    /**
+     * Lấy tài khoản Detail.
+     *
+     * @param id định danh tài khoản
+     * @return phản hồi HTTP chứa kết quả tài khoản
+     */
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_ACCOUNT_VIEW')")
     public ResponseEntity<BaseResponse<AccountDetailResponse>> getAccountDetail(@PathVariable String id) {
@@ -54,6 +76,12 @@ public class AccountController {
         return ResponseEntity.ok(BaseResponse.success(accountService.getAccountDetail(id), "Account retrieved successfully"));
     }
 
+    /**
+     * Tạo tài khoản.
+     *
+     * @param request dữ liệu để tạo tài khoản
+     * @return phản hồi HTTP chứa kết quả tài khoản
+     */
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_ACCOUNT_CREATE')")
     public ResponseEntity<BaseResponse<AccountDetailResponse>> createAccount(@Valid @RequestBody CreateAccountRequest request) {
@@ -63,6 +91,13 @@ public class AccountController {
                 .body(BaseResponse.success(response, "Account created successfully"));
     }
 
+    /**
+     * Cập nhật tài khoản.
+     *
+     * @param id định danh tài khoản
+     * @param request dữ liệu để cập nhật tài khoản
+     * @return phản hồi HTTP chứa kết quả tài khoản
+     */
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_ACCOUNT_UPDATE')")
     public ResponseEntity<BaseResponse<AccountDetailResponse>> updateAccount(
@@ -72,6 +107,13 @@ public class AccountController {
         return ResponseEntity.ok(BaseResponse.success(accountService.updateAccount(id, request), "Account updated successfully"));
     }
 
+    /**
+     * Cập nhật trạng thái tài khoản.
+     *
+     * @param id định danh tài khoản
+     * @param request dữ liệu để cập nhật trạng thái tài khoản
+     * @return phản hồi HTTP chứa kết quả tài khoản
+     */
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasAuthority('PERM_ACCOUNT_CHANGE_STATUS')")
     public ResponseEntity<BaseResponse<AccountDetailResponse>> updateAccountStatus(
@@ -81,6 +123,13 @@ public class AccountController {
         return ResponseEntity.ok(BaseResponse.success(accountService.updateAccountStatus(id, request), "Account status updated successfully"));
     }
 
+    /**
+     * Đặt lại mật khẩu tài khoản từ chức năng dành cho quản trị viên.
+     *
+     * @param id định danh tài khoản
+     * @param request dữ liệu để đặt lại mật khẩu
+     * @return phản hồi HTTP chứa kết quả thao tác
+     */
     @PostMapping("/{id}/reset-password")
     @PreAuthorize("hasAuthority('PERM_ACCOUNT_RESET_PASSWORD')")
     public ResponseEntity<BaseResponse<Void>> adminResetPassword(
@@ -91,6 +140,12 @@ public class AccountController {
         return ResponseEntity.ok(BaseResponse.success(null, "Password reset successfully"));
     }
 
+    /**
+     * Lấy tài khoản Roles.
+     *
+     * @param id định danh gán vai trò cho tài khoản
+     * @return phản hồi HTTP chứa danh sách gán vai trò cho tài khoản
+     */
     @GetMapping("/{id}/roles")
     @PreAuthorize("hasAuthority('PERM_ACCOUNT_ROLE_VIEW')")
     public ResponseEntity<BaseResponse<List<AccountRoleAssignmentResponse>>> getAccountRoles(@PathVariable String id) {
@@ -98,6 +153,13 @@ public class AccountController {
         return ResponseEntity.ok(BaseResponse.success(accountService.getAccountRoles(id), "Account roles retrieved successfully"));
     }
 
+    /**
+     * Gán vai trò cho tài khoản theo phạm vi yêu cầu.
+     *
+     * @param id định danh gán vai trò cho tài khoản
+     * @param request dữ liệu để gán vai trò
+     * @return phản hồi HTTP chứa danh sách gán vai trò cho tài khoản
+     */
     @PostMapping("/{id}/roles")
     @PreAuthorize("hasAuthority('PERM_ACCOUNT_ROLE_ASSIGN')")
     public ResponseEntity<BaseResponse<List<AccountRoleAssignmentResponse>>> assignRole(
@@ -108,6 +170,13 @@ public class AccountController {
                 .body(BaseResponse.success(accountService.assignRole(id, request), "Role assigned successfully"));
     }
 
+    /**
+     * Thu hồi quyền gán vai trò đã chọn của tài khoản.
+     *
+     * @param id định danh tài khoản
+     * @param assignmentId định danh bản ghi gán vai trò
+     * @return phản hồi HTTP chứa kết quả thao tác
+     */
     @DeleteMapping("/{id}/roles/{assignmentId}")
     @PreAuthorize("hasAuthority('PERM_ACCOUNT_ROLE_REVOKE')")
     public ResponseEntity<BaseResponse<Void>> revokeRole(@PathVariable String id, @PathVariable String assignmentId) {

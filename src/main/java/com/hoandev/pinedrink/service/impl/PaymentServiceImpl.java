@@ -45,6 +45,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+/** Quản lý yêu cầu và giao dịch thanh toán của đơn, đồng thời xác minh dữ liệu do MoMo gửi. */
 @Service
 @Slf4j
 public class PaymentServiceImpl implements PaymentService {
@@ -69,6 +70,18 @@ public class PaymentServiceImpl implements PaymentService {
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
 
+    /**
+     * Khởi tạo thành phần xử lý thanh toán với các phụ thuộc cần dùng.
+     *
+     * @param orderRepository repository truy cập đơn hàng
+     * @param paymentIntentRepository repository truy cập yêu cầu thanh toán
+     * @param paymentTransactionRepository repository truy cập giao dịch thanh toán
+     * @param paymentMapper bộ ánh xạ dữ liệu thanh toán
+     * @param accessScopeService dịch vụ phạm vi truy cập được sử dụng
+     * @param momoProperties cấu hình tích hợp thanh toán MoMo
+     * @param restTemplate HTTP client gọi dịch vụ bên ngoài
+     * @param objectMapper bộ ánh xạ dữ liệu Object
+     */
     public PaymentServiceImpl(OrderRepository orderRepository, PaymentIntentRepository paymentIntentRepository, PaymentTransactionRepository paymentTransactionRepository, PaymentMapper paymentMapper, AccessScopeService accessScopeService, MomoProperties momoProperties, RestTemplate restTemplate, ObjectMapper objectMapper) {
         this.orderRepository = orderRepository;
         this.paymentIntentRepository = paymentIntentRepository;
@@ -80,6 +93,7 @@ public class PaymentServiceImpl implements PaymentService {
         this.objectMapper = objectMapper;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     /**
@@ -110,6 +124,7 @@ public class PaymentServiceImpl implements PaymentService {
         return toResponse(transaction);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     /**
@@ -127,6 +142,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .orElseThrow(() -> new BaseException(ErrorCode.COM_005));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(noRollbackFor = BaseException.class)
     /**
@@ -207,6 +223,7 @@ public class PaymentServiceImpl implements PaymentService {
                 .build();
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     /**
@@ -271,6 +288,7 @@ public class PaymentServiceImpl implements PaymentService {
         return momoIpnResponse(request, 0, "Success");
     }
 
+    /** {@inheritDoc} */
     @Override
     /**
      * Xác thực tham số redirect từ MoMo để frontend hiển thị kết quả.
@@ -284,6 +302,13 @@ public class PaymentServiceImpl implements PaymentService {
         return momoIpnResponse(request, 0, "Return verified");
     }
 
+    /**
+     * Xử lý Already Paid đơn hàng.
+     *
+     * @param order đơn hàng
+     * @param paymentMethod phương thức thanh toán
+     * @return giao dịch thanh toán sau khi xử lý
+     */
     private PaymentTransactionResponse handleAlreadyPaidOrder(Order order, String paymentMethod) {
         return findLatestTransaction(order.getId())
                 .map(this::toResponse)
@@ -294,6 +319,15 @@ public class PaymentServiceImpl implements PaymentService {
                 });
     }
 
+    /**
+     * Đánh dấu thanh toán trực tiếp As Paid.
+     *
+     * @param order đơn hàng
+     * @param intent yêu cầu thanh toán
+     * @param transaction giao dịch
+     * @param now thời điểm hiện tại dùng để đối chiếu
+     * @return giao dịch thanh toán sau khi xử lý
+     */
     private PaymentTransaction markOfflinePaymentAsPaid(
             Order order,
             PaymentIntent intent,
@@ -315,6 +349,12 @@ public class PaymentServiceImpl implements PaymentService {
         return transaction;
     }
 
+    /**
+     * Kiểm tra điều kiện ghi nhận thanh toán trực tiếp theo trạng thái đơn.
+     *
+     * @param order đơn hàng
+     * @param paymentMethod phương thức thanh toán
+     */
     private void validateOrderCanRecordOfflinePayment(Order order, String paymentMethod) {
         if (ORDER_CANCELLED.equals(order.getStatus()) || ORDER_REJECTED.equals(order.getStatus())) {
             throw new BaseException(ErrorCode.COM_004);
@@ -324,11 +364,24 @@ public class PaymentServiceImpl implements PaymentService {
         }
     }
 
+    /**
+     * Kiểm tra điều kiện Offline Method.
+     *
+     * @param paymentMethod phương thức thanh toán
+     * @return {@code true} nếu điều kiện kiểm tra được đáp ứng
+     */
     private boolean isOfflineMethod(String paymentMethod) {
         String normalized = paymentMethod == null ? "" : paymentMethod.trim().toUpperCase();
         return METHOD_CASH.equals(normalized) || METHOD_COD.equals(normalized) || METHOD_BANK_TRANSFER.equals(normalized);
     }
 
+    /**
+     * Lấy Or Create yêu cầu thanh toán.
+     *
+     * @param order đơn hàng
+     * @param paymentMethod phương thức thanh toán
+     * @return yêu cầu thanh toán sau khi xử lý
+     */
     private PaymentIntent getOrCreateIntent(Order order, String paymentMethod) {
         return paymentIntentRepository.findByOrderAndProvider(order.getId(), paymentMethod)
                 .orElseGet(() -> {
@@ -342,10 +395,28 @@ public class PaymentServiceImpl implements PaymentService {
                 });
     }
 
+    /**
+     * Tạo Pending giao dịch.
+     *
+     * @param order đơn hàng
+     * @param intent yêu cầu thanh toán
+     * @param paymentMethod phương thức thanh toán
+     * @return giao dịch thanh toán sau khi xử lý
+     */
     private PaymentTransaction createPendingTransaction(Order order, PaymentIntent intent, String paymentMethod) {
         return createPendingTransaction(order, intent, paymentMethod, generateTransactionCode(paymentMethod), getPayableAmount(order));
     }
 
+    /**
+     * Tạo Pending giao dịch.
+     *
+     * @param order đơn hàng
+     * @param intent yêu cầu thanh toán
+     * @param paymentMethod phương thức thanh toán
+     * @param transactionCode mã giao dịch
+     * @param amount số tiền tính bằng đồng
+     * @return giao dịch thanh toán sau khi xử lý
+     */
     private PaymentTransaction createPendingTransaction(Order order, PaymentIntent intent, String paymentMethod, String transactionCode, BigDecimal amount) {
         PaymentTransaction transaction = new PaymentTransaction();
         transaction.setOrder(order);
@@ -359,6 +430,15 @@ public class PaymentServiceImpl implements PaymentService {
         return paymentTransactionRepository.save(transaction);
     }
 
+    /**
+     * Tạo Paid giao dịch For Already Paid đơn hàng.
+     *
+     * @param order đơn hàng
+     * @param intent yêu cầu thanh toán
+     * @param paymentMethod phương thức thanh toán
+     * @param now thời điểm hiện tại dùng để đối chiếu
+     * @return giao dịch thanh toán sau khi xử lý
+     */
     private PaymentTransaction createPaidTransactionForAlreadyPaidOrder(Order order, PaymentIntent intent, String paymentMethod, LocalDateTime now) {
         PaymentTransaction transaction = createPendingTransaction(order, intent, paymentMethod);
         transaction.setStatus(STATUS_PAID);
@@ -368,10 +448,22 @@ public class PaymentServiceImpl implements PaymentService {
         return paymentTransactionRepository.save(transaction);
     }
 
+    /**
+     * Tìm Latest giao dịch.
+     *
+     * @param orderId định danh đơn hàng
+     * @return thanh toán tìm được, hoặc rỗng nếu không có bản ghi phù hợp
+     */
     private Optional<PaymentTransaction> findLatestTransaction(String orderId) {
         return paymentTransactionRepository.findLatestByOrder(orderId);
     }
 
+    /**
+     * Chuẩn hóa Offline Method trước khi sử dụng.
+     *
+     * @param paymentMethod phương thức thanh toán
+     * @return Offline Method trước khi sử dụng
+     */
     private String normalizeOfflineMethod(String paymentMethod) {
         String normalized = paymentMethod == null ? "" : paymentMethod.trim().toUpperCase();
         if (!METHOD_CASH.equals(normalized) && !METHOD_COD.equals(normalized) && !METHOD_BANK_TRANSFER.equals(normalized)) {
@@ -380,21 +472,41 @@ public class PaymentServiceImpl implements PaymentService {
         return normalized;
     }
 
+    /**
+     * Sinh mã giao dịch.
+     *
+     * @param paymentMethod phương thức thanh toán
+     * @return mã đã được đọc hoặc chuẩn hóa
+     */
     private String generateTransactionCode(String paymentMethod) {
         String random = UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
         return "PAY-" + paymentMethod + "-" + System.currentTimeMillis() + "-" + random;
     }
 
+    /**
+     * Chuyển dữ liệu giao dịch thanh toán sang kiểu phản hồi của API.
+     *
+     * @param transaction giao dịch
+     * @return giao dịch thanh toán sau khi xử lý
+     */
     private PaymentTransactionResponse toResponse(PaymentTransaction transaction) {
         return paymentMapper.toResponse(transaction, STATUS_UNPAID);
     }
 
+    /**
+     * Xác định số tiền đơn hàng cần thanh toán.
+     *
+     * @param order đơn hàng
+     * @return giá trị số tiền dùng trong phép tính
+     */
     private BigDecimal getPayableAmount(Order order) {
         return order.getTotalAmount();
     }
 
     /**
      * Chặn tạo thanh toán online cho đơn đã hủy, đã từ chối hoặc đã thanh toán.
+     *
+     * @param order đơn hàng được kiểm tra
      */
     private void validateOrderCanCreateMomoPayment(Order order) {
         if (ORDER_CANCELLED.equals(order.getStatus()) || ORDER_REJECTED.equals(order.getStatus()) || STATUS_PAID.equals(order.getPaymentStatus())) {
@@ -405,6 +517,9 @@ public class PaymentServiceImpl implements PaymentService {
     /**
      * Chuyển số tiền sang format VNĐ integer theo yêu cầu MoMo.
      * RoundingMode.UNNECESSARY cố tình báo lỗi nếu số tiền có phần thập phân.
+     *
+     * @param amount số tiền phải thanh toán
+     * @return giá trị tiền theo định dạng yêu cầu của MoMo
      */
     private String formatMomoAmount(BigDecimal amount) {
         return amount.setScale(0, RoundingMode.UNNECESSARY).toPlainString();
@@ -413,6 +528,10 @@ public class PaymentServiceImpl implements PaymentService {
     /**
      * Gọi API tạo thanh toán của MoMo.
      * Exception để caller xử lý để còn kịp đánh dấu transaction/intent là FAILED trước khi throw.
+     *
+     * @param payload dữ liệu gửi tới API MoMo
+     * @return phản hồi JSON từ API tạo giao dịch MoMo
+     * @throws Exception nếu thao tác tích hợp không thể hoàn tất
      */
     private JsonNode postMomoCreate(Map<String, Object> payload) throws Exception {
         HttpHeaders headers = new HttpHeaders();
@@ -423,6 +542,13 @@ public class PaymentServiceImpl implements PaymentService {
 
     /**
      * Tạo raw signature cho request create-payment theo đúng thứ tự field MoMo yêu cầu.
+     *
+     * @param amount số tiền phải thanh toán
+     * @param extraData dữ liệu bổ sung đi kèm yêu cầu MoMo
+     * @param orderId định danh đơn hàng
+     * @param orderInfo thông tin mô tả thanh toán gửi MoMo
+     * @param requestId mã yêu cầu gửi MoMo
+     * @return chữ ký dùng trong yêu cầu khởi tạo thanh toán MoMo
      */
     private String signMomoCreate(String amount, String extraData, String orderId, String orderInfo, String requestId) {
         String rawSignature = "accessKey=" + momoProperties.getAccessKey()
@@ -440,6 +566,9 @@ public class PaymentServiceImpl implements PaymentService {
 
     /**
      * Tạo lại chữ ký IPN rồi so sánh với chữ ký MoMo gửi về.
+     *
+     * @param request dữ liệu thông báo giao dịch MoMo gửi về
+     * @return {@code true} nếu chữ ký khớp với dữ liệu thông báo
      */
     private boolean verifyMomoIpnSignature(MomoIpnRequest request) {
         String rawSignature = "accessKey=" + momoProperties.getAccessKey()
@@ -458,6 +587,12 @@ public class PaymentServiceImpl implements PaymentService {
         return hmacSha256(rawSignature).equalsIgnoreCase(nullToEmpty(request.getSignature()));
     }
 
+    /**
+     * Tính chữ ký HMAC-SHA256 cho nội dung thanh toán MoMo.
+     *
+     * @param data dữ liệu
+     * @return chữ ký HMAC-SHA256 cho nội dung thanh toán MoMo
+     */
     private String hmacSha256(String data) {
         try {
             Mac hmac = Mac.getInstance("HmacSHA256");
@@ -468,6 +603,14 @@ public class PaymentServiceImpl implements PaymentService {
         }
     }
 
+    /**
+     * Tạo phản hồi MoMo với mã kết quả và thông điệp xử lý.
+     *
+     * @param request dữ liệu của yêu cầu thông báo kết quả thanh toán từ MoMo
+     * @param resultCode mã kết quả
+     * @param message thông báo
+     * @return thông báo kết quả thanh toán từ MoMo sau khi xử lý
+     */
     private MomoIpnResponse momoIpnResponse(MomoIpnRequest request, Integer resultCode, String message) {
         return MomoIpnResponse.builder()
                 .partnerCode(momoProperties.getPartnerCode())
@@ -478,6 +621,12 @@ public class PaymentServiceImpl implements PaymentService {
                 .build();
     }
 
+    /**
+     * Tuần tự hóa dữ liệu giao dịch sang JSON.
+     *
+     * @param value giá trị
+     * @return chuỗi JSON của nội dung giao dịch
+     */
     private String writeJson(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
@@ -486,10 +635,23 @@ public class PaymentServiceImpl implements PaymentService {
         }
     }
 
+    /**
+     * Dùng giá trị mặc định khi chuỗi đầu vào rỗng.
+     *
+     * @param value giá trị
+     * @param defaultValue giá trị dự phòng khi thiếu dữ liệu
+     * @return chuỗi đã cho hoặc giá trị mặc định nếu không có nội dung
+     */
     private String blankToDefault(String value, String defaultValue) {
         return value == null || value.isBlank() ? defaultValue : value;
     }
 
+    /**
+     * Dùng chuỗi rỗng khi giá trị đầu vào là null.
+     *
+     * @param value giá trị
+     * @return chuỗi đã cho hoặc chuỗi rỗng nếu đầu vào là null
+     */
     private String nullToEmpty(Object value) {
         return value == null ? "" : String.valueOf(value);
     }

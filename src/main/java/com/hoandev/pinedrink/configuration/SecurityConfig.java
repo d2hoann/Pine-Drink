@@ -7,6 +7,7 @@ import com.hoandev.pinedrink.security.RateLimitFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -39,6 +40,14 @@ public class SecurityConfig {
     private final CustomAuthenticationEntryPoint authenticationEntryPoint;
     private final CustomAccessDeniedHandler accessDeniedHandler;
 
+    /**
+     * Khởi tạo đối tượng với các giá trị được cung cấp.
+     *
+     * @param jwtAuthFilter bộ lọc xác thực JWT
+     * @param rateLimitFilter bộ lọc giới hạn tần suất
+     * @param authenticationEntryPoint bộ tạo phản hồi cho yêu cầu thiếu xác thực
+     * @param accessDeniedHandler bộ tạo phản hồi khi quyền truy cập bị từ chối
+     */
     public SecurityConfig(JwtAuthFilter jwtAuthFilter, RateLimitFilter rateLimitFilter, CustomAuthenticationEntryPoint authenticationEntryPoint, CustomAccessDeniedHandler accessDeniedHandler) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.rateLimitFilter = rateLimitFilter;
@@ -63,6 +72,8 @@ public class SecurityConfig {
 
     /**
      * Cung cấp thuật toán mã hóa mật khẩu bằng BCrypt.
+     *
+     * @return bộ mã hóa mật khẩu được Spring quản lý
      */
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -71,6 +82,10 @@ public class SecurityConfig {
 
     /**
      * Tạo SecurityFilterChain cho session stateless, CORS, JWT và phân quyền API.
+     *
+     * @param http cấu hình HttpSecurity để xây dựng chuỗi bộ lọc
+     * @return chuỗi bộ lọc HTTP đã cấu hình
+     * @throws Exception nếu thao tác tích hợp không thể hoàn tất
      */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -130,6 +145,8 @@ public class SecurityConfig {
 
     /**
      * Tạo cấu hình CORS từ các giá trị trong application config.
+     *
+     * @return cấu hình CORS theo nhóm đường dẫn API
      */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
@@ -141,7 +158,7 @@ public class SecurityConfig {
         } else {
             config.setAllowedHeaders(splitConfig(allowedHeaders));
         }
-        config.setExposedHeaders(List.of("Authorization"));
+        config.setExposedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_DISPOSITION));
         config.setAllowCredentials(allowCredentials);
         config.setMaxAge(maxAge);
 
@@ -152,6 +169,9 @@ public class SecurityConfig {
 
     /**
      * Tách chuỗi cấu hình dạng comma-separated thành danh sách giá trị sạch.
+     *
+     * @param value chuỗi cấu hình cần tách
+     * @return danh sách giá trị đã tách và loại phần tử rỗng
      */
     private List<String> splitConfig(String value) {
         return Arrays.stream(value.split(","))

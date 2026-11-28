@@ -24,35 +24,46 @@ public class RealtimePublishServiceImpl implements RealtimePublishService {
 
     private final SimpMessagingTemplate messagingTemplate;
 
+    /**
+     * Khởi tạo đối tượng với các giá trị được cung cấp.
+     *
+     * @param messagingTemplate đối tượng gửi thông điệp STOMP
+     */
     public RealtimePublishServiceImpl(SimpMessagingTemplate messagingTemplate) {
         this.messagingTemplate = messagingTemplate;
     }
 
+    /** {@inheritDoc} */
     @Override
     public <T> void publishToTopic(String destination, RealtimeEvent<T> event) {
         messagingTemplate.convertAndSend(destination, event);
     }
 
+    /** {@inheritDoc} */
     @Override
     public <T> void publishToUser(String accountId, String destination, RealtimeEvent<T> event) {
         messagingTemplate.convertAndSendToUser(accountId, destination, event);
     }
 
+    /** {@inheritDoc} */
     @Override
     public <T> void publishOrderEvent(String orderId, RealtimeEvent<T> event) {
         publishToTopic(RealtimeDestination.orderTopic(orderId), event);
     }
 
+    /** {@inheritDoc} */
     @Override
     public <T> void publishBranchOrderEvent(String branchId, RealtimeEvent<T> event) {
         publishToTopic(RealtimeDestination.branchOrdersTopic(branchId), event);
     }
 
+    /** {@inheritDoc} */
     @Override
     public <T> void publishChatRoomEvent(String roomId, RealtimeEvent<T> event) {
         publishToTopic(RealtimeDestination.chatRoomTopic(roomId), event);
     }
 
+    /** {@inheritDoc} */
     @Override
     public <T> void publishBranchChatRoomEvent(String branchId, RealtimeEvent<T> event) {
         publishToTopic(RealtimeDestination.branchChatRoomsTopic(branchId), event);

@@ -11,6 +11,17 @@ import java.util.UUID;
 @Component
 public class RealtimeEventFactory {
 
+    /**
+     * Tạo sự kiện thời gian thực sự kiện Factory.
+     *
+     * @param <T> kiểu của dữ liệu được xử lý
+     * @param type loại
+     * @param actorId định danh tài khoản thực hiện
+     * @param targetType loại đối tượng đích
+     * @param targetId định danh đối tượng đích
+     * @param payload nội dung thông điệp
+     * @return sự kiện thời gian thực sự kiện Factory
+     */
     public <T> RealtimeEvent<T> create(String type, String actorId,
                                        String targetType, String targetId, T payload) {
         RealtimeEvent<T> event = new RealtimeEvent<>();

@@ -7,6 +7,8 @@ import java.time.Instant;
 /**
  * Represents a realtime event.
  * là cái khung chuẩn của mọi message realtime mà backend bắn về client/admin qua WebSocket.
+ *
+ * @param <T> kiểu dữ liệu được bao hoặc ánh xạ
  */
 @Setter
 @Getter

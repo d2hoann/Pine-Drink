@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+/** Dữ liệu yêu cầu tạo danh mục sản phẩm. */
 @Getter
 @Setter
 @ToString

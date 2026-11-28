@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Dữ liệu mặt hàng trong giỏ được trao đổi qua API. */
 @Getter
 @Setter
 @Builder

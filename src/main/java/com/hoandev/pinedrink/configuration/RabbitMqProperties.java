@@ -5,6 +5,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * Cấu hình RabbitMQ cho ứng dụng, ánh xạ từ các thuộc tính với tiền tố "app.rabbitmq".
  * Chứa các cấu hình kết nối STOMP, realtime và các channel (queue/exchange) khác.
+ * @param stomp kết nối STOMP
+ * @param realtime sự kiện thời gian thực
+ * @param domainEvents cấu hình kênh sự kiện nghiệp vụ
+ * @param email địa chỉ email của tài khoản
+ * @param report báo cáo
+ * @param orderExpiry hết hạn đơn hàng
  */
 @ConfigurationProperties(prefix = "app.rabbitmq")
 public record RabbitMqProperties(

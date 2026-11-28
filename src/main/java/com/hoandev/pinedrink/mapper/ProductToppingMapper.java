@@ -9,9 +9,16 @@ import com.hoandev.pinedrink.entity.dto.response.Product.ProductToppingResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ProductToppingSummaryResponse;
 import org.springframework.stereotype.Component;
 
+/** Ánh xạ topping áp dụng cho sản phẩm giữa dữ liệu nghiệp vụ và các kiểu trao đổi của API. */
 @Component
 public class ProductToppingMapper {
 
+    /**
+     * Ánh xạ dữ liệu topping áp dụng cho sản phẩm sang cấu trúc phản hồi của API.
+     *
+     * @param productTopping topping áp dụng cho sản phẩm
+     * @return topping áp dụng cho sản phẩm sau khi xử lý
+     */
     public ProductToppingResponse toResponse(ProductTopping productTopping) {
         if (productTopping == null) {
             return null;
@@ -39,6 +46,12 @@ public class ProductToppingMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ thông tin tóm tắt topping áp dụng cho sản phẩm để hiển thị trong danh sách.
+     *
+     * @param productTopping topping áp dụng cho sản phẩm
+     * @return dữ liệu topping áp dụng cho sản phẩm được trả cho bên gọi
+     */
     public ProductToppingSummaryResponse toSummaryResponse(ProductTopping productTopping) {
         if (productTopping == null) {
             return null;
@@ -62,6 +75,14 @@ public class ProductToppingMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ dữ liệu đầu vào để tạo bản ghi topping áp dụng cho sản phẩm.
+     *
+     * @param request dữ liệu để gán topping áp dụng cho sản phẩm
+     * @param product sản phẩm
+     * @param topping topping
+     * @return topping áp dụng cho sản phẩm sau khi xử lý
+     */
     public ProductTopping toEntity(AssignProductToppingRequest request, Product product, Topping topping) {
         if (request == null) {
             return null;
@@ -75,6 +96,12 @@ public class ProductToppingMapper {
         return productTopping;
     }
 
+    /**
+     * Áp dụng dữ liệu thay đổi lên đối tượng topping áp dụng cho sản phẩm hiện có.
+     *
+     * @param productTopping topping áp dụng cho sản phẩm
+     * @param request dữ liệu để cập nhật topping áp dụng cho sản phẩm
+     */
     public void updateEntity(ProductTopping productTopping, UpdateProductToppingRequest request) {
         if (productTopping == null || request == null) {
             return;

@@ -24,6 +24,12 @@ public class AuthMapper {
     private final JwtTokenProvider jwtTokenProvider;
     private final AccountRoleAssignmentRepository assignmentRepository;
 
+    /**
+     * Khởi tạo đối tượng với các giá trị được cung cấp.
+     *
+     * @param jwtTokenProvider JWT token nhà cung cấp
+     * @param assignmentRepository repository truy cập gán vai trò cho tài khoản
+     */
     public AuthMapper(JwtTokenProvider jwtTokenProvider, AccountRoleAssignmentRepository assignmentRepository) {
         this.jwtTokenProvider = jwtTokenProvider;
         this.assignmentRepository = assignmentRepository;
@@ -39,6 +45,13 @@ public class AuthMapper {
         return toAccountResponse(account, null);
     }
 
+    /**
+     * Ánh xạ dữ liệu tài khoản sang cấu trúc phản hồi của API.
+     *
+     * @param account tài khoản
+     * @param customerProfile hồ sơ khách hàng
+     * @return tài khoản sau khi xử lý
+     */
     public AccountResponse toAccountResponse(Account account, CustomerProfile customerProfile) {
         if (account == null) {
             return null;
@@ -73,6 +86,13 @@ public class AuthMapper {
         return buildScopeAccess(accountId, LocalDateTime.now());
     }
 
+    /**
+     * Tạo phạm vi phân quyền Access.
+     *
+     * @param accountId định danh tài khoản
+     * @param now thời điểm hiện tại dùng để đối chiếu
+     * @return phạm vi phân quyền Access
+     */
     private AccountResponse.ScopeAccessResponse buildScopeAccess(String accountId, LocalDateTime now) {
         List<AccountRoleAssignment> assignments = assignmentRepository.findActiveAssignmentsByAccountId(
                 accountId, now);

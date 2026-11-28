@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Event fired when a registration OTP needs to be delivered via email.
+ * Sự kiện yêu cầu gửi mã OTP đăng ký tài khoản qua email.
  * <p>
  * The OTP value is included in {@code templateData} for Thymeleaf rendering;
  * it must never be logged or exposed in plain text outside the email pipeline.
@@ -17,6 +17,10 @@ import java.util.UUID;
  * @param templateName Thymeleaf template name (without extension)
  * @param templateData variables injected into the template (includes {@code otp})
  * @param metadata     auxiliary metadata for routing / tracing
+ * @param eventId định danh sự kiện
+ * @param eventType sự kiện loại
+ * @param occurredAt thời điểm sự kiện phát sinh
+ * @param source nguồn phát sinh dữ liệu
  */
 public record RegisterOtpEmailEvent(
         String eventId,
@@ -37,6 +41,7 @@ public record RegisterOtpEmailEvent(
      * @param to            recipient email
      * @param otp           the one-time password (will be placed in template data)
      * @param expiryMinutes OTP validity duration shown in the email
+     * @return sự kiện yêu cầu gửi email chứa OTP đăng ký
      */
     public static RegisterOtpEmailEvent of(String to, String otp, int expiryMinutes) {
         return new RegisterOtpEmailEvent(
@@ -52,15 +57,19 @@ public record RegisterOtpEmailEvent(
         );
     }
 
+    /** {@inheritDoc} */
     @Override
     public String eventId() { return eventId; }
 
+    /** {@inheritDoc} */
     @Override
     public String eventType() { return eventType; }
 
+    /** {@inheritDoc} */
     @Override
     public Instant occurredAt() { return occurredAt; }
 
+    /** {@inheritDoc} */
     @Override
     public String source() { return source; }
 }

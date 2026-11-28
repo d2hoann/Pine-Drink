@@ -7,6 +7,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** Dữ liệu yêu cầu đổi trạng thái tài khoản. */
 @Data
 @Builder
 @NoArgsConstructor

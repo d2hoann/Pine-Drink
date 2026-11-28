@@ -39,6 +39,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private final CustomUserDetailsService customUserDetailsService;
     private final ObjectMapper objectMapper;
 
+    /**
+     * Khởi tạo thành phần xử lý JWT xác thực Filter với các phụ thuộc cần dùng.
+     *
+     * @param jwtTokenProvider JWT token nhà cung cấp
+     * @param customUserDetailsService dịch vụ Custom thông tin người dùng và quyền được sử dụng
+     * @param objectMapper bộ ánh xạ dữ liệu Object
+     */
     public JwtAuthFilter(JwtTokenProvider jwtTokenProvider, CustomUserDetailsService customUserDetailsService, ObjectMapper objectMapper) {
         this.jwtTokenProvider = jwtTokenProvider;
         this.customUserDetailsService = customUserDetailsService;
@@ -47,6 +54,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     /**
      * Xác thực request hiện tại bằng JWT trước khi chuyển tiếp filter chain.
+     *
+     * @param request yêu cầu HTTP đang được xử lý
+     * @param response phản hồi HTTP cần ghi
+     * @param filterChain chuỗi bộ lọc còn lại
+     * @throws ServletException nếu chuỗi xử lý HTTP phát sinh lỗi
+     * @throws IOException nếu thao tác đọc hoặc ghi gặp lỗi I/O
      */
     @Override
     protected void doFilterInternal(
@@ -75,6 +88,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     /**
      * Trích xuất token, kiểm tra hợp lệ, tạo principal, rồi set authentication.
+     *
+     * @param request yêu cầu HTTP đang được xử lý
+     * @param response phản hồi HTTP cần ghi
+     * @throws IOException nếu thao tác đọc hoặc ghi gặp lỗi I/O
      */
     private void authenticateRequest(
             HttpServletRequest request,
@@ -105,6 +122,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     /**
      * Tạo UserPrincipal theo loại token: reset token hoặc access token.
+     *
+     * @param claims các thuộc tính đã trích xuất từ JWT
+     * @return danh tính được nạp theo loại token và các thuộc tính đi kèm
      */
     private UserPrincipal createUserPrincipal(Claims claims) {
         String tokenType = claims.get("type", String.class);
@@ -118,6 +138,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     /**
      * Load người dùng từ subject của reset token.
+     *
+     * @param claims các thuộc tính đã trích xuất từ JWT
+     * @return danh tính dùng trong luồng đặt lại mật khẩu
      */
     private UserPrincipal loadPrincipalFromResetToken(Claims claims) {
         String userId = claims.getSubject();
@@ -129,6 +152,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     /**
      * Load tài khoản từ access token, kèm danh sách role trong claims.
+     *
+     * @param claims các thuộc tính đã trích xuất từ JWT
+     * @return danh tính dùng để xác thực yêu cầu API
      */
     private UserPrincipal loadPrincipalFromAccessToken(Claims claims) {
         String accountId = claims.getSubject();
@@ -144,6 +170,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     /**
      * Lấy danh sách role từ claims của access token.
+     *
+     * @param claims các thuộc tính đã trích xuất từ JWT
+     * @return danh sách mã vai trò trong token
      */
     private List<String> extractRoles(Claims claims) {
         Object rolesClaim = claims.get("roles");
@@ -161,6 +190,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     /**
      * Tạo Authentication và lưu vào SecurityContext của request hiện tại.
+     *
+     * @param userPrincipal danh tính người dùng đã tạo từ token
+     * @param request yêu cầu HTTP đang được xử lý
      */
     private void setAuthentication(
             UserPrincipal userPrincipal,
@@ -188,6 +220,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     /**
      * Từ chối request khi tài khoản trong token đã bị vô hiệu hóa.
+     *
+     * @param userPrincipal danh tính người dùng đã tạo từ token
+     * @param response phản hồi HTTP cần ghi
+     * @throws IOException nếu thao tác đọc hoặc ghi gặp lỗi I/O
      */
     private void rejectDisabledAccount(
             UserPrincipal userPrincipal,
@@ -209,6 +245,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     /**
      * Lấy JWT từ header Authorization theo định dạng Bearer token.
+     *
+     * @param request yêu cầu HTTP đang được xử lý
+     * @return JWT từ header xác thực, hoặc {@code null} khi không có token
      */
     private String extractToken(HttpServletRequest request) {
         String authorizationHeader =
@@ -224,6 +263,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     /**
      * Ghi response lỗi xác thực dạng JSON.
+     *
+     * @param response phản hồi HTTP cần ghi
+     * @param errorCode mã lỗi nghiệp vụ
+     * @param status trạng thái cần lọc hoặc mã HTTP cần trả về
+     * @throws IOException nếu thao tác đọc hoặc ghi gặp lỗi I/O
      */
     private void writeAuthError(
             HttpServletResponse response,

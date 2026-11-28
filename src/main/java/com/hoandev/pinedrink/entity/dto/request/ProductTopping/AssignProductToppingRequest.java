@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+/** Dữ liệu yêu cầu gán topping áp dụng cho sản phẩm. */
 @Getter
 @Setter
 @ToString

@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
+/** Nhận thông điệp hết hạn và chuyển đơn tương ứng cho dịch vụ xử lý. */
 @Component
 @Slf4j
 /**
@@ -17,11 +18,21 @@ public class OrderExpiryListener {
 
     /** Service chứa logic để đánh dấu đơn hàng là hết hạn. */
     private final OrderExpiryService orderExpiryService;
+    /**
+     * Khởi tạo đối tượng với các giá trị được cung cấp.
+     *
+     * @param orderExpiryService dịch vụ hết hạn đơn hàng được sử dụng
+     */
     public OrderExpiryListener(OrderExpiryService orderExpiryService) {
         this.orderExpiryService = orderExpiryService;
     }
 
 
+    /**
+     * Nhận mã định danh đơn từ thông điệp và yêu cầu xử lý hết hạn.
+     *
+     * @param orderId định danh đơn hàng
+     */
     @RabbitListener(
             queues = "${app.rabbitmq.order-expiry.queue:pine-drink.order-expire.queue}",
             concurrency = "1-3"

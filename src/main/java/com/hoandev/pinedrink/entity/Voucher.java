@@ -7,6 +7,7 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Dữ liệu lưu trữ cho mã ưu đãi. */
 @Getter
 @Setter
 @Entity

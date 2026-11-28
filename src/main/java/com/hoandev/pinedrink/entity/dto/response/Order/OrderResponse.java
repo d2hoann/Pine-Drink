@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Dữ liệu đơn hàng được trao đổi qua API. */
 @Getter
 @Setter
 @Builder

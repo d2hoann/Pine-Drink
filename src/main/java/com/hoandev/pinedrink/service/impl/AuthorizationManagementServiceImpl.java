@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/** Triển khai nghiệp vụ quản trị phân quyền theo hợp đồng của dịch vụ. */
 @Service
 @Slf4j
 public class AuthorizationManagementServiceImpl implements AuthorizationManagementService {
@@ -42,6 +43,15 @@ public class AuthorizationManagementServiceImpl implements AuthorizationManageme
     private final AccountRoleAssignmentRepository assignmentRepository;
     private final PermissionCacheService permissionCacheService;
 
+    /**
+     * Khởi tạo thành phần xử lý quản trị phân quyền với các phụ thuộc cần dùng.
+     *
+     * @param roleRepository repository truy cập vai trò
+     * @param permissionRepository repository truy cập quyền thao tác
+     * @param rolePermissionRepository repository truy cập quyền được cấp cho vai trò
+     * @param assignmentRepository repository truy cập gán vai trò cho tài khoản
+     * @param permissionCacheService dịch vụ quyền thao tác Cache được sử dụng
+     */
     public AuthorizationManagementServiceImpl(RoleRepository roleRepository, PermissionRepository permissionRepository, RolePermissionRepository rolePermissionRepository, AccountRoleAssignmentRepository assignmentRepository, PermissionCacheService permissionCacheService) {
         this.roleRepository = roleRepository;
         this.permissionRepository = permissionRepository;
@@ -50,6 +60,7 @@ public class AuthorizationManagementServiceImpl implements AuthorizationManageme
         this.permissionCacheService = permissionCacheService;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List<RoleResponse> getRoles() {
@@ -59,6 +70,7 @@ public class AuthorizationManagementServiceImpl implements AuthorizationManageme
                 .toList();
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List<PermissionResponse> getPermissions() {
@@ -68,6 +80,7 @@ public class AuthorizationManagementServiceImpl implements AuthorizationManageme
                 .toList();
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public RolePermissionsMatrixResponse getRolePermissionsMatrix() {
@@ -77,6 +90,7 @@ public class AuthorizationManagementServiceImpl implements AuthorizationManageme
         return new RolePermissionsMatrixResponse(roles, permissions, matrix);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public RolePermissionsMatrixResponse updateRolePermissions(String roleCode, UpdateRolePermissionsRequest request) {
@@ -130,6 +144,11 @@ public class AuthorizationManagementServiceImpl implements AuthorizationManageme
         return getRolePermissionsMatrix();
     }
 
+    /**
+     * Tạo Matrix.
+     *
+     * @return dữ liệu kết quả được lập chỉ mục theo khóa
+     */
     private Map<String, List<String>> buildMatrix() {
         Map<String, List<String>> matrix = new LinkedHashMap<>();
         roleRepository.findByStatusOrderByCodeAsc(Constants.STATUS_ACTIVE)
@@ -142,6 +161,11 @@ public class AuthorizationManagementServiceImpl implements AuthorizationManageme
         return matrix;
     }
 
+    /**
+     * Vô hiệu hóa dữ liệu lưu đệm của Assigned tài khoản Caches.
+     *
+     * @param role vai trò
+     */
     private void invalidateAssignedAccountCaches(Role role) {
         List<String> accountIds = assignmentRepository.findActiveAccountIdsByRoleId(role.getId(), LocalDateTime.now());
         if (!accountIds.isEmpty()) {
@@ -149,6 +173,12 @@ public class AuthorizationManagementServiceImpl implements AuthorizationManageme
         }
     }
 
+    /**
+     * Chuyển dữ liệu vai trò sang kiểu phản hồi của API.
+     *
+     * @param role vai trò
+     * @return vai trò sau khi xử lý
+     */
     private RoleResponse toRoleResponse(Role role) {
         return new RoleResponse(
                 role.getCode(),
@@ -160,6 +190,12 @@ public class AuthorizationManagementServiceImpl implements AuthorizationManageme
         );
     }
 
+    /**
+     * Chuyển dữ liệu quyền thao tác sang kiểu phản hồi của API.
+     *
+     * @param permission mã quyền cần kiểm tra
+     * @return quyền thao tác sau khi xử lý
+     */
     private PermissionResponse toPermissionResponse(Permission permission) {
         return new PermissionResponse(
                 permission.getCode(),
@@ -170,6 +206,12 @@ public class AuthorizationManagementServiceImpl implements AuthorizationManageme
         );
     }
 
+    /**
+     * Chuẩn hóa mã trước khi đối chiếu dữ liệu.
+     *
+     * @param code mã
+     * @return mã đã được đọc hoặc chuẩn hóa
+     */
     private String normalizeCode(String code) {
         if (code == null) {
             return "";

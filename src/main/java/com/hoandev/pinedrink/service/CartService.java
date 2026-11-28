@@ -4,6 +4,7 @@ import com.hoandev.pinedrink.entity.CartItem;
 import com.hoandev.pinedrink.entity.dto.request.CartItem.AddCartItemRequest;
 import com.hoandev.pinedrink.entity.dto.response.CartItem.CartResponse;
 
+/** Định nghĩa các thao tác nghiệp vụ giỏ hàng. */
 public interface CartService {
     /**
      * Get the active cart for a specific customer and branch.
@@ -22,6 +23,13 @@ public interface CartService {
      */
     CartResponse addItemToCart(String customerId, AddCartItemRequest request);
 
+    /**
+     * Xóa mặt hàng khỏi giỏ của khách và trả giỏ đã cập nhật.
+     *
+     * @param customerId định danh khách hàng
+     * @param itemId định danh mặt hàng
+     * @return giỏ hàng sau khi xử lý
+     */
     CartResponse removeCartItem(String customerId, String itemId);
 
 }

@@ -8,6 +8,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** Dữ liệu yêu cầu đặt lại mật khẩu. */
 @Data
 @Builder
 @NoArgsConstructor

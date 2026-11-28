@@ -6,6 +6,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Dữ liệu rút gọn của mã ưu đãi dùng khi hiển thị danh sách. */
 @Data
 @Builder
 public class VoucherSummaryResponse {

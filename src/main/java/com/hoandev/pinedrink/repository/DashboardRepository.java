@@ -9,6 +9,7 @@ import com.hoandev.pinedrink.entity.dto.response.Dashboard.TopProductResponse;
 import java.time.LocalDate;
 import java.util.List;
 
+/** Truy vấn và lưu dữ liệu bảng điều khiển kinh doanh. */
 public interface DashboardRepository {
 
     /**

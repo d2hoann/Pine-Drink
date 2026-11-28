@@ -9,10 +9,25 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/** Truy vấn và lưu dữ liệu tình trạng bán sản phẩm tại chi nhánh. */
 @Repository
 public interface BranchProductAvailabilityRepository extends JpaRepository<BranchProductAvailability, String> {
+    /**
+     * Tìm tình trạng bán sản phẩm tại chi nhánh theo định danh chi nhánh.
+     *
+     * @param branchId định danh chi nhánh
+     * @return danh sách tình trạng bán sản phẩm tại chi nhánh thỏa các điều kiện yêu cầu
+     */
     List<BranchProductAvailability> findByBranchId(String branchId);
 
+    /**
+     * Tìm tình trạng bán sản phẩm tại chi nhánh theo định danh chi nhánh.
+     *
+     * @param branchId định danh chi nhánh
+     * @param productStatus trạng thái sản phẩm
+     * @param categoryStatus trạng thái danh mục sản phẩm
+     * @return danh sách tình trạng bán sản phẩm tại chi nhánh thỏa các điều kiện yêu cầu
+     */
     @Query("""
             SELECT a FROM BranchProductAvailability a
             WHERE a.branch.id = :branchId
@@ -25,8 +40,24 @@ public interface BranchProductAvailabilityRepository extends JpaRepository<Branc
             @Param("categoryStatus") String categoryStatus
     );
 
+    /**
+     * Tìm tình trạng bán sản phẩm tại chi nhánh theo định danh bản ghi, định danh chi nhánh.
+     *
+     * @param id định danh tình trạng bán sản phẩm tại chi nhánh
+     * @param branchId định danh chi nhánh
+     * @return tình trạng bán sản phẩm tại chi nhánh tìm được, hoặc rỗng nếu không có bản ghi phù hợp
+     */
     Optional<BranchProductAvailability> findByIdAndBranchId(String id, String branchId);
 
+    /**
+     * Tìm tình trạng bán sản phẩm tại chi nhánh theo định danh bản ghi, định danh chi nhánh.
+     *
+     * @param id định danh tình trạng bán sản phẩm tại chi nhánh
+     * @param branchId định danh chi nhánh
+     * @param productStatus trạng thái sản phẩm
+     * @param categoryStatus trạng thái danh mục sản phẩm
+     * @return tình trạng bán sản phẩm tại chi nhánh tìm được, hoặc rỗng nếu không có bản ghi phù hợp
+     */
     @Query("""
             SELECT a FROM BranchProductAvailability a
             WHERE a.id = :id
@@ -41,6 +72,23 @@ public interface BranchProductAvailabilityRepository extends JpaRepository<Branc
             @Param("categoryStatus") String categoryStatus
     );
 
+    /**
+     * Kiểm tra sự tồn tại của tình trạng bán sản phẩm tại chi nhánh theo định danh chi nhánh, định danh sản
+     * phẩm.
+     *
+     * @param branchId định danh chi nhánh
+     * @param productId định danh sản phẩm
+     * @return {@code true} nếu có bản ghi thỏa điều kiện
+     */
     boolean existsByBranchIdAndProductId(String branchId, String productId);
+    /**
+     * Kiểm tra sự tồn tại của tình trạng bán sản phẩm tại chi nhánh theo định danh chi nhánh, định danh sản
+     * phẩm, định danh bản ghi khác giá trị đã cho.
+     *
+     * @param branchId định danh chi nhánh
+     * @param productId định danh sản phẩm
+     * @param id định danh tình trạng bán sản phẩm tại chi nhánh
+     * @return {@code true} nếu có bản ghi thỏa điều kiện
+     */
     boolean existsByBranchIdAndProductIdAndIdNot(String branchId, String productId, String id);
 }

@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 
+/** Triển khai nghiệp vụ hạn mức bán theo ngày của biến thể tại chi nhánh theo hợp đồng của dịch vụ. */
 @Service
 @Slf4j
 public class BranchVariantDailyStockServiceImpl implements BranchVariantDailyStockService {
@@ -35,6 +36,17 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
     private final AccessScopeService accessScopeService;
     private final DailyStockMapper dailyStockMapper;
 
+    /**
+     * Khởi tạo thành phần xử lý hạn mức bán theo ngày của biến thể tại chi nhánh với các phụ thuộc cần dùng.
+     *
+     * @param stockRepository repository truy cập hạn mức bán theo ngày của biến thể tại chi nhánh
+     * @param logRepository repository truy cập nhật ký thay đổi hạn mức của biến thể
+     * @param branchRepository repository truy cập chi nhánh
+     * @param productVariantRepository repository truy cập biến thể sản phẩm
+     * @param orderRepository repository truy cập đơn hàng
+     * @param accessScopeService dịch vụ phạm vi truy cập được sử dụng
+     * @param dailyStockMapper bộ ánh xạ dữ liệu hạn mức bán trong ngày
+     */
     public BranchVariantDailyStockServiceImpl(BranchVariantDailyStockRepository stockRepository, BranchVariantStockLogRepository logRepository, BranchRepository branchRepository, ProductVariantRepository productVariantRepository, OrderRepository orderRepository, AccessScopeService accessScopeService, DailyStockMapper dailyStockMapper) {
         this.stockRepository = stockRepository;
         this.logRepository = logRepository;
@@ -45,6 +57,7 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
         this.dailyStockMapper = dailyStockMapper;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List<DailyStockResponse> getByBranchAndDate(String branchId, LocalDate stockDate) {
@@ -54,6 +67,7 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
                 .toList();
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List<DailyStockResponse> getPublicByBranchAndDate(String branchId, LocalDate stockDate) {
@@ -62,6 +76,7 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
                 .toList();
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public DailyStockResponse setQuota(SetDailyStockQuotaRequest request) {
@@ -85,6 +100,7 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
         return dailyStockMapper.toResponse(stock);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public DailyStockResponse getById(String dailyStockId) {
@@ -94,6 +110,7 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
         return dailyStockMapper.toResponse(stock);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public DailyStockResponse updateQuota(String dailyStockId, UpdateDailyStockQuotaRequest request) {
@@ -141,6 +158,7 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
                 createdCount++;
                 continue;
             }
+            // Hạn mức sao chép phải đủ cho số lượng đã bán và đang giữ ở ngày đích.
             if (source.getDailyQuantity() < target.getSoldQuantity() + target.getReservedQuantity()) {
                 skippedCount++;
                 continue;
@@ -163,6 +181,7 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
                 .build();
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public PageResponse<DailyStockLogResponse> getLogs(String dailyStockId, Pageable pageable) {
@@ -172,6 +191,7 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
         return PageResponse.from(logs, logs.getContent().stream().map(dailyStockMapper::toLogResponse).toList());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public PageResponse<DailyStockLogResponse> getLogsByOrder(String orderId, Pageable pageable) {
@@ -181,6 +201,7 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
         return PageResponse.from(logs, logs.getContent().stream().map(dailyStockMapper::toLogResponse).toList());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public int getAvailableQuantity(String branchId, String variantId, LocalDate stockDate) {
@@ -190,18 +211,21 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
                 .orElse(0);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void reserve(String branchId, String variantId, LocalDate stockDate, int quantity, String orderId) {
         changeReservation(branchId, variantId, stockDate, quantity, orderId, BranchVariantStockActionType.RESERVE);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void confirmSold(String branchId, String variantId, LocalDate stockDate, int quantity, String orderId) {
         changeReservation(branchId, variantId, stockDate, quantity, orderId, BranchVariantStockActionType.SOLD);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void release(String branchId, String variantId, LocalDate stockDate, int quantity, String orderId) {
@@ -218,6 +242,7 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
      */
     private void changeReservation(String branchId, String variantId, LocalDate stockDate, int quantity, String orderId, BranchVariantStockActionType actionType) {
         if (quantity <= 0) throw new BaseException(ErrorCode.DAILY_STOCK_002);
+        // Khóa dòng tồn kho trước khi kiểm tra số lượng để các đơn đồng thời không giữ quá hạn mức.
         BranchVariantDailyStock stock = stockRepository.findForUpdate(branchId, variantId, stockDate).orElseThrow(() -> new BaseException(ErrorCode.DAILY_STOCK_001));
         StockSnapshot before = StockSnapshot.from(stock);
         if (actionType == BranchVariantStockActionType.RESERVE) {
@@ -235,6 +260,14 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
         saveLog(stock, orderId, actionType, quantity, before, StockSnapshot.from(stock), null);
     }
 
+    /**
+     * Tạo Stock.
+     *
+     * @param branch chi nhánh
+     * @param variant biến thể
+     * @param stockDate ngày áp dụng hạn mức
+     * @return hạn mức bán theo ngày của biến thể tại chi nhánh sau khi xử lý
+     */
     private BranchVariantDailyStock createStock(Branch branch, ProductVariant variant, LocalDate stockDate) {
         BranchVariantDailyStock stock = new BranchVariantDailyStock();
         stock.setBranch(branch);
@@ -243,6 +276,12 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
         return stock;
     }
 
+    /**
+     * Kiểm tra tính hợp lệ của Daily số lượng.
+     *
+     * @param dailyQuantity hạn mức bán được cấp trong ngày
+     * @param stock bản ghi hạn mức bán
+     */
     private void validateDailyQuantity(int dailyQuantity, BranchVariantDailyStock stock) {
         if (dailyQuantity < stock.getSoldQuantity() + stock.getReservedQuantity()) {
             throw new BaseException(ErrorCode.DAILY_STOCK_002);
@@ -305,11 +344,30 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
         return "Copy quota from " + request.getSourceDate();
     }
 
+    /**
+     * Tính số lượng còn có thể bán từ hạn mức và lượng đã sử dụng.
+     *
+     * @param stock bản ghi hạn mức bán
+     * @return số lượng còn có thể bán từ hạn mức và lượng đã sử dụng
+     */
     private int available(BranchVariantDailyStock stock) {
         return stock.getDailyQuantity() - stock.getSoldQuantity() - stock.getReservedQuantity();
     }
 
+    /**
+     * Định nghĩa các thao tác nghiệp vụ số lượng tồn trước hoặc sau thao tác.
+     *
+     * @param dailyQuantity hạn mức bán được cấp trong ngày
+     * @param soldQuantity số lượng đã bán
+     * @param reservedQuantity số lượng đã được giữ chỗ
+     */
     private record StockSnapshot(int dailyQuantity, int soldQuantity, int reservedQuantity) {
+        /**
+         * Tạo đối tượng số lượng tồn trước hoặc sau thao tác từ các giá trị đầu vào.
+         *
+         * @param stock bản ghi hạn mức bán
+         * @return số lượng tồn trước hoặc sau thao tác sau khi xử lý
+         */
         static StockSnapshot from(BranchVariantDailyStock stock) {
             return new StockSnapshot(stock.getDailyQuantity(), stock.getSoldQuantity(), stock.getReservedQuantity());
         }

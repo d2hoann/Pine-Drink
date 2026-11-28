@@ -52,6 +52,7 @@ import com.hoandev.pinedrink.utils.Constants;
     import java.util.Set;
     import java.util.stream.Collectors;
     
+    /** Triển khai nghiệp vụ tài khoản theo hợp đồng của dịch vụ. */
     @Service
     @Slf4j
     public class AccountServiceImpl implements AccountService {
@@ -70,6 +71,22 @@ import com.hoandev.pinedrink.utils.Constants;
         private final CodeGenerator codeGenerator;
 
     
+        /**
+         * Khởi tạo thành phần xử lý tài khoản với các phụ thuộc cần dùng.
+         *
+         * @param accountRepository repository truy cập tài khoản
+         * @param assignmentRepository repository truy cập gán vai trò cho tài khoản
+         * @param roleRepository repository truy cập vai trò
+         * @param scopeRepository repository truy cập phạm vi phân quyền
+         * @param branchRepository repository truy cập chi nhánh
+         * @param customerProfileRepository repository truy cập hồ sơ khách hàng
+         * @param refreshTokenRepository repository truy cập token làm mới
+         * @param passwordEncoder bộ băm và đối chiếu mật khẩu
+         * @param accountManagementMapper bộ ánh xạ dữ liệu quản trị tài khoản
+         * @param permissionCacheService dịch vụ quyền thao tác Cache được sử dụng
+         * @param accessScopeService dịch vụ phạm vi truy cập được sử dụng
+         * @param codeGenerator bộ sinh mã nghiệp vụ
+         */
         public AccountServiceImpl(AccountRepository accountRepository, AccountRoleAssignmentRepository assignmentRepository, RoleRepository roleRepository, ScopeRepository scopeRepository, BranchRepository branchRepository, CustomerProfileRepository customerProfileRepository, RefreshTokenRepository refreshTokenRepository, PasswordEncoder passwordEncoder, AccountManagementMapper accountManagementMapper, PermissionCacheService permissionCacheService, AccessScopeService accessScopeService, CodeGenerator codeGenerator) {
     
             this.accountRepository = accountRepository;
@@ -99,6 +116,7 @@ import com.hoandev.pinedrink.utils.Constants;
         }
 
     
+        /** {@inheritDoc} */
         @Override
         @Transactional(readOnly = true)
         public PageResponse<AccountListItemResponse> searchAccounts(String keyword,
@@ -121,6 +139,7 @@ import com.hoandev.pinedrink.utils.Constants;
             return PageResponse.from(page, content);
         }
     
+        /** {@inheritDoc} */
         @Override
         @Transactional(readOnly = true)
         public AccountDetailResponse getAccountDetail(String id) {
@@ -129,6 +148,7 @@ import com.hoandev.pinedrink.utils.Constants;
             return buildAccountDetail(account);
         }
     
+        /** {@inheritDoc} */
         @Override
         @Transactional
         public AccountDetailResponse createAccount(CreateAccountRequest request) {
@@ -159,6 +179,7 @@ import com.hoandev.pinedrink.utils.Constants;
             return buildAccountDetail(savedAccount);
         }
     
+        /** {@inheritDoc} */
         @Override
         @Transactional
         public AccountDetailResponse updateAccount(String id, UpdateAccountRequest request) {
@@ -194,6 +215,7 @@ import com.hoandev.pinedrink.utils.Constants;
             return buildAccountDetail(account);
         }
     
+        /** {@inheritDoc} */
         @Override
         @Transactional
         public AccountDetailResponse updateAccountStatus(String id, UpdateAccountStatusRequest request) {
@@ -215,6 +237,7 @@ import com.hoandev.pinedrink.utils.Constants;
             return buildAccountDetail(account);
         }
     
+        /** {@inheritDoc} */
         @Override
         @Transactional
         public void adminResetPassword(String id, AdminResetPasswordRequest request) {
@@ -226,6 +249,7 @@ import com.hoandev.pinedrink.utils.Constants;
             log.info("Account password reset by admin: id={}", account.getId());
         }
     
+        /** {@inheritDoc} */
         @Override
         @Transactional(readOnly = true)
         public List<AccountRoleAssignmentResponse> getAccountRoles(String id) {
@@ -236,6 +260,7 @@ import com.hoandev.pinedrink.utils.Constants;
                     .toList();
         }
     
+        /** {@inheritDoc} */
         @Override
         @Transactional
         public List<AccountRoleAssignmentResponse> assignRole(String id, AssignRoleRequest request) {
@@ -250,6 +275,7 @@ import com.hoandev.pinedrink.utils.Constants;
             return getAccountRoles(id);
         }
     
+        /** {@inheritDoc} */
         @Override
         @Transactional
         public void revokeRole(String id, String assignmentId) {
@@ -275,6 +301,12 @@ import com.hoandev.pinedrink.utils.Constants;
         log.info("Role assignment revoked by admin: assignmentId={}, accountId={}", assignmentId, id);
     }
     
+        /**
+         * Tạo tài khoản Detail.
+         *
+         * @param account tài khoản
+         * @return tài khoản Detail
+         */
         private AccountDetailResponse buildAccountDetail(Account account) {
             CustomerProfile customerProfile = customerProfileRepository.findByAccountId(account.getId()).orElse(null);
             List<AccountRoleAssignmentResponse> roleAssignments = assignmentRepository.findDetailedByAccountId(account.getId()).stream()
@@ -283,6 +315,15 @@ import com.hoandev.pinedrink.utils.Constants;
             return accountManagementMapper.toDetail(account, customerProfile, roleAssignments);
         }
     
+        /**
+         * Tạo Assignment.
+         *
+         * @param account tài khoản
+         * @param roleCode mã vai trò
+         * @param scopeType loại phạm vi phân quyền
+         * @param branchId định danh chi nhánh
+         * @param expiresAt thời điểm hết hiệu lực
+         */
         private void createAssignment(Account account,
                                       String roleCode,
                                       String scopeType,
@@ -336,6 +377,13 @@ import com.hoandev.pinedrink.utils.Constants;
             }
         }
      
+        /**
+         * Xác định Or Create phạm vi phân quyền từ dữ liệu hiện có.
+         *
+         * @param rawScopeType loại phạm vi quyền trước khi chuẩn hóa
+         * @param rawBranchId định danh chi nhánh trước khi chuẩn hóa
+         * @return phạm vi phân quyền sau khi xử lý
+         */
         private Scope resolveOrCreateScope(String rawScopeType, String rawBranchId) {
             String scopeType = normalizeScopeType(rawScopeType);
             String branchId = normalizeNullable(rawBranchId);
@@ -361,6 +409,14 @@ import com.hoandev.pinedrink.utils.Constants;
             throw new BaseException(ErrorCode.COM_004, "Unsupported scope type: " + scopeType);
         }
 
+        /**
+         * Kiểm tra tính hợp lệ của Unique Constraints.
+         *
+         * @param username tên đăng nhập
+         * @param email địa chỉ email của tài khoản
+         * @param phone số điện thoại
+         * @param accountId định danh tài khoản
+         */
         private void validateUniqueConstraints(String username, String email, String phone, String accountId) {
             if (accountId == null) {
                 if (accountRepository.existsByUsername(username)) {
@@ -383,6 +439,12 @@ import com.hoandev.pinedrink.utils.Constants;
             }
         }
     
+        /**
+         * Nạp đang hoạt động Roles.
+         *
+         * @param accounts danh sách tài khoản
+         * @return dữ liệu kết quả được lập chỉ mục theo khóa
+         */
         private Map<String, List<String>> loadActiveRoles(List<Account> accounts) {
             if (accounts.isEmpty()) {
                 return Map.of();
@@ -412,6 +474,16 @@ import com.hoandev.pinedrink.utils.Constants;
                     ));
         }
     
+        /**
+         * Tạo Search Specification.
+         *
+         * @param keyword từ khóa tìm kiếm
+         * @param status mã trạng thái cần lọc hoặc áp dụng
+         * @param roleCode mã vai trò
+         * @param branchId định danh chi nhánh
+         * @param accessScope phạm vi truy cập
+         * @return Search Specification
+         */
         private Specification<Account> buildSearchSpecification(String keyword,
                                                                 String status,
                                                                 String roleCode,
@@ -502,6 +574,11 @@ import com.hoandev.pinedrink.utils.Constants;
             };
         }
     
+        /**
+         * Đồng bộ hồ sơ khách hàng.
+         *
+         * @param account tài khoản
+         */
         private void syncCustomerProfile(Account account) {
             customerProfileRepository.findByAccountId(account.getId()).ifPresent(profile -> {
                 profile.setFullName(account.getFullName());
@@ -511,6 +588,12 @@ import com.hoandev.pinedrink.utils.Constants;
             });
         }
 
+        /**
+         * Tạo hồ sơ cá nhân If Missing.
+         *
+         * @param account tài khoản
+         * @param roleCode mã vai trò
+         */
         private void createProfileIfMissing(Account account, String roleCode) {
             if (customerProfileRepository.findByAccountId(account.getId()).isPresent()) {
                 return;
@@ -526,11 +609,22 @@ import com.hoandev.pinedrink.utils.Constants;
             customerProfileRepository.save(profile);
         }
     
+        /**
+         * Lấy tài khoản hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
+         *
+         * @param id định danh tài khoản
+         * @return tài khoản sau khi xử lý
+         */
         private Account getAccountOrThrow(String id) {
             return accountRepository.findById(id)
                     .orElseThrow(() -> new BaseException(ErrorCode.AUTH_012));
         }
 
+        /**
+         * Lấy Current Principal.
+         *
+         * @return danh tính và quyền của người dùng sau khi xử lý
+         */
         private UserPrincipal getCurrentPrincipal() {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
@@ -539,15 +633,33 @@ import com.hoandev.pinedrink.utils.Constants;
             return principal;
         }
 
+        /**
+         * Chuẩn hóa Username trước khi sử dụng.
+         *
+         * @param username tên đăng nhập
+         * @return Username trước khi sử dụng
+         */
         private String normalizeUsername(String username) {
             return username.trim();
         }
     
+        /**
+         * Chuẩn hóa email trước khi sử dụng.
+         *
+         * @param email địa chỉ email của tài khoản
+         * @return email trước khi sử dụng
+         */
         private String normalizeEmail(String email) {
             String normalized = normalizeNullable(email);
             return normalized != null ? normalized.toLowerCase(Locale.ROOT) : null;
         }
     
+        /**
+         * Chuẩn hóa giá trị có thể để trống trước khi sử dụng.
+         *
+         * @param value giá trị
+         * @return giá trị có thể để trống trước khi sử dụng
+         */
         private String normalizeNullable(String value) {
             if (value == null) {
                 return null;
@@ -556,6 +668,12 @@ import com.hoandev.pinedrink.utils.Constants;
             return trimmed.isEmpty() ? null : trimmed;
         }
     
+        /**
+         * Chuẩn hóa trạng thái trước khi sử dụng.
+         *
+         * @param status mã trạng thái cần lọc hoặc áp dụng
+         * @return trạng thái trước khi sử dụng
+         */
         private String normalizeStatus(String status) {
             String normalized = normalizeNullable(status);
             if (normalized == null) {
@@ -568,6 +686,12 @@ import com.hoandev.pinedrink.utils.Constants;
             return upper;
         }
     
+        /**
+         * Chuẩn hóa phạm vi phân quyền loại trước khi sử dụng.
+         *
+         * @param scopeType loại phạm vi phân quyền
+         * @return phạm vi phân quyền loại trước khi sử dụng
+         */
         private String normalizeScopeType(String scopeType) {
             String normalized = normalizeNullable(scopeType);
             if (normalized == null) {

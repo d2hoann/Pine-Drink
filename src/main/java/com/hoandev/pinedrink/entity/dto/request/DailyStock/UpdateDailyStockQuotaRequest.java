@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 
+/** Dữ liệu yêu cầu cập nhật hạn mức bán trong ngày. */
 @Getter
 @Setter
 @ToString

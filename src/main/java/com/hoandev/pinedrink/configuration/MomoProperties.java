@@ -5,6 +5,7 @@ import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 
+/** Khai báo cấu hình kết nối và xử lý thanh toán MoMo. */
 @Configuration
 @ConfigurationProperties(prefix = "app.momo")
 @Getter

@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/** Triển khai nghiệp vụ giỏ hàng theo hợp đồng của dịch vụ. */
 @Service
 @Slf4j
 public class CartServiceImpl implements CartService {
@@ -56,6 +57,21 @@ public class CartServiceImpl implements CartService {
     private final BranchVariantDailyStockService dailyStockService;
     private final CartMapper cartMapper;
 
+    /**
+     * Khởi tạo thành phần xử lý giỏ hàng với các phụ thuộc cần dùng.
+     *
+     * @param cartRepository repository truy cập giỏ hàng
+     * @param cartItemRepository repository truy cập mặt hàng trong giỏ
+     * @param cartItemToppingRepository repository truy cập topping của mặt hàng trong giỏ
+     * @param customerProfileRepository repository truy cập hồ sơ khách hàng
+     * @param branchRepository repository truy cập chi nhánh
+     * @param branchProductAvailabilityRepository repository truy cập tình trạng bán sản phẩm tại chi nhánh
+     * @param productRepository repository truy cập sản phẩm
+     * @param productVariantRepository repository truy cập biến thể sản phẩm
+     * @param toppingRepository repository truy cập topping
+     * @param dailyStockService dịch vụ hạn mức bán theo ngày của biến thể tại chi nhánh được sử dụng
+     * @param cartMapper bộ ánh xạ dữ liệu giỏ hàng
+     */
     public CartServiceImpl(CartRepository cartRepository, CartItemRepository cartItemRepository, CartItemToppingRepository cartItemToppingRepository, CustomerProfileRepository customerProfileRepository, BranchRepository branchRepository, BranchProductAvailabilityRepository branchProductAvailabilityRepository, ProductRepository productRepository, ProductVariantRepository productVariantRepository, ToppingRepository toppingRepository, BranchVariantDailyStockService dailyStockService, CartMapper cartMapper) {
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
@@ -70,6 +86,7 @@ public class CartServiceImpl implements CartService {
         this.cartMapper = cartMapper;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public CartResponse getActiveCart(String customerId, String branchId) {
@@ -78,6 +95,7 @@ public class CartServiceImpl implements CartService {
                 .orElseGet(() -> cartMapper.toEmptyResponse(customerId, branchId));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public CartResponse addItemToCart(String customerId, AddCartItemRequest request) {
@@ -162,6 +180,7 @@ public class CartServiceImpl implements CartService {
         return toCartResponse(cart);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public CartResponse removeCartItem(String customerId, String itemId) {
@@ -180,6 +199,13 @@ public class CartServiceImpl implements CartService {
         return toCartResponse(cart);
     }
 
+    /**
+     * Tạo giỏ hàng.
+     *
+     * @param customer khách hàng
+     * @param branch chi nhánh
+     * @return giỏ hàng sau khi xử lý
+     */
     private Cart createCart(CustomerProfile customer, Branch branch) {
         Cart cart = new Cart();
         cart.setCustomer(customer);
@@ -188,6 +214,13 @@ public class CartServiceImpl implements CartService {
         return cartRepository.save(cart);
     }
 
+    /**
+     * Lấy biến thể.
+     *
+     * @param variantId định danh biến thể sản phẩm
+     * @param productId định danh sản phẩm
+     * @return biến thể sản phẩm sau khi xử lý
+     */
     private ProductVariant getVariant(String variantId, String productId) {
         if (variantId == null || variantId.isBlank()) {
             return null;
@@ -201,6 +234,18 @@ public class CartServiceImpl implements CartService {
         return variant;
     }
 
+    /**
+     * Tìm Matching mặt hàng.
+     *
+     * @param cart giỏ hàng
+     * @param product sản phẩm
+     * @param variant biến thể
+     * @param sugarLevel mức đường được chọn
+     * @param iceLevel mức đá được chọn
+     * @param note nội dung ghi chú
+     * @param toppings danh sách topping đã chọn
+     * @return mặt hàng trong giỏ sau khi xử lý
+     */
     private CartItem findMatchingItem(
             Cart cart,
             Product product,
@@ -222,6 +267,13 @@ public class CartServiceImpl implements CartService {
                 .orElse(null);
     }
 
+    /**
+     * Kiểm tra sự tồn tại của Same Toppings.
+     *
+     * @param item mặt hàng
+     * @param requests danh sách yêu cầu cần xử lý
+     * @return {@code true} nếu điều kiện kiểm tra được đáp ứng
+     */
     private boolean hasSameToppings(CartItem item, List<CartItemToppingRequest> requests) {
         List<CartItemTopping> existingToppings = cartItemToppingRepository.findByCartItemId(item.getId());
         List<CartItemToppingRequest> requestedToppings = requests == null ? List.of() : requests;
@@ -234,16 +286,35 @@ public class CartServiceImpl implements CartService {
                         && existing.getQuantity() == request.getQuantity()));
     }
 
+    /**
+     * Lấy topping số tiền Per mặt hàng.
+     *
+     * @param item mặt hàng
+     * @return topping số tiền Per mặt hàng
+     */
     private BigDecimal getToppingAmountPerItem(CartItem item) {
         return cartItemToppingRepository.findByCartItemId(item.getId()).stream()
                 .map(CartItemTopping::getTotalPrice)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
+    /**
+     * Chuẩn hóa Note trước khi sử dụng.
+     *
+     * @param note nội dung ghi chú
+     * @return Note trước khi sử dụng
+     */
     private String normalizeNote(String note) {
         return note == null || note.isBlank() ? null : note.trim();
     }
 
+    /**
+     * Lưu Toppings.
+     *
+     * @param item mặt hàng
+     * @param requests danh sách yêu cầu cần xử lý
+     * @return giá trị số tiền dùng trong phép tính
+     */
     private BigDecimal saveToppings(CartItem item, List<CartItemToppingRequest> requests) {
         if (requests == null || requests.isEmpty()) {
             return BigDecimal.ZERO;
@@ -267,6 +338,12 @@ public class CartServiceImpl implements CartService {
         return toppingAmount;
     }
 
+    /**
+     * Chuyển dữ liệu giỏ hàng sang kiểu phản hồi của API.
+     *
+     * @param cart giỏ hàng
+     * @return giỏ hàng sau khi xử lý
+     */
     private CartResponse toCartResponse(Cart cart) {
         List<CartItem> cartItems = cartItemRepository.findByCartId(cart.getId());
         if (cartItems.isEmpty()) {
@@ -286,6 +363,13 @@ public class CartServiceImpl implements CartService {
         return cartMapper.toResponse(cart, items);
     }
 
+    /**
+     * Chuyển dữ liệu mặt hàng trong giỏ sang kiểu phản hồi của API.
+     *
+     * @param item mặt hàng
+     * @param toppings danh sách topping đã chọn
+     * @return mặt hàng trong giỏ sau khi xử lý
+     */
     private CartItemResponse toItemResponse(CartItem item, List<CartItemTopping> toppings) {
         List<CartItemToppingResponse> toppingResponses = toppings.stream()
                 .map(cartMapper::toToppingResponse)
@@ -293,6 +377,13 @@ public class CartServiceImpl implements CartService {
         return cartMapper.toItemResponse(item, toppingResponses);
     }
 
+    /**
+     * Lấy giá trị mặc định của giá trị.
+     *
+     * @param value giá trị
+     * @param defaultValue giá trị dự phòng khi thiếu dữ liệu
+     * @return giá trị mặc định của giá trị
+     */
     private String defaultValue(String value, String defaultValue) {
         return value == null || value.isBlank() ? defaultValue : value;
     }

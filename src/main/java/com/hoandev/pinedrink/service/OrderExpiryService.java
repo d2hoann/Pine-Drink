@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.service;
 
+/** Định nghĩa các thao tác nghiệp vụ hết hạn đơn hàng. */
 public interface OrderExpiryService {
 
     /**

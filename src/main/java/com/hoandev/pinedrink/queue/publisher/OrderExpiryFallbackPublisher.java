@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Định kỳ tìm đơn đang chờ đã quá hạn để xử lý khi thông điệp hết hạn chưa được nhận. */
 @Component
 @Slf4j
 @ConditionalOnProperty(
@@ -26,12 +27,20 @@ public class OrderExpiryFallbackPublisher {
     private final OrderExpiryService orderExpiryService;
     private final OrderProperties orderProperties;
 
+    /**
+     * Khởi tạo đối tượng với các giá trị được cung cấp.
+     *
+     * @param orderRepository repository truy cập đơn hàng
+     * @param orderExpiryService dịch vụ hết hạn đơn hàng được sử dụng
+     * @param orderProperties cấu hình nghiệp vụ đơn hàng
+     */
     public OrderExpiryFallbackPublisher(OrderRepository orderRepository, OrderExpiryService orderExpiryService, OrderProperties orderProperties) {
         this.orderRepository = orderRepository;
         this.orderExpiryService = orderExpiryService;
         this.orderProperties = orderProperties;
     }
 
+    /** Tìm đơn đang chờ đã quá thời hạn và xử lý hết hạn theo từng đơn. */
     @Scheduled(fixedDelay = 300000)
     public void handleExpiredOrders() {
         LocalDateTime cutoff = LocalDateTime.now()

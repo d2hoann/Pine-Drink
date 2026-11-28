@@ -11,6 +11,7 @@ import lombok.ToString;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Dữ liệu địa chỉ khách hàng được trao đổi qua API. */
 @Getter
 @Setter
 @ToString

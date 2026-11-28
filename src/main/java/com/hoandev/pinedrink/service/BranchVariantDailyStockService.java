@@ -36,6 +36,12 @@ public interface BranchVariantDailyStockService {
      */
     DailyStockResponse setQuota(SetDailyStockQuotaRequest request);
     
+    /**
+     * Lấy chi tiết hạn mức bán trong ngày theo định danh.
+     *
+     * @param dailyStockId mã hạn mức bán trong ngày
+     * @return hạn mức bán trong ngày sau khi xử lý
+     */
     DailyStockResponse getById(String dailyStockId);
     /**
      * Updates the quota for a specific daily stock.

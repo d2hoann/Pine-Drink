@@ -27,6 +27,11 @@ public class FileController {
 
     private final FileStorageService fileStorageService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu tệp.
+     *
+     * @param fileStorageService dịch vụ lưu trữ tệp được sử dụng
+     */
     public FileController(FileStorageService fileStorageService) {
         this.fileStorageService = fileStorageService;
     }
@@ -68,6 +73,9 @@ public class FileController {
 
     /**
      * Determines content type based on file extension.
+     *
+     * @param filename tên tệp chứa phần mở rộng
+     * @return kiểu MIME tương ứng với phần mở rộng tệp
      */
     private String determineContentType(String filename) {
         String extension = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase();

@@ -50,6 +50,12 @@ public interface ReportJobService {
      */
     PageResponse<ReportJobResponse> getJobs(String requestedById, LocalDate fromDate, LocalDate toDate, Pageable pageable);
 
+    /**
+     * Lấy Stats.
+     *
+     * @param requestedById định danh tài khoản yêu cầu báo cáo
+     * @return thống kê tác vụ xuất báo cáo sau khi xử lý
+     */
     ReportJobStatsResponse getStats(String requestedById);
 
     /**

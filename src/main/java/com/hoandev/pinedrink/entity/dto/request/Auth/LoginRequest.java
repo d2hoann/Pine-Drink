@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Dữ liệu đầu vào cho thao tác đăng nhập. */
 @Getter
 @Setter
 public class LoginRequest {
@@ -17,9 +18,16 @@ public class LoginRequest {
     @Size(min = 6, max = 100, message = "Password must be between 6 and 100 characters")
     private String password;
 
+    /** Khởi tạo đối tượng với các giá trị được cung cấp. */
     public LoginRequest() {
     }
 
+    /**
+     * Khởi tạo đối tượng với các giá trị được cung cấp.
+     *
+     * @param username tên đăng nhập
+     * @param password mật khẩu
+     */
     public LoginRequest(String username, String password) {
         this.username = username;
         this.password = password;

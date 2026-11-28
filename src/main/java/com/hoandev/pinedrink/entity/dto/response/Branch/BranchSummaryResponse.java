@@ -3,6 +3,7 @@ package com.hoandev.pinedrink.entity.dto.response.Branch;
 import lombok.Builder;
 import lombok.Data;
 
+/** Dữ liệu rút gọn của chi nhánh dùng khi hiển thị danh sách. */
 @Data
 @Builder
 public class BranchSummaryResponse {

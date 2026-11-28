@@ -36,6 +36,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Triển khai nghiệp vụ tác vụ xuất báo cáo theo hợp đồng của dịch vụ. */
 @Service
 @Slf4j
 public class ReportJobServiceImpl implements ReportJobService {
@@ -51,6 +52,19 @@ public class ReportJobServiceImpl implements ReportJobService {
     private final CategoryService categoryService;
     private final ReportJobMapper reportJobMapper;
 
+    /**
+     * Khởi tạo thành phần xử lý tác vụ xuất báo cáo với các phụ thuộc cần dùng.
+     *
+     * @param exportRequestRepository repository truy cập yêu cầu xuất báo cáo
+     * @param accountRepository repository truy cập tài khoản
+     * @param branchRepository repository truy cập chi nhánh
+     * @param eventPublisher bộ phát sự kiện nghiệp vụ
+     * @param rabbitMqProperties cấu hình exchange, queue và khóa định tuyến
+     * @param reportStorageProperties cấu hình nơi lưu và thời hạn xử lý báo cáo
+     * @param reportStorageService dịch vụ lưu trữ tệp báo cáo được sử dụng
+     * @param categoryService dịch vụ danh mục sản phẩm được sử dụng
+     * @param reportJobMapper bộ ánh xạ dữ liệu tác vụ xuất báo cáo
+     */
     public ReportJobServiceImpl(ExportRequestRepository exportRequestRepository, AccountRepository accountRepository, BranchRepository branchRepository, EventPublisher eventPublisher, RabbitMqProperties rabbitMqProperties, ReportStorageProperties reportStorageProperties, ReportStorageService reportStorageService, CategoryService categoryService, ReportJobMapper reportJobMapper) {
         this.exportRequestRepository = exportRequestRepository;
         this.accountRepository = accountRepository;
@@ -121,6 +135,8 @@ public class ReportJobServiceImpl implements ReportJobService {
      * @param requestedById id tài khoản của người dùng đã xác thực
      * @param pageable thông tin phân trang và sắp xếp
      * @return danh sách job báo cáo đã phân trang
+     * @param fromDate ngày bắt đầu lọc
+     * @param toDate ngày kết thúc lọc
      */
     @Override
     @Transactional
@@ -171,6 +187,7 @@ public class ReportJobServiceImpl implements ReportJobService {
                 .build();
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public ReportOptionsResponse getOptions(String requestedById) {
@@ -252,6 +269,9 @@ public class ReportJobServiceImpl implements ReportJobService {
      * Đánh dấu job fail khi publish event thất bại,
      *
      * chỉ áp dụng cho job đang ở trạng thái PENDING.
+     *
+     * @param jobId định danh tác vụ xuất báo cáo
+     * @param e ngoại lệ làm tác vụ báo cáo thất bại
      */
     private void markPendingJobAsFailed(String jobId, Exception e) {
         exportRequestRepository.findById(jobId)
@@ -264,9 +284,10 @@ public class ReportJobServiceImpl implements ReportJobService {
                 });
     }
     /**
-     * Đánh dấu job đang chạy nhưng đã hết thời gian chờ -> fail
+     * Kiểm tra khoảng lọc báo cáo theo thứ tự ngày và giới hạn số ngày cho phép.
      *
-     * @param job entity của job
+     * @param fromDate ngày bắt đầu lọc, nếu được cung cấp
+     * @param toDate ngày kết thúc lọc, nếu được cung cấp
      */
     private void validateDateRange(LocalDate fromDate, LocalDate toDate) {
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
@@ -277,6 +298,11 @@ public class ReportJobServiceImpl implements ReportJobService {
         }
     }
 
+    /**
+     * Đánh dấu tác vụ xuất báo cáo đang chạy quá thời hạn là thất bại.
+     *
+     * @param job dữ liệu của yêu cầu Export
+     */
     private void markStaleRunningJobAsFailed(ExportRequest job) {
         if (!ExportRequestStatus.RUNNING.name().equals(job.getStatus()) || job.getStartedAt() == null) {
             return;
@@ -291,6 +317,12 @@ public class ReportJobServiceImpl implements ReportJobService {
         exportRequestRepository.save(job);
     }
 
+    /**
+     * Tạo lỗi khi thao tác xuất báo cáo vượt giới hạn cho phép.
+     *
+     * @param message thông báo
+     * @return lỗi khi thao tác xuất báo cáo vượt giới hạn cho phép
+     */
     private String limitError(String message) {
         if (message == null || message.isBlank()) {
             return "Failed to queue report export";

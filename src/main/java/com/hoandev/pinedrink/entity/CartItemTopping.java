@@ -6,6 +6,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
+/** Dữ liệu lưu trữ cho topping của mặt hàng trong giỏ. */
 @Getter
 @Setter
 @Entity

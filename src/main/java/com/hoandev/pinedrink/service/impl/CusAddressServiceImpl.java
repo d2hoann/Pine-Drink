@@ -28,6 +28,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.util.List;
 import java.util.stream.Collectors;
 
+/** Triển khai nghiệp vụ địa chỉ khách hàng theo hợp đồng của dịch vụ. */
 @Service
 @Slf4j
 public class CusAddressServiceImpl implements CusAddressService {
@@ -36,6 +37,14 @@ public class CusAddressServiceImpl implements CusAddressService {
     private final CustomerProfileRepository customerProfileRepository;
     private final EventPublisher eventPublisher;
 
+    /**
+     * Khởi tạo thành phần xử lý địa chỉ khách hàng với các phụ thuộc cần dùng.
+     *
+     * @param customerAddressRepository repository truy cập địa chỉ khách hàng
+     * @param customerAddressMapper bộ ánh xạ dữ liệu địa chỉ khách hàng
+     * @param customerProfileRepository repository truy cập hồ sơ khách hàng
+     * @param eventPublisher bộ phát sự kiện nghiệp vụ
+     */
     public CusAddressServiceImpl(CustomerAddressRepository customerAddressRepository, CustomerAddressMapper customerAddressMapper, CustomerProfileRepository customerProfileRepository, EventPublisher eventPublisher) {
         this.customerAddressRepository = customerAddressRepository;
         this.customerAddressMapper = customerAddressMapper;
@@ -43,6 +52,7 @@ public class CusAddressServiceImpl implements CusAddressService {
         this.eventPublisher = eventPublisher;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public CustomerAddressResponse create(CreateAddressRequest request) {
@@ -77,6 +87,7 @@ public class CusAddressServiceImpl implements CusAddressService {
         return customerAddressMapper.toResponse(address);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public CustomerAddressResponse update(String id, UpdateCusAddress request) {
@@ -101,6 +112,7 @@ public class CusAddressServiceImpl implements CusAddressService {
         return customerAddressMapper.toResponse(address);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void delete(String id) {
@@ -117,6 +129,7 @@ public class CusAddressServiceImpl implements CusAddressService {
         log.info("Customer address deleted: id={}, customerId={}", id, customer.getId());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public CustomerAddressResponse getById(String id) {
@@ -132,6 +145,7 @@ public class CusAddressServiceImpl implements CusAddressService {
         return customerAddressMapper.toResponse(address);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public PageResponse<CustomerAddressResponse> getAllByCurrentCustomer(Pageable pageable) {
@@ -145,6 +159,7 @@ public class CusAddressServiceImpl implements CusAddressService {
         return PageResponse.from(addresses, content);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public CustomerAddressResponse setDefault(String id) {

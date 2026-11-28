@@ -9,6 +9,7 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+/** Dữ liệu xu hướng doanh thu được trao đổi qua API. */
 @Getter
 @Setter
 @Builder

@@ -7,6 +7,7 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
+/** Dữ liệu yêu cầu tạo đơn hàng. */
 @Getter
 @Setter
 @Builder

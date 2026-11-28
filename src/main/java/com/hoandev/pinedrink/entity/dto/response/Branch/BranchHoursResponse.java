@@ -6,6 +6,7 @@ import lombok.*;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
+/** Dữ liệu lịch mở cửa của chi nhánh được trao đổi qua API. */
 @Getter
 @Setter
 @ToString

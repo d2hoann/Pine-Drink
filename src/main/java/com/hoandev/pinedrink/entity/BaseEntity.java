@@ -13,6 +13,7 @@ import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+/** Lớp cơ sở cho các entity có thời điểm tạo và cập nhật. */
 @Setter
 @Getter
 @MappedSuperclass
@@ -39,6 +40,7 @@ public abstract class BaseEntity {
     @Column(name = "updated_by", columnDefinition = "CHAR(36)")
     private String updatedBy;
 
+    /** Điền thông tin thời điểm khi entity được lưu lần đầu. */
     @PrePersist
     protected void prePersist() {
         if (id == null) {
@@ -48,6 +50,7 @@ public abstract class BaseEntity {
         updatedAt = LocalDateTime.now();
     }
 
+    /** Cập nhật thời điểm chỉnh sửa trước khi ghi entity. */
     @PreUpdate
     protected void preUpdate() {
         updatedAt = LocalDateTime.now();

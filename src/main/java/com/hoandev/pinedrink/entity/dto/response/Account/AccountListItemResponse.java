@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Thông tin của một dòng tài khoản trong danh sách. */
 @Data
 @Builder
 @NoArgsConstructor

@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
+/** Dữ liệu gán vai trò cho tài khoản được trao đổi qua API. */
 @Data
 @Builder
 @NoArgsConstructor

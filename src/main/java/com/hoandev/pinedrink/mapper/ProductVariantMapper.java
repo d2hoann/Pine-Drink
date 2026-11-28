@@ -10,9 +10,16 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
+/** Ánh xạ biến thể sản phẩm giữa dữ liệu nghiệp vụ và các kiểu trao đổi của API. */
 @Component
 public class ProductVariantMapper {
 
+    /**
+     * Ánh xạ dữ liệu biến thể sản phẩm sang cấu trúc phản hồi của API.
+     *
+     * @param variant biến thể
+     * @return biến thể sản phẩm sau khi xử lý
+     */
     public ProductVariantResponse toResponse(ProductVariant variant) {
         if (variant == null) {
             return null;
@@ -39,6 +46,12 @@ public class ProductVariantMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ thông tin tóm tắt biến thể sản phẩm để hiển thị trong danh sách.
+     *
+     * @param variant biến thể
+     * @return dữ liệu biến thể sản phẩm được trả cho bên gọi
+     */
     public ProductVariantSummaryResponse toSummaryResponse(ProductVariant variant) {
         if (variant == null) {
             return null;
@@ -61,6 +74,13 @@ public class ProductVariantMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ dữ liệu đầu vào để tạo bản ghi biến thể sản phẩm.
+     *
+     * @param request dữ liệu để tạo biến thể sản phẩm
+     * @param product sản phẩm
+     * @return biến thể sản phẩm sau khi xử lý
+     */
     public ProductVariant toEntity(CreateProductVariantRequest request, Product product) {
         if (request == null) {
             return null;
@@ -75,6 +95,12 @@ public class ProductVariantMapper {
         return variant;
     }
 
+    /**
+     * Áp dụng dữ liệu thay đổi lên đối tượng biến thể sản phẩm hiện có.
+     *
+     * @param variant biến thể
+     * @param request dữ liệu để cập nhật biến thể sản phẩm
+     */
     public void updateEntity(ProductVariant variant, UpdateProductVariantRequest request) {
         if (variant == null || request == null) {
             return;

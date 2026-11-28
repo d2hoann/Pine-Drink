@@ -7,6 +7,7 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Dữ liệu lưu trữ cho đơn hàng. */
 @Getter
 @Setter
 @Entity
@@ -89,6 +90,7 @@ public class Order extends BaseEntity {
     @JoinColumn(name = "customer_id")
     private CustomerProfile customer;
 
+    /** {@inheritDoc} */
     @PrePersist
     @Override
     protected void prePersist() {

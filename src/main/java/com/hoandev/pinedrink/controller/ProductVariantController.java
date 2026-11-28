@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/** Cung cấp API biến thể sản phẩm. */
 @RestController
 @RequestMapping("/api/v1/products/{productId}/variants")
 @Slf4j
@@ -35,10 +36,22 @@ public class ProductVariantController {
 
     private final ProductVariantService productVariantService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu biến thể sản phẩm.
+     *
+     * @param productVariantService dịch vụ biến thể sản phẩm được sử dụng
+     */
     public ProductVariantController(ProductVariantService productVariantService) {
         this.productVariantService = productVariantService;
     }
 
+    /**
+     * Tạo biến thể sản phẩm.
+     *
+     * @param productId định danh sản phẩm
+     * @param request dữ liệu để tạo biến thể sản phẩm
+     * @return phản hồi HTTP chứa kết quả biến thể sản phẩm
+     */
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_PRODUCT_CREATE')")
     public ResponseEntity<BaseResponse<ProductVariantResponse>> create(
@@ -50,6 +63,14 @@ public class ProductVariantController {
                 .body(BaseResponse.success(response, "Product variant created successfully"));
     }
 
+    /**
+     * Cập nhật biến thể sản phẩm.
+     *
+     * @param productId định danh sản phẩm
+     * @param variantId định danh biến thể sản phẩm
+     * @param request dữ liệu để cập nhật biến thể sản phẩm
+     * @return phản hồi HTTP chứa kết quả biến thể sản phẩm
+     */
     @PutMapping("/{variantId}")
     @PreAuthorize("hasAuthority('PERM_PRODUCT_UPDATE')")
     public ResponseEntity<BaseResponse<ProductVariantResponse>> update(
@@ -61,6 +82,14 @@ public class ProductVariantController {
         return ResponseEntity.ok(BaseResponse.success(response, "Product variant updated successfully"));
     }
 
+    /**
+     * Cập nhật trạng thái của biến thể sản phẩm.
+     *
+     * @param productId định danh sản phẩm
+     * @param variantId định danh biến thể sản phẩm
+     * @param request dữ liệu để cập nhật trạng thái biến thể sản phẩm
+     * @return phản hồi HTTP chứa kết quả biến thể sản phẩm
+     */
     @PatchMapping("/{variantId}/status")
     @PreAuthorize("hasAuthority('PERM_PRODUCT_UPDATE')")
     public ResponseEntity<BaseResponse<ProductVariantResponse>> updateStatus(
@@ -72,6 +101,13 @@ public class ProductVariantController {
         return ResponseEntity.ok(BaseResponse.success(response, "Product variant status updated successfully"));
     }
 
+    /**
+     * Vô hiệu hóa biến thể của sản phẩm được chỉ định.
+     *
+     * @param productId định danh sản phẩm
+     * @param variantId định danh biến thể sản phẩm
+     * @return phản hồi HTTP chứa kết quả thao tác
+     */
     @DeleteMapping("/{variantId}")
     @PreAuthorize("hasAuthority('PERM_PRODUCT_DELETE')")
     public ResponseEntity<BaseResponse<Void>> delete(
@@ -82,6 +118,13 @@ public class ProductVariantController {
         return ResponseEntity.ok(BaseResponse.success(null, "Product variant deleted successfully"));
     }
 
+    /**
+     * Lấy chi tiết biến thể sản phẩm theo định danh.
+     *
+     * @param productId định danh sản phẩm
+     * @param variantId định danh biến thể sản phẩm
+     * @return phản hồi HTTP chứa kết quả biến thể sản phẩm
+     */
     @GetMapping("/{variantId}")
     public ResponseEntity<BaseResponse<ProductVariantResponse>> getById(
             @PathVariable String productId,
@@ -91,6 +134,13 @@ public class ProductVariantController {
         return ResponseEntity.ok(BaseResponse.success(response, "Product variant retrieved successfully"));
     }
 
+    /**
+     * Lấy một trang biến thể sản phẩm theo bộ lọc của yêu cầu.
+     *
+     * @param productId định danh sản phẩm
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa một trang dữ liệu biến thể sản phẩm
+     */
     @GetMapping
     public ResponseEntity<BaseResponse<PageResponse<ProductVariantSummaryResponse>>> getAll(
             @PathVariable String productId,
@@ -100,6 +150,12 @@ public class ProductVariantController {
         return ResponseEntity.ok(BaseResponse.success(response, "Product variants retrieved successfully"));
     }
 
+    /**
+     * Liệt kê biến thể sản phẩm đang hoạt động.
+     *
+     * @param productId định danh sản phẩm
+     * @return phản hồi HTTP chứa danh sách biến thể sản phẩm
+     */
     @GetMapping("/active")
     public ResponseEntity<BaseResponse<List<ProductVariantSummaryResponse>>> getAllActive(@PathVariable String productId) {
         log.info("Getting active product variants: productId={}", productId);

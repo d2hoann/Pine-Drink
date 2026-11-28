@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
+/** Dữ liệu giới hạn tần suất lỗi API được trao đổi qua API. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -34,6 +35,16 @@ public class RateLimitErrorResponse extends BaseResponse<Object> {
      */
     private Long resetTime;
 
+    /**
+     * Khởi tạo đối tượng với các giá trị được cung cấp.
+     *
+     * @param code mã
+     * @param message thông báo
+     * @param retryAfter thời gian đề nghị chờ trước khi thử lại
+     * @param limit số kết quả tối đa
+     * @param remaining số lượt hoặc số lượng còn lại
+     * @param resetTime thời điểm đặt lại hạn mức
+     */
     public RateLimitErrorResponse(String code, String message, Long retryAfter, Integer limit, Integer remaining, Long resetTime) {
         super(false, code, message, LocalDateTime.now(), null, null);
         this.retryAfter = retryAfter;

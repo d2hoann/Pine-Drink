@@ -2,7 +2,6 @@ package com.hoandev.pinedrink.configuration;
 
 import io.minio.MinioClient;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -13,21 +12,18 @@ import org.springframework.context.annotation.Configuration;
 @Slf4j
 public class MinioConfig {
 
-    @Value("${app.minio.endpoint}")
-    private String endpoint;
-
-    @Value("${app.minio.access-key}")
-    private String accessKey;
-
-    @Value("${app.minio.secret-key}")
-    private String secretKey;
-
+    /**
+     * Tạo MinIO client với endpoint và thông tin xác thực đã cấu hình.
+     *
+     * @param properties cấu hình của thành phần đang khởi tạo
+     * @return MinIO client với endpoint và thông tin xác thực đã cấu hình
+     */
     @Bean
-    public MinioClient minioClient() {
-        log.info("Initializing MinIO client with endpoint: {}", endpoint);
+    public MinioClient minioClient(MinioProperties properties) {
+        log.info("Initializing MinIO client with endpoint: {}", properties.getEndpoint());
         return MinioClient.builder()
-                .endpoint(endpoint)
-                .credentials(accessKey, secretKey)
+                .endpoint(properties.getEndpoint())
+                .credentials(properties.getAccessKey(), properties.getSecretKey())
                 .build();
     }
 

@@ -31,6 +31,10 @@ public class PageResponse<T> {
 
     /**
      * Creates a page response from a Spring Data page with matching content type.
+     *
+     * @param <T> kiểu dữ liệu được bao hoặc ánh xạ
+     * @param page trang nguồn hoặc chỉ số trang cần tạo
+     * @return phản hồi gồm nội dung và thông tin phân trang
      */
     public static <T> PageResponse<T> from(Page<T> page) {
         return PageResponse.<T>builder()
@@ -49,6 +53,11 @@ public class PageResponse<T> {
 
     /**
      * Creates a page response from Spring Data page metadata and mapped content.
+     *
+     * @param <T> kiểu dữ liệu được bao hoặc ánh xạ
+     * @param page trang nguồn hoặc chỉ số trang cần tạo
+     * @param content danh sách phần tử của trang
+     * @return phản hồi gồm nội dung và thông tin phân trang
      */
     public static <T> PageResponse<T> from(Page<?> page, List<T> content) {
         return PageResponse.<T>builder()
@@ -67,6 +76,12 @@ public class PageResponse<T> {
 
     /**
      * Creates a single-page response for already materialized content.
+     *
+     * @param <T> kiểu dữ liệu được bao hoặc ánh xạ
+     * @param page trang nguồn hoặc chỉ số trang cần tạo
+     * @param size số phần tử tối đa mỗi trang
+     * @param content danh sách phần tử của trang
+     * @return phản hồi gồm nội dung và thông tin phân trang
      */
     public static <T> PageResponse<T> of(int page, int size, List<T> content) {
         return PageResponse.<T>builder()

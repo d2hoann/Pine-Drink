@@ -8,6 +8,8 @@ import com.hoandev.pinedrink.exception.BaseException;
 import com.hoandev.pinedrink.exception.ErrorCode;
 import com.hoandev.pinedrink.repository.AccountRoleAssignmentRepository;
 import com.hoandev.pinedrink.repository.CustomerProfileRepository;
+import com.hoandev.pinedrink.repository.RolePermissionRepository;
+import com.hoandev.pinedrink.repository.result.BranchPermissionResult;
 import com.hoandev.pinedrink.security.UserPrincipal;
 import com.hoandev.pinedrink.security.scope.AccessScopeContext;
 import com.hoandev.pinedrink.service.AccessScopeService;
@@ -18,9 +20,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Triển khai {@link AccessScopeService}.
@@ -30,10 +35,22 @@ public class AccessScopeServiceImpl implements AccessScopeService {
 
     private final AccountRoleAssignmentRepository assignmentRepository;
     private final CustomerProfileRepository customerProfileRepository;
+    private final RolePermissionRepository rolePermissionRepository;
 
-    public AccessScopeServiceImpl(AccountRoleAssignmentRepository assignmentRepository, CustomerProfileRepository customerProfileRepository) {
+    /**
+     * Khởi tạo thành phần xử lý phạm vi truy cập với các phụ thuộc cần dùng.
+     *
+     * @param assignmentRepository repository truy cập gán vai trò cho tài khoản
+     * @param customerProfileRepository repository truy cập hồ sơ khách hàng
+     * @param rolePermissionRepository repository truy cập quyền được cấp cho vai trò
+     */
+    public AccessScopeServiceImpl(
+            AccountRoleAssignmentRepository assignmentRepository,
+            CustomerProfileRepository customerProfileRepository,
+            RolePermissionRepository rolePermissionRepository) {
         this.assignmentRepository = assignmentRepository;
         this.customerProfileRepository = customerProfileRepository;
+        this.rolePermissionRepository = rolePermissionRepository;
     }
 
     /**
@@ -45,12 +62,28 @@ public class AccessScopeServiceImpl implements AccessScopeService {
         return resolveScopeByAccountId(getCurrentPrincipal().getId());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public AccessScopeContext resolveScopeByAccountId(String accountId) {
         return resolveAccessScope(accountId);
     }
 
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, List<String>> resolveBranchPermissions(
+            String accountId, String branchId, Collection<String> permissionCodes) {
+        if (permissionCodes.isEmpty()) {
+            return Map.of();
+        }
+        return rolePermissionRepository.findActiveBranchPermissions(accountId, branchId, permissionCodes, LocalDateTime.now())
+                .stream()
+                .collect(Collectors.groupingBy(BranchPermissionResult::getBranchId,
+                        Collectors.mapping(BranchPermissionResult::getPermissionCode, Collectors.toList())));
+    }
+
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public void assertSystemAccess() {
@@ -60,6 +93,7 @@ public class AccessScopeServiceImpl implements AccessScopeService {
         throw new BaseException(ErrorCode.AUTH_007);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public void assertCanAccessBranch(String branchId) {
@@ -70,6 +104,7 @@ public class AccessScopeServiceImpl implements AccessScopeService {
         throw new BaseException(ErrorCode.AUTH_007);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public void assertCanViewOrder(Order order) {
@@ -92,18 +127,21 @@ public class AccessScopeServiceImpl implements AccessScopeService {
 
         throw new BaseException(ErrorCode.AUTH_007);
     }
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public void assertCanManageBranch(String branchId) {
         assertCanAccessBranch(branchId);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public void assertCanDeleteBranch(String branchId) {
         assertCanAccessBranch(branchId);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public void assertCanAccessAccount(String targetAccountId) {
@@ -117,6 +155,7 @@ public class AccessScopeServiceImpl implements AccessScopeService {
         throw new BaseException(ErrorCode.AUTH_007);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public void assertCanAccessScope(Scope scope) {
@@ -129,6 +168,7 @@ public class AccessScopeServiceImpl implements AccessScopeService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public void assertCanManageTargetScope(String scopeType, String branchId) {
@@ -164,6 +204,13 @@ public class AccessScopeServiceImpl implements AccessScopeService {
                 .anyMatch(allowedBranchIds::contains);
     }
 
+    /**
+     * Kiểm tra điều kiện Own đơn hàng.
+     *
+     * @param order đơn hàng
+     * @param principal danh tính đã xác thực của người thao tác
+     * @return {@code true} nếu điều kiện kiểm tra được đáp ứng
+     */
     private boolean isOwnOrder(Order order, UserPrincipal principal) {
         return customerProfileRepository.findByAccountId(principal.getId())
                 .map(CustomerProfile::getId)
@@ -171,6 +218,12 @@ public class AccessScopeServiceImpl implements AccessScopeService {
                 .isPresent();
     }
 
+    /**
+     * Xác định phạm vi truy cập từ dữ liệu hiện có.
+     *
+     * @param accountId định danh tài khoản
+     * @return ngữ cảnh phân quyền sau khi xử lý
+     */
     private AccessScopeContext resolveAccessScope(String accountId) {
         List<AccountRoleAssignment> assignments = assignmentRepository.findActiveAssignmentsByAccountId(
                 accountId, LocalDateTime.now());
@@ -192,6 +245,11 @@ public class AccessScopeServiceImpl implements AccessScopeService {
         return new AccessScopeContext(false, branchIds);
     }
 
+    /**
+     * Lấy Current Principal.
+     *
+     * @return danh tính và quyền của người dùng sau khi xử lý
+     */
     private UserPrincipal getCurrentPrincipal() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
@@ -200,6 +258,12 @@ public class AccessScopeServiceImpl implements AccessScopeService {
         return principal;
     }
 
+    /**
+     * Chuẩn hóa phạm vi phân quyền loại trước khi sử dụng.
+     *
+     * @param scopeType loại phạm vi phân quyền
+     * @return phạm vi phân quyền loại trước khi sử dụng
+     */
     private String normalizeScopeType(String scopeType) {
         String normalized = normalizeNullable(scopeType);
         if (normalized == null) {
@@ -212,6 +276,12 @@ public class AccessScopeServiceImpl implements AccessScopeService {
         return upper;
     }
 
+    /**
+     * Chuẩn hóa giá trị có thể để trống trước khi sử dụng.
+     *
+     * @param value giá trị
+     * @return giá trị có thể để trống trước khi sử dụng
+     */
     private String normalizeNullable(String value) {
         if (value == null) {
             return null;

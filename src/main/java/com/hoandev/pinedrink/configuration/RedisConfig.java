@@ -30,6 +30,7 @@ import jakarta.annotation.PostConstruct;
 
 import java.time.Duration;
 
+/** Khởi tạo kết nối Redis, bộ lưu đệm và các thành phần dùng Redis trong backend. */
 @Configuration
 public class RedisConfig {
 
@@ -44,11 +45,17 @@ public class RedisConfig {
     @Value("${spring.data.redis.password:}")
     private String redisPassword;
 
+    /** Khởi tạo cấu hình Redis và chuẩn bị tham số kết nối. */
     @PostConstruct
     public void init() {
         log.info("Redis password resolved: '{}' (blank={})", redisPassword, redisPassword == null || redisPassword.isBlank());
     }
 
+    /**
+     * Tạo factory dùng chung cho kết nối Redis.
+     *
+     * @return factory dùng chung cho kết nối Redis
+     */
     @Bean
     @Profile("!test")
     public RedisConnectionFactory redisConnectionFactory() {
@@ -61,6 +68,12 @@ public class RedisConfig {
         return new LettuceConnectionFactory(config);
     }
 
+    /**
+     * Tạo RedisTemplate với bộ tuần tự hóa phù hợp kiểu dữ liệu.
+     *
+     * @param redisConnectionFactory factory cung cấp kết nối Redis
+     * @return RedisTemplate với bộ tuần tự hóa phù hợp kiểu dữ liệu
+     */
     @Bean
     @Profile("!test")
     public RedisTemplate<String, Object> redisTemplate(RedisConnectionFactory redisConnectionFactory) {
@@ -76,12 +89,24 @@ public class RedisConfig {
         return template;
     }
 
+    /**
+     * Tạo RedisTemplate với bộ tuần tự hóa phù hợp kiểu dữ liệu.
+     *
+     * @param redisConnectionFactory factory cung cấp kết nối Redis
+     * @return RedisTemplate với bộ tuần tự hóa phù hợp kiểu dữ liệu
+     */
     @Bean
     @Profile("!test")
     public StringRedisTemplate stringRedisTemplate(RedisConnectionFactory redisConnectionFactory) {
         return new StringRedisTemplate(redisConnectionFactory);
     }
 
+    /**
+     * Tạo RedisTemplate với bộ tuần tự hóa phù hợp kiểu dữ liệu.
+     *
+     * @param redisConnectionFactory factory cung cấp kết nối Redis
+     * @return RedisTemplate với bộ tuần tự hóa phù hợp kiểu dữ liệu
+     */
     @Bean("redisListTemplate")
     @Profile("!test")
     public RedisTemplate<String, Object> redisListTemplate(RedisConnectionFactory redisConnectionFactory) {
@@ -97,6 +122,12 @@ public class RedisConfig {
         return template;
     }
 
+    /**
+     * Tạo trình quản lý bộ nhớ đệm dựa trên Redis.
+     *
+     * @param connectionFactory factory cung cấp kết nối
+     * @return trình quản lý bộ nhớ đệm dựa trên Redis
+     */
     @Bean
     public CacheManager cacheManager(RedisConnectionFactory connectionFactory) {
         RedisSerializer<Object> serializer = RedisSerializer.json();
@@ -113,6 +144,11 @@ public class RedisConfig {
                 .build();
     }
 
+    /**
+     * Tạo Redisson client cho các thao tác dùng Redis.
+     *
+     * @return Redisson client cho các thao tác dùng Redis
+     */
     @Bean(destroyMethod = "shutdown")
     @Profile("!test")
     public RedissonClient redissonClient() {
@@ -128,6 +164,12 @@ public class RedisConfig {
         return Redisson.create(config);
     }
 
+    /**
+     * Tạo bộ quản lý bucket phân tán dùng Redis cho cơ chế giới hạn tần suất.
+     *
+     * @param redissonClient Redisson HTTP client
+     * @return bộ quản lý bucket phân tán dùng Redis cho cơ chế giới hạn tần suất
+     */
     @Bean
     @Profile("!test")
     public ProxyManager<String> proxyManager(RedissonClient redissonClient) {

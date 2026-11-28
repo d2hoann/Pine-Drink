@@ -8,6 +8,7 @@ import com.hoandev.pinedrink.entity.dto.response.Order.OrderResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+/** Quản lý đặt hàng, tra cứu theo quyền và chuyển trạng thái đơn. */
 public interface OrderService {
     
     /**
@@ -28,6 +29,12 @@ public interface OrderService {
      */
     OrderResponse getOrderById(String orderId, String customerId);
 
+    /**
+     * Lấy định danh đơn hàng By.
+     *
+     * @param orderId định danh đơn hàng
+     * @return đơn hàng sau khi xử lý
+     */
     default OrderResponse getOrderById(String orderId) {
         return getOrderById(orderId, null);
     }
@@ -41,6 +48,12 @@ public interface OrderService {
      */
     OrderResponse getOrderByCode(String orderCode, String customerId);
 
+    /**
+     * Lấy mã đơn hàng By.
+     *
+     * @param orderCode mã nghiệp vụ của đơn hàng
+     * @return đơn hàng sau khi xử lý
+     */
     default OrderResponse getOrderByCode(String orderCode) {
         return getOrderByCode(orderCode, null);
     }
@@ -54,6 +67,13 @@ public interface OrderService {
      */
     Page<OrderResponse> getCustomerOrders(String customerId, Pageable pageable);
 
+    /**
+     * Lấy khách hàng đơn hàng Summaries.
+     *
+     * @param customerId định danh khách hàng
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return trang dữ liệu đơn hàng cùng thông tin phân trang
+     */
     Page<OrderListItemResponse> getCustomerOrderSummaries(String customerId, Pageable pageable);
     
     /**
@@ -66,6 +86,14 @@ public interface OrderService {
      */
     Page<OrderResponse> getBranchOrders(String branchId, String status, Pageable pageable);
 
+    /**
+     * Lấy chi nhánh đơn hàng Summaries.
+     *
+     * @param branchId định danh chi nhánh
+     * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return trang dữ liệu đơn hàng cùng thông tin phân trang
+     */
     Page<OrderListItemResponse> getBranchOrderSummaries(String branchId, String status, Pageable pageable);
 
     /**
@@ -77,6 +105,13 @@ public interface OrderService {
      */
     Page<OrderResponse> getAllOrders(String status, Pageable pageable);
 
+    /**
+     * Lấy All đơn hàng Summaries.
+     *
+     * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return trang dữ liệu đơn hàng cùng thông tin phân trang
+     */
     Page<OrderListItemResponse> getAllOrderSummaries(String status, Pageable pageable);
     
     /**

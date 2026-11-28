@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 
+/** Dữ liệu yêu cầu tạo tình trạng bán topping tại chi nhánh. */
 @Getter
 @Setter
 @ToString

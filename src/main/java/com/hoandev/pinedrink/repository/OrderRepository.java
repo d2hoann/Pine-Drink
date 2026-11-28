@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+/** Truy vấn và lưu dữ liệu đơn hàng. */
 @Repository
 public interface OrderRepository extends JpaRepository<Order, String> {
     /**

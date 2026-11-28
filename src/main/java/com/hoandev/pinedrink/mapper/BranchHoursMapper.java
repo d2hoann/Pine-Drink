@@ -7,9 +7,16 @@ import com.hoandev.pinedrink.entity.dto.request.Branch.UpdateBranchHoursRequest;
 import com.hoandev.pinedrink.entity.dto.response.Branch.BranchHoursResponse;
 import org.springframework.stereotype.Component;
 
+/** Ánh xạ lịch mở cửa của chi nhánh giữa dữ liệu nghiệp vụ và các kiểu trao đổi của API. */
 @Component
 public class BranchHoursMapper {
 
+    /**
+     * Ánh xạ dữ liệu lịch mở cửa của chi nhánh sang cấu trúc phản hồi của API.
+     *
+     * @param branchHours lịch mở cửa của chi nhánh
+     * @return lịch mở cửa của chi nhánh sau khi xử lý
+     */
     public BranchHoursResponse toResponse(BranchHours branchHours) {
         if (branchHours == null) {
             return null;
@@ -28,6 +35,13 @@ public class BranchHoursMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ dữ liệu đầu vào để tạo bản ghi lịch mở cửa của chi nhánh.
+     *
+     * @param request dữ liệu để tạo lịch mở cửa của chi nhánh
+     * @param branch chi nhánh
+     * @return lịch mở cửa của chi nhánh sau khi xử lý
+     */
     public BranchHours toEntity(CreateBranchHoursRequest request, Branch branch) {
         if (request == null) {
             return null;
@@ -42,6 +56,12 @@ public class BranchHoursMapper {
         return branchHours;
     }
 
+    /**
+     * Áp dụng dữ liệu thay đổi lên đối tượng lịch mở cửa của chi nhánh hiện có.
+     *
+     * @param branchHours lịch mở cửa của chi nhánh
+     * @param request dữ liệu để cập nhật lịch mở cửa của chi nhánh
+     */
     public void updateEntity(BranchHours branchHours, UpdateBranchHoursRequest request) {
         if (branchHours == null || request == null) {
             return;

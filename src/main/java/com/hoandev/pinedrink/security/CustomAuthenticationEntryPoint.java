@@ -23,10 +23,16 @@ public class CustomAuthenticationEntryPoint implements AuthenticationEntryPoint 
 
     private final ObjectMapper objectMapper;
 
+    /**
+     * Khởi tạo thành phần xử lý xác thực Entry Point với các phụ thuộc cần dùng.
+     *
+     * @param objectMapper bộ ánh xạ dữ liệu Object
+     */
     public CustomAuthenticationEntryPoint(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void commence(HttpServletRequest request,
                          HttpServletResponse response,

@@ -8,6 +8,7 @@ import com.hoandev.pinedrink.service.FileStorageService;
 import io.minio.*;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
@@ -23,6 +24,12 @@ public class MinioFileStorageService implements FileStorageService {
     private final MinioClient minioClient;
     private final MinioProperties minioProperties;
 
+    /**
+     * Khởi tạo thành phần xử lý Minio lưu trữ tệp với các phụ thuộc cần dùng.
+     *
+     * @param minioClient client kết nối tới MinIO
+     * @param minioProperties cấu hình MinIO và các bucket
+     */
     public MinioFileStorageService(MinioClient minioClient, MinioProperties minioProperties) {
         this.minioClient = minioClient;
         this.minioProperties = minioProperties;
@@ -167,6 +174,9 @@ public class MinioFileStorageService implements FileStorageService {
 
     /**
      * Gets bucket name based on visibility.
+     *
+     * @param visibility phạm vi công khai hoặc riêng tư của tệp
+     * @return tên bucket tương ứng với phạm vi truy cập
      */
     private String getBucketName(FileVisibility visibility) {
         return visibility == FileVisibility.PUBLIC 
@@ -176,6 +186,10 @@ public class MinioFileStorageService implements FileStorageService {
 
     /**
      * Ensures the bucket exists, creates it if not.
+     *
+     * @param bucketName tên bucket cần kiểm tra
+     * @param visibility phạm vi công khai hoặc riêng tư của tệp
+     * @throws Exception nếu thao tác tích hợp không thể hoàn tất
      */
     private void ensureBucketExists(String bucketName, FileVisibility visibility) throws Exception {
         boolean exists = minioClient.bucketExists(
@@ -223,23 +237,26 @@ public class MinioFileStorageService implements FileStorageService {
 
     /**
      * Builds the URL for accessing the file based on visibility.
+     *
+     * @param objectName đường dẫn đối tượng trong bucket
+     * @param visibility phạm vi công khai hoặc riêng tư của tệp
+     * @return URL công khai hoặc tên đối tượng nội bộ đối với tệp riêng tư
      */
     private String buildUrl(String objectName, FileVisibility visibility) {
-        if (visibility == FileVisibility.PUBLIC) {
-            // Public files: direct MinIO URL
-            String bucketName = minioProperties.getPublicBucketName();
-            if (minioProperties.getPublicUrl() != null && !minioProperties.getPublicUrl().isEmpty()) {
-                return minioProperties.getPublicUrl() + "/" + bucketName + "/" + objectName;
-            }
-            return minioProperties.getEndpoint() + "/" + bucketName + "/" + objectName;
-        } else {
-            // Private files: return object name only (will be proxied through backend)
+        if (visibility != FileVisibility.PUBLIC) {
             return objectName;
         }
+
+        String publicUrl = minioProperties.getPublicUrl();
+        String baseUrl = StringUtils.hasText(publicUrl) ? publicUrl.trim() : minioProperties.getEndpoint();
+        return baseUrl.replaceFirst("/+$", "") + "/" + minioProperties.getPublicBucketName() + "/" + objectName;
     }
 
     /**
      * Extracts object name from the URL.
+     *
+     * @param fileUrl URL đã lưu của tệp
+     * @return đường dẫn đối tượng trong bucket, hoặc {@code null} nếu không tách được
      */
     private String extractObjectNameFromUrl(String fileUrl) {
         try {
@@ -273,6 +290,9 @@ public class MinioFileStorageService implements FileStorageService {
 
     /**
      * Extracts bucket name from the URL.
+     *
+     * @param fileUrl URL đã lưu của tệp
+     * @return bucket tìm được hoặc bucket công khai mặc định
      */
     private String extractBucketNameFromUrl(String fileUrl) {
         try {
@@ -294,6 +314,9 @@ public class MinioFileStorageService implements FileStorageService {
 
     /**
      * Gets file extension from filename.
+     *
+     * @param filename tên tệp chứa phần mở rộng
+     * @return phần mở rộng tệp sau dấu chấm cuối, hoặc chuỗi rỗng
      */
     private String getFileExtension(String filename) {
         if (filename == null) {

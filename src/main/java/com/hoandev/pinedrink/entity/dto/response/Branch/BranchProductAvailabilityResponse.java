@@ -5,6 +5,7 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Dữ liệu tình trạng bán sản phẩm tại chi nhánh được trao đổi qua API. */
 @Getter
 @Setter
 @ToString

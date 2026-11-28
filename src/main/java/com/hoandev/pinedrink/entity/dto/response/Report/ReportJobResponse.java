@@ -5,6 +5,7 @@ import lombok.Getter;
 
 import java.time.LocalDateTime;
 
+/** Dữ liệu tác vụ xuất báo cáo được trao đổi qua API. */
 @Getter
 @Builder
 public class ReportJobResponse {

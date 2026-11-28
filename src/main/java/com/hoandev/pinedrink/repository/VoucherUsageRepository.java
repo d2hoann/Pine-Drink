@@ -6,6 +6,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/** Truy vấn và lưu dữ liệu lượt sử dụng mã ưu đãi. */
 @Repository
 public interface VoucherUsageRepository extends JpaRepository<VoucherUsage, String> {
     /**

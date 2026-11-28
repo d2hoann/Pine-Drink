@@ -26,6 +26,11 @@ public class ProfileController {
 
     private final ProfileService profileService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu hồ sơ cá nhân.
+     *
+     * @param profileService dịch vụ hồ sơ cá nhân được sử dụng
+     */
     public ProfileController(ProfileService profileService) {
         this.profileService = profileService;
     }
@@ -87,6 +92,12 @@ public class ProfileController {
         );
     }
 
+    /**
+     * Thiết lập mật khẩu.
+     *
+     * @param request dữ liệu để đặt mật khẩu
+     * @return phản hồi HTTP chứa kết quả thao tác
+     */
     @PostMapping("/set-password")
     public ResponseEntity<BaseResponse<Void>> setPassword(
             @RequestBody @Valid SetPasswordRequest request

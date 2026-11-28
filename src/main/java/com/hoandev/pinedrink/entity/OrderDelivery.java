@@ -7,6 +7,7 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Dữ liệu lưu trữ cho thông tin giao hàng của đơn. */
 @Getter
 @Setter
 @Entity
@@ -51,6 +52,7 @@ public class OrderDelivery extends BaseEntity {
     @Column(name = "fail_reason")
     private String failReason;
 
+    /** {@inheritDoc} */
     @PrePersist
     @Override
     protected void prePersist() {

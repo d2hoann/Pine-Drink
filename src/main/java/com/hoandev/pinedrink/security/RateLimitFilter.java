@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.function.Supplier;
 // 1: Tầng RateLimit chặn spam
+/** Áp dụng giới hạn tần suất trên các API có cấu hình giới hạn. */
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
 
@@ -24,15 +25,22 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final ProxyManager<String> proxyManager;
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
 
+    /**
+     * Khởi tạo thành phần xử lý giới hạn tần suất Filter với các phụ thuộc cần dùng.
+     *
+     * @param proxyManager bộ quản lý bucket dùng để kiểm tra hạn mức
+     */
     public RateLimitFilter(ProxyManager<String> proxyManager) {
         this.proxyManager = proxyManager;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         return pathMatcher.match(WEBSOCKET_PATH_PATTERN, request.getServletPath());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,

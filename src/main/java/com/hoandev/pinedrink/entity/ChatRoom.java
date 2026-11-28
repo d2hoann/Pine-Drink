@@ -11,6 +11,7 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+/** Dữ liệu lưu trữ cho cuộc trò chuyện. */
 @Getter
 @Setter
 @Entity

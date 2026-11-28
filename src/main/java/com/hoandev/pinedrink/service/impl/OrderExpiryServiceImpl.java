@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
+/** Triển khai nghiệp vụ hết hạn đơn hàng theo hợp đồng của dịch vụ. */
 @Service
 @Slf4j
 public class OrderExpiryServiceImpl implements OrderExpiryService {
@@ -34,6 +35,17 @@ public class OrderExpiryServiceImpl implements OrderExpiryService {
     private final RealtimePublishService realtimePublishService;
     private final RealtimeEventFactory realtimeEventFactory;
 
+    /**
+     * Khởi tạo thành phần xử lý hết hạn đơn hàng với các phụ thuộc cần dùng.
+     *
+     * @param orderRepository repository truy cập đơn hàng
+     * @param orderItemRepository repository truy cập mặt hàng trong đơn
+     * @param orderStatusHistoryRepository repository truy cập lịch sử trạng thái đơn hàng
+     * @param dailyStockService dịch vụ hạn mức bán theo ngày của biến thể tại chi nhánh được sử dụng
+     * @param orderProperties cấu hình nghiệp vụ đơn hàng
+     * @param realtimePublishService dịch vụ sự kiện thời gian thực Publish được sử dụng
+     * @param realtimeEventFactory bộ đóng gói sự kiện thời gian thực
+     */
     public OrderExpiryServiceImpl(OrderRepository orderRepository, OrderItemRepository orderItemRepository, OrderStatusHistoryRepository orderStatusHistoryRepository, BranchVariantDailyStockService dailyStockService, OrderProperties orderProperties, RealtimePublishService realtimePublishService, RealtimeEventFactory realtimeEventFactory) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
@@ -44,6 +56,7 @@ public class OrderExpiryServiceImpl implements OrderExpiryService {
         this.realtimeEventFactory = realtimeEventFactory;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void expire(String orderId) {
@@ -78,6 +91,11 @@ public class OrderExpiryServiceImpl implements OrderExpiryService {
         publishOrderExpiredEvent(order);
     }
 
+    /**
+     * Phát sự kiện đơn hàng Expired sự kiện.
+     *
+     * @param order đơn hàng
+     */
     private void publishOrderExpiredEvent(Order order) {
         try {
             String customerAccountId = order.getCustomer() != null ? order.getCustomer().getId() : null;
@@ -106,6 +124,11 @@ public class OrderExpiryServiceImpl implements OrderExpiryService {
         }
     }
 
+    /**
+     * Hoàn lại phần hạn mức đã giữ cho các mặt hàng của đơn.
+     *
+     * @param order đơn hàng
+     */
     private void releaseStock(Order order) {
         LocalDate stockDate = order.getCreatedAt().toLocalDate();
 
@@ -123,6 +146,14 @@ public class OrderExpiryServiceImpl implements OrderExpiryService {
         }
     }
 
+    /**
+     * Lưu lịch sử chuyển trạng thái của đơn.
+     *
+     * @param order đơn hàng
+     * @param oldStatus trạng thái trước khi cập nhật
+     * @param newStatus trạng thái sau khi cập nhật
+     * @param reason lý do
+     */
     private void saveStatusHistory(Order order, OrderStatus oldStatus,
                                    OrderStatus newStatus, String reason) {
         OrderStatusHistory history = new OrderStatusHistory();

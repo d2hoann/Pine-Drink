@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Dữ liệu MoMo gửi về để thông báo kết quả giao dịch. */
 @Getter
 @Setter
 @JsonIgnoreProperties(ignoreUnknown = true)

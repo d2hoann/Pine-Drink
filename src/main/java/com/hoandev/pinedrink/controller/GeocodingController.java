@@ -28,6 +28,11 @@ public class GeocodingController {
 
     @Qualifier("nominatimGeocodingService")
     private final GeocodingService geocodingService;
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu chuyển đổi địa chỉ và tọa độ.
+     *
+     * @param geocodingService dịch vụ chuyển đổi địa chỉ và tọa độ được sử dụng
+     */
     public GeocodingController(GeocodingService geocodingService) {
         this.geocodingService = geocodingService;
     }

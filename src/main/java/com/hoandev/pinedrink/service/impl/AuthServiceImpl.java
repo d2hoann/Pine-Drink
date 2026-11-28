@@ -77,6 +77,25 @@ public class AuthServiceImpl implements AuthService {
     private final PermissionCacheService permissionCacheService;
     private final GoogleTokenVerifier googleTokenVerifier;
 
+    /**
+     * Khởi tạo thành phần xử lý xác thực với các phụ thuộc cần dùng.
+     *
+     * @param accountRepository repository truy cập tài khoản
+     * @param roleRepository repository truy cập vai trò
+     * @param assignmentRepository repository truy cập gán vai trò cho tài khoản
+     * @param scopeRepository repository truy cập phạm vi phân quyền
+     * @param refreshTokenRepository repository truy cập token làm mới
+     * @param customerProfileRepository repository truy cập hồ sơ khách hàng
+     * @param jwtTokenProvider JWT token nhà cung cấp
+     * @param passwordEncoder bộ băm và đối chiếu mật khẩu
+     * @param codeGenerator bộ sinh mã nghiệp vụ
+     * @param stringRedisTemplate client Redis cho khóa và giá trị dạng chuỗi
+     * @param eventPublisher bộ phát sự kiện nghiệp vụ
+     * @param authMapper bộ ánh xạ dữ liệu xác thực
+     * @param customUserDetailsService dịch vụ Custom thông tin người dùng và quyền được sử dụng
+     * @param permissionCacheService dịch vụ quyền thao tác Cache được sử dụng
+     * @param googleTokenVerifier bộ xác minh ID token Google
+     */
     public AuthServiceImpl(AccountRepository accountRepository, RoleRepository roleRepository, AccountRoleAssignmentRepository assignmentRepository, ScopeRepository scopeRepository, RefreshTokenRepository refreshTokenRepository, CustomerProfileRepository customerProfileRepository, JwtTokenProvider jwtTokenProvider, PasswordEncoder passwordEncoder, CodeGenerator codeGenerator, StringRedisTemplate stringRedisTemplate, EventPublisher eventPublisher, AuthMapper authMapper, CustomUserDetailsService customUserDetailsService, PermissionCacheService permissionCacheService, GoogleTokenVerifier googleTokenVerifier) {
         this.accountRepository = accountRepository;
         this.roleRepository = roleRepository;
@@ -281,6 +300,7 @@ public class AuthServiceImpl implements AuthService {
         return authMapper.toLoginResponse(accessToken, refreshToken, account);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public LoginResponse googleLogin(String idToken) {
@@ -311,7 +331,12 @@ public class AuthServiceImpl implements AuthService {
     }
     /**
      * Tìm kiếm xem Email có đã đc tạo tài khoản hay chưa
-     * */
+     *
+     *
+     * @param googleUser thông tin danh tính đã xác minh từ Google
+     * @param email email của tài khoản
+     * @return tài khoản được liên kết hoặc tạo từ danh tính Google
+     */
     private Account findOrCreateGoogleAccount(GoogleTokenVerifier.GoogleUserInfo googleUser, String email) {
         Optional<Account> googleAccount = accountRepository.findByAuthProviderAndProviderId(
                 Constants.AUTH_PROVIDER_GOOGLE, googleUser.getSubject());
@@ -328,6 +353,12 @@ public class AuthServiceImpl implements AuthService {
         validateGoogleLink(account, googleUser);
         return account;
     }
+    /**
+     * Kiểm tra tính hợp lệ của Google Link.
+     *
+     * @param account tài khoản
+     * @param googleUser danh tính trả về từ Google
+     */
     private void validateGoogleLink(Account account, GoogleTokenVerifier.GoogleUserInfo googleUser) {
         if (Constants.AUTH_PROVIDER_GOOGLE.equals(account.getAuthProvider())) {
             if (account.getProviderId() == null || account.getProviderId().isBlank()) {
@@ -344,6 +375,12 @@ public class AuthServiceImpl implements AuthService {
         }
     }
 
+    /**
+     * Kiểm tra khả năng Link Google.
+     *
+     * @param account tài khoản
+     * @return {@code true} nếu điều kiện kiểm tra được đáp ứng
+     */
     private boolean canLinkGoogle(Account account) {
         return account.getAuthProvider() == null
                 || account.getAuthProvider().isBlank()
@@ -375,6 +412,11 @@ public class AuthServiceImpl implements AuthService {
         return account;
     }
 
+    /**
+     * Gán vai trò khách hàng khi mở tài khoản mới.
+     *
+     * @param account tài khoản
+     */
     private void assignCustomerRole(Account account) {
         Role customerRole = roleRepository.findByCode(Constants.ROLE_CUSTOMER)
                 .orElseThrow(() -> new BaseException(ErrorCode.ROLE_NOT_FOUND));
@@ -390,6 +432,11 @@ public class AuthServiceImpl implements AuthService {
         assignmentRepository.save(assignment);
     }
 
+    /**
+     * Tạo hồ sơ khách hàng.
+     *
+     * @param account tài khoản
+     */
     private void createCustomerProfile(Account account) {
         if (customerProfileRepository.findByAccountId(account.getId()).isPresent()) {
             return;
@@ -404,6 +451,12 @@ public class AuthServiceImpl implements AuthService {
         customerProfileRepository.save(profile);
     }
 
+    /**
+     * Xác định tên Google Full từ dữ liệu hiện có.
+     *
+     * @param googleUser danh tính trả về từ Google
+     * @return chuỗi dùng để xây dựng định danh hiển thị
+     */
     private String resolveGoogleFullName(GoogleTokenVerifier.GoogleUserInfo googleUser) {
         if (googleUser.getName() != null && !googleUser.getName().isBlank()) {
             return googleUser.getName().trim();
@@ -411,6 +464,12 @@ public class AuthServiceImpl implements AuthService {
         return googleUser.getEmail().substring(0, googleUser.getEmail().indexOf('@'));
     }
 
+    /**
+     * Sinh Unique Username.
+     *
+     * @param email địa chỉ email của tài khoản
+     * @return mã hoặc tên đăng nhập được dùng sau khi xử lý
+     */
     private String generateUniqueUsername(String email) {
         String base = email.substring(0, email.indexOf('@'))
                 .toLowerCase()
@@ -431,6 +490,12 @@ public class AuthServiceImpl implements AuthService {
         return username;
     }
 
+    /**
+     * Tạo hậu tố để thử tên đăng nhập khác khi tên đã được dùng.
+     *
+     * @param length độ dài cần tạo hoặc giới hạn
+     * @return hậu tố để thử tên đăng nhập khác khi tên đã được dùng
+     */
     private String randomSuffix(int length) {
         String alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
         StringBuilder suffix = new StringBuilder(length);
@@ -504,6 +569,7 @@ public class AuthServiceImpl implements AuthService {
         return authMapper.toAccountResponse(account);
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<String> getCurrentPermissions() {
         UserPrincipal principal = getCurrentPrincipal();
@@ -514,6 +580,11 @@ public class AuthServiceImpl implements AuthService {
                 .toList();
     }
 
+    /**
+     * Lấy Current Principal.
+     *
+     * @return danh tính và quyền của người dùng sau khi xử lý
+     */
     private UserPrincipal getCurrentPrincipal() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof UserPrincipal principal)) {
@@ -522,6 +593,12 @@ public class AuthServiceImpl implements AuthService {
         return principal;
     }
 
+    /**
+     * Loại bỏ quyền thao tác Prefix.
+     *
+     * @param authority quyền cần đối chiếu
+     * @return giá trị kiểu {@code String} dùng cho bước xử lý tiếp theo
+     */
     private String removePermissionPrefix(String authority) {
         String prefix = "PERM_";
         if (authority != null && authority.startsWith(prefix)) {
@@ -533,6 +610,8 @@ public class AuthServiceImpl implements AuthService {
     /**
      * Publishes an email event after the current DB transaction commits.
      * If no transaction synchronization is active, publishes immediately.
+     *
+     * @param event sự kiện cần xử lý hoặc gửi
      */
     private void publishAfterCommit(RegisterOtpEmailEvent event) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -550,6 +629,9 @@ public class AuthServiceImpl implements AuthService {
 
     /**
      * Finds an account by username or email for login.
+     *
+     * @param usernameOrEmail tên đăng nhập hoặc địa chỉ email dùng để tìm tài khoản
+     * @return tài khoản tìm được hoặc rỗng nếu không có bản ghi phù hợp
      */
     private Optional<Account> findAccountForLogin(String usernameOrEmail) {
         if (usernameOrEmail.contains("@")) {
@@ -560,6 +642,8 @@ public class AuthServiceImpl implements AuthService {
 
     /**
      * Validates that the account status allows login.
+     *
+     * @param account tài khoản được xử lý
      */
     private void validateAccountStatus(Account account) {
         String status = account.getStatus();
@@ -573,6 +657,9 @@ public class AuthServiceImpl implements AuthService {
 
     /**
      * Persists a hashed refresh token tied to the given account.
+     *
+     * @param account tài khoản được xử lý
+     * @param rawToken token gốc trước khi băm
      */
     private void saveRefreshToken(Account account, String rawToken) {
         RefreshToken token = new RefreshToken();
@@ -584,6 +671,9 @@ public class AuthServiceImpl implements AuthService {
 
     /**
      * Computes a SHA-256 hex hash of the given token string.
+     *
+     * @param token token cần chuyển sang giá trị băm
+     * @return mã băm của token để lưu và đối chiếu
      */
     private String hashToken(String token) {
         try {
@@ -597,6 +687,8 @@ public class AuthServiceImpl implements AuthService {
 
     /**
      * Generates a cryptographically secure numeric OTP of fixed length.
+     *
+     * @return chuỗi mã OTP được tạo
      */
     private String generateOtp() {
         StringBuilder otp = new StringBuilder(OTP_LENGTH);

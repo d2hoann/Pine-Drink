@@ -26,6 +26,12 @@ public class EmailServiceImpl implements EmailService {
     private final JavaMailSender mailSender;
     private final SpringTemplateEngine templateEngine;
 
+    /**
+     * Khởi tạo thành phần xử lý email với các phụ thuộc cần dùng.
+     *
+     * @param mailSender bộ gửi email
+     * @param templateEngine bộ dựng nội dung theo mẫu
+     */
     public EmailServiceImpl(JavaMailSender mailSender, SpringTemplateEngine templateEngine) {
         this.mailSender = mailSender;
         this.templateEngine = templateEngine;
@@ -127,6 +133,8 @@ public class EmailServiceImpl implements EmailService {
 
     /**
      * Validates that the email event has valid recipient and subject.
+     *
+     * @param event sự kiện cần xử lý hoặc gửi
      */
     private void validateOtpEmailEvent(RegisterOtpEmailEvent event) {
         if (event == null) {
@@ -142,6 +150,8 @@ public class EmailServiceImpl implements EmailService {
 
     /**
      * Validates that the password reset email event has valid recipient and subject.
+     *
+     * @param event sự kiện cần xử lý hoặc gửi
      */
     private void validatePasswordResetEmailEvent(PasswordResetEmailEvent event) {
         if (event == null) {
@@ -157,6 +167,11 @@ public class EmailServiceImpl implements EmailService {
 
     /**
      * Safely extracts a string value from template data, falling back to a default.
+     *
+     * @param data dữ liệu trả về hoặc cấu trúc được đọc
+     * @param key tên trường cần đọc
+     * @param defaultValue giá trị dùng khi thiếu trường
+     * @return giá trị dạng văn bản, hoặc giá trị mặc định khi không có
      */
     private String getString(Map<String, Object> data, String key, String defaultValue) {
         Object value = data != null ? data.get(key) : null;
@@ -166,6 +181,11 @@ public class EmailServiceImpl implements EmailService {
     /**
      * Safely extracts an integer value from template data,
      * handling Number, String, and null types gracefully.
+     *
+     * @param data dữ liệu trả về hoặc cấu trúc được đọc
+     * @param key tên trường cần đọc
+     * @param defaultValue giá trị dùng khi thiếu trường
+     * @return giá trị dạng số nguyên, hoặc giá trị mặc định khi không có
      */
     private int getInt(Map<String, Object> data, String key, int defaultValue) {
         Object value = data != null ? data.get(key) : null;

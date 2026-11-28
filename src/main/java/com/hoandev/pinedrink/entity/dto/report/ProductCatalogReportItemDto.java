@@ -3,6 +3,7 @@ package com.hoandev.pinedrink.entity.dto.report;
 import lombok.Builder;
 import lombok.Getter;
 
+/** Dữ liệu dòng báo cáo danh mục sản phẩm được trao đổi qua API. */
 @Getter
 @Builder
 public class ProductCatalogReportItemDto {

@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Dữ liệu lưu trữ cho chi nhánh áp dụng mã ưu đãi. */
 @Getter
 @Setter
 @Entity

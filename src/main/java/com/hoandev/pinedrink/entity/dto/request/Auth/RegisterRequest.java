@@ -8,7 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Request DTO for user registration.
+ * Thông tin đăng ký tài khoản gửi cùng yêu cầu cấp mã OTP.
  */
 @Getter
 @Setter
@@ -45,9 +45,20 @@ public class RegisterRequest {
     @Size(max = 100, message = "Site key must not exceed 100 characters")
     private String siteKey;
 
+    /** Khởi tạo đối tượng với các giá trị được cung cấp. */
     public RegisterRequest() {
     }
 
+    /**
+     * Khởi tạo đối tượng với các giá trị được cung cấp.
+     *
+     * @param username tên đăng nhập
+     * @param password mật khẩu
+     * @param fullName họ tên
+     * @param email địa chỉ email của tài khoản
+     * @param phone số điện thoại
+     * @param siteKey khóa nhận diện cấu hình phía khách
+     */
     public RegisterRequest(String username, String password, String fullName, String email, String phone, String siteKey) {
         this.username = username;
         this.password = password;

@@ -13,9 +13,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/** Ánh xạ đơn hàng giữa dữ liệu nghiệp vụ và các kiểu trao đổi của API. */
 @Component
 public class OrderMapper {
 
+    /**
+     * Ánh xạ dữ liệu đơn hàng sang cấu trúc phản hồi của API.
+     *
+     * @param order đơn hàng
+     * @param items các mặt hàng
+     * @return đơn hàng sau khi xử lý
+     */
     public OrderResponse toResponse(Order order, List<OrderItemResponse> items) {
         if (order == null) {
             return null;
@@ -58,6 +66,12 @@ public class OrderMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ thông tin tóm tắt đơn hàng để hiển thị trong danh sách.
+     *
+     * @param order đơn hàng
+     * @return dữ liệu đơn hàng được trả cho bên gọi
+     */
     public OrderSummaryResponse toSummaryResponse(Order order) {
         if (order == null) {
             return null;
@@ -81,6 +95,13 @@ public class OrderMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ dữ liệu mặt hàng trong đơn sang cấu trúc phản hồi của API.
+     *
+     * @param item mặt hàng
+     * @param toppings danh sách topping đã chọn
+     * @return mặt hàng trong đơn sau khi xử lý
+     */
     public OrderItemResponse toItemResponse(OrderItem item, List<OrderItemToppingResponse> toppings) {
         if (item == null) {
             return null;
@@ -106,6 +127,12 @@ public class OrderMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ dữ liệu topping của mặt hàng trong đơn sang cấu trúc phản hồi của API.
+     *
+     * @param itemTopping mặt hàng topping
+     * @return topping của mặt hàng trong đơn sau khi xử lý
+     */
     public OrderItemToppingResponse toToppingResponse(OrderItemTopping itemTopping) {
         if (itemTopping == null) {
             return null;

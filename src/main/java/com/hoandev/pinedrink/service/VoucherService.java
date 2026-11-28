@@ -65,7 +65,21 @@ public interface VoucherService {
     PageResponse<VoucherSummaryResponse> getSummaries(String keyword, String status, String discountType,
                                                        String branchId, LocalDateTime activeAt, Pageable pageable);
 
+    /**
+     * Lấy số lượng còn khả dụng For khách hàng.
+     *
+     * @param branchId định danh chi nhánh
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return trang dữ liệu mã ưu đãi cùng thông tin phân trang
+     */
     PageResponse<VoucherSummaryResponse> getAvailableForCustomer(String branchId, Pageable pageable);
 
+    /**
+     * Lấy số lượng còn khả dụng Summaries For khách hàng.
+     *
+     * @param branchId định danh chi nhánh
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return trang dữ liệu mã ưu đãi cùng thông tin phân trang
+     */
     PageResponse<VoucherSummaryResponse> getAvailableSummariesForCustomer(String branchId, Pageable pageable);
 }

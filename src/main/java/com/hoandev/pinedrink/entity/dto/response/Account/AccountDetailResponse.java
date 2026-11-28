@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Thông tin chi tiết tài khoản. */
 @Data
 @Builder
 @NoArgsConstructor

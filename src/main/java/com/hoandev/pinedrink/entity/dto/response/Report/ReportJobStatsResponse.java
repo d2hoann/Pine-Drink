@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/** Dữ liệu thống kê tác vụ xuất báo cáo được trao đổi qua API. */
 @Getter
 @Setter
 @Builder

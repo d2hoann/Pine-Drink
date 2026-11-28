@@ -8,6 +8,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** Dữ liệu yêu cầu cập nhật tài khoản. */
 @Data
 @Builder
 @NoArgsConstructor

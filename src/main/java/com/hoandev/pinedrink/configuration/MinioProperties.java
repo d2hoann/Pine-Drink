@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
  * Configuration properties for MinIO.
  */
 @Configuration
-@ConfigurationProperties(prefix = "minio")
+@ConfigurationProperties(prefix = "app.minio")
 @Data
 public class MinioProperties {
 

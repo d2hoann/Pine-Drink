@@ -31,6 +31,7 @@ import java.util.Map;
 @Service
 public class JasperReportServiceImpl implements JasperReportService {
 
+    /** {@inheritDoc} */
     @Override
     public byte[] generateProductCatalogPdf(ProductCatalogReportDto data) {
         Map<String, Object> params = new HashMap<>();
@@ -42,6 +43,15 @@ public class JasperReportServiceImpl implements JasperReportService {
         return generatePdf("reports/product-catalog.jrxml", params, data.getItems(), "Failed to generate product catalog PDF");
     }
 
+    /**
+     * Sinh Pdf.
+     *
+     * @param templatePath đường dẫn đến tệp mẫu
+     * @param params các tham số điền vào mẫu JasperReports
+     * @param rows các dòng dữ liệu đầu vào
+     * @param errorMessage lỗi API thông báo
+     * @return nội dung tệp PDF dạng mảng byte
+     */
     private byte[] generatePdf(String templatePath, Map<String, Object> params, Object rows, String errorMessage) {
         try (InputStream template = new ClassPathResource(templatePath).getInputStream()) {
             JasperReport report = JasperCompileManager.compileReport(template);

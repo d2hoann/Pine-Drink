@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
+/** Cung cấp API thanh toán. */
 @RestController
 @RequestMapping("/api/v1/payments")
 @Slf4j
@@ -29,10 +30,21 @@ public class PaymentController {
 
     private final PaymentService paymentService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu thanh toán.
+     *
+     * @param paymentService dịch vụ thanh toán được sử dụng
+     */
     public PaymentController(PaymentService paymentService) {
         this.paymentService = paymentService;
     }
 
+    /**
+     * Ghi nhận khoản thanh toán trực tiếp cho đơn hàng.
+     *
+     * @param request dữ liệu để ghi nhận thanh toán trực tiếp
+     * @return phản hồi HTTP chứa kết quả giao dịch thanh toán
+     */
     @PostMapping("/offline/record")
     @PreAuthorize("hasAuthority('PERM_ORDER_UPDATE_STATUS')")
     public ResponseEntity<BaseResponse<PaymentTransactionResponse>> recordOfflinePayment(
@@ -42,6 +54,12 @@ public class PaymentController {
         return ResponseEntity.ok(BaseResponse.success(response, "Offline payment recorded successfully"));
     }
 
+    /**
+     * Lấy trạng thái đơn hàng thanh toán.
+     *
+     * @param orderId định danh đơn hàng
+     * @return phản hồi HTTP chứa kết quả giao dịch thanh toán
+     */
     @GetMapping("/orders/{orderId}/status")
     @PreAuthorize("hasAnyAuthority('PERM_ORDER_VIEW', 'PERM_ORDER_VIEW_BRANCH', 'PERM_ORDER_VIEW_OWN')")
     public ResponseEntity<BaseResponse<PaymentTransactionResponse>> getOrderPaymentStatus(
@@ -51,6 +69,12 @@ public class PaymentController {
         return ResponseEntity.ok(BaseResponse.success(response, "Payment status retrieved successfully"));
     }
 
+    /**
+     * Tạo Momo thanh toán.
+     *
+     * @param request dữ liệu của yêu cầu khởi tạo thanh toán MoMo
+     * @return phản hồi HTTP chứa kết quả khởi tạo thanh toán MoMo
+     */
     @PostMapping("/momo/create")
     @PreAuthorize("hasAnyAuthority('PERM_ORDER_VIEW', 'PERM_ORDER_VIEW_BRANCH', 'PERM_ORDER_VIEW_OWN')")
     public ResponseEntity<BaseResponse<MomoCreatePaymentResponse>> createMomoPayment(
@@ -59,6 +83,12 @@ public class PaymentController {
         return ResponseEntity.ok(BaseResponse.success(response, "MoMo payment created successfully"));
     }
 
+    /**
+     * Tiếp nhận thông báo thanh toán MoMo để dịch vụ xử lý kết quả giao dịch.
+     *
+     * @param request dữ liệu của yêu cầu thông báo kết quả thanh toán từ MoMo
+     * @return phản hồi HTTP chứa kết quả thông báo kết quả thanh toán từ MoMo
+     */
     @PostMapping("/momo/ipn")
     public ResponseEntity<MomoIpnResponse> handleMomoIpn(@RequestBody MomoIpnRequest request) {
         log.info("Received MoMo IPN: orderId={}, requestId={}, resultCode={}, amount={}",
@@ -66,6 +96,12 @@ public class PaymentController {
         return ResponseEntity.ok(paymentService.handleMomoIpn(request));
     }
 
+    /**
+     * Xác minh chữ ký dữ liệu MoMo gửi về trình duyệt. Việc ghi nhận giao dịch thuộc luồng IPN.
+     *
+     * @param params các trường do MoMo chuyển về qua trình duyệt
+     * @return phản hồi HTTP chứa kết quả thông báo kết quả thanh toán từ MoMo
+     */
     @GetMapping("/momo/return")
     public ResponseEntity<BaseResponse<MomoIpnResponse>> handleMomoReturn(@RequestParam Map<String, String> params) {
         MomoIpnResponse response = paymentService.handleMomoReturn(params);

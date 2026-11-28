@@ -5,6 +5,7 @@ import lombok.Data;
 
 import java.util.List;
 
+/** Thông tin chi nhánh dùng làm lựa chọn trên giao diện. */
 @Data
 @Builder
 public class BranchOptionResponse {

@@ -23,12 +23,19 @@ public class EmailConsumer {
 
     private final EmailService emailService;
 
+    /**
+     * Khởi tạo đối tượng với các giá trị được cung cấp.
+     *
+     * @param emailService dịch vụ email được sử dụng
+     */
     public EmailConsumer(EmailService emailService) {
         this.emailService = emailService;
     }
 
     /**
      * Handles registration OTP email events by delegating to {@link EmailService#sendOtpEmail}.
+     *
+     * @param event sự kiện cần xử lý hoặc gửi
      */
     @RabbitHandler
     public void handleRegisterOtp(RegisterOtpEmailEvent event) {
@@ -38,6 +45,8 @@ public class EmailConsumer {
 
     /**
      * Handles password-reset email events.
+     *
+     * @param event sự kiện cần xử lý hoặc gửi
      */
     @RabbitHandler
     public void handlePasswordReset(PasswordResetEmailEvent event) {

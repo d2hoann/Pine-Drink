@@ -13,17 +13,48 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/** Truy vấn và lưu dữ liệu mã ưu đãi. */
 @Repository
 public interface VoucherRepository extends JpaRepository<Voucher, String> {
 
+    /**
+     * Kiểm tra sự tồn tại của mã ưu đãi theo mã.
+     *
+     * @param code mã
+     * @return {@code true} nếu có bản ghi thỏa điều kiện
+     */
     boolean existsByCode(String code);
 
+    /**
+     * Kiểm tra sự tồn tại của mã ưu đãi theo mã, định danh bản ghi khác giá trị đã cho.
+     *
+     * @param code mã
+     * @param id định danh mã ưu đãi
+     * @return {@code true} nếu có bản ghi thỏa điều kiện
+     */
     boolean existsByCodeAndIdNot(String code, String id);
 
+    /**
+     * Đọc mã ưu đãi theo mã và khóa bản ghi trong giao dịch.
+     *
+     * @param code mã
+     * @return mã ưu đãi tìm được, hoặc rỗng nếu không có bản ghi phù hợp
+     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT v FROM Voucher v WHERE v.code = :code")
     Optional<Voucher> findByCodeForUpdate(@Param("code") String code);
 
+    /**
+     * Tìm mã ưu đãi theo các điều kiện lọc được cung cấp.
+     *
+     * @param keyword từ khóa tìm kiếm
+     * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @param discountType kiểu tính giảm giá
+     * @param branchId định danh chi nhánh
+     * @param activeAt thời điểm dùng để lọc dữ liệu còn hiệu lực
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return trang dữ liệu mã ưu đãi cùng thông tin phân trang
+     */
     @Query("""
             select v from Voucher v
             where (:keyword is null

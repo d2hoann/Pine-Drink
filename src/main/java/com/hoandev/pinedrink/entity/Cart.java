@@ -6,6 +6,7 @@ import lombok.Setter;
 
 import java.util.List;
 
+/** Dữ liệu lưu trữ cho giỏ hàng. */
 @Getter
 @Setter
 @Entity

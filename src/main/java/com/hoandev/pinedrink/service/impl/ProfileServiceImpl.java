@@ -38,6 +38,15 @@ public class ProfileServiceImpl implements ProfileService {
     private final FileStorageService fileStorageService;
     private final AuthMapper authMapper;
 
+    /**
+     * Khởi tạo thành phần xử lý hồ sơ cá nhân với các phụ thuộc cần dùng.
+     *
+     * @param accountRepository repository truy cập tài khoản
+     * @param customerProfileRepository repository truy cập hồ sơ khách hàng
+     * @param passwordEncoder bộ băm và đối chiếu mật khẩu
+     * @param fileStorageService dịch vụ lưu trữ tệp được sử dụng
+     * @param authMapper bộ ánh xạ dữ liệu xác thực
+     */
     public ProfileServiceImpl(AccountRepository accountRepository, CustomerProfileRepository customerProfileRepository, PasswordEncoder passwordEncoder, FileStorageService fileStorageService, AuthMapper authMapper) {
         this.accountRepository = accountRepository;
         this.customerProfileRepository = customerProfileRepository;
@@ -142,6 +151,7 @@ public class ProfileServiceImpl implements ProfileService {
         log.info("Password changed successfully for account: {}", account.getUsername());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void setPassword(SetPasswordRequest request) {

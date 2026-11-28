@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 
+/** Truy vấn và lưu dữ liệu quyền thao tác. */
 @Repository
 public interface PermissionRepository extends JpaRepository<Permission, String> {
 

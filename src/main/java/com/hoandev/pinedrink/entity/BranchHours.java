@@ -6,6 +6,7 @@ import lombok.Setter;
 
 import java.time.LocalTime;
 
+/** Dữ liệu lưu trữ cho lịch mở cửa của chi nhánh. */
 @Getter
 @Setter
 @Entity

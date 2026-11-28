@@ -13,6 +13,7 @@ import lombok.ToString;
 
 import java.math.BigDecimal;
 
+/** Dữ liệu yêu cầu tạo topping. */
 @Getter
 @Setter
 @ToString

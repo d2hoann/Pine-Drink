@@ -19,6 +19,7 @@ public class ProductRepositoryCustomImpl implements ProductRepositoryCustom {
     @PersistenceContext
     private EntityManager entityManager;
 
+    /** {@inheritDoc} */
     @Override
     @SuppressWarnings("unchecked")
     public List<ProductCatalogResult> findProductCatalogReport(

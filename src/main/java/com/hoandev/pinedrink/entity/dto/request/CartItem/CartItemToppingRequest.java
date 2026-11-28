@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+/** Topping và số lượng được chọn cho một mặt hàng trong giỏ. */
 @Getter
 @Setter
 @Builder

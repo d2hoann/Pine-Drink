@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Dữ liệu lưu trữ cho sản phẩm. */
 @Getter
 @Setter
 @Entity

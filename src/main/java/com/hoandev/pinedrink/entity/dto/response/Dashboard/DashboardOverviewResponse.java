@@ -8,6 +8,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
+/** Dữ liệu chỉ số tổng quan kinh doanh được trao đổi qua API. */
 @Getter
 @Setter
 @Builder

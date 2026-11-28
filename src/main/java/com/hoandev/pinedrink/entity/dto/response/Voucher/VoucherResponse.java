@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Dữ liệu mã ưu đãi được trao đổi qua API. */
 @Getter
 @Setter
 @ToString

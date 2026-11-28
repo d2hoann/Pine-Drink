@@ -7,6 +7,7 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.util.List;
 
+/** Dữ liệu lưu trữ cho topping. */
 @Getter
 @Setter
 @Entity

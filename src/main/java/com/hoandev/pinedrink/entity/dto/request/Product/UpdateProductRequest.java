@@ -12,6 +12,7 @@ import lombok.ToString;
 
 import java.math.BigDecimal;
 
+/** Dữ liệu yêu cầu cập nhật sản phẩm. */
 @Getter
 @Setter
 @ToString

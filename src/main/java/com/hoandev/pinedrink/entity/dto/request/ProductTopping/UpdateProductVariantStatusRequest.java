@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Dữ liệu yêu cầu đổi trạng thái biến thể sản phẩm. */
 @Getter
 @Setter
 public class UpdateProductVariantStatusRequest {

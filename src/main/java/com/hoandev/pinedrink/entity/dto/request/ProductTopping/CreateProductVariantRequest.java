@@ -14,6 +14,7 @@ import lombok.ToString;
 
 import java.math.BigDecimal;
 
+/** Dữ liệu yêu cầu tạo biến thể sản phẩm. */
 @Getter
 @Setter
 @ToString

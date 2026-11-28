@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** Dữ liệu yêu cầu cập nhật mã ưu đãi. */
 @Getter
 @Setter
 @ToString

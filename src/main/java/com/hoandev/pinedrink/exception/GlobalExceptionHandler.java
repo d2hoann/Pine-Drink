@@ -30,6 +30,9 @@ public class GlobalExceptionHandler {
     /**
      * Handles {@code @Valid} validation failures from request body DTOs.
      * Collects all field-level constraint violations into the response.
+     *
+     * @param ex ngoại lệ gốc được chuyển thành phản hồi HTTP
+     * @return phản hồi HTTP chứa mã lỗi và thông tin chẩn đoán phù hợp
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
@@ -39,6 +42,12 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, ErrorCode.COM_001, ErrorCode.COM_001.getMessage(), errors, null);
     }
 
+    /**
+     * Tạo phản hồi lỗi khi nội dung HTTP không giải mã được theo kiểu yêu cầu.
+     *
+     * @param ex ngoại lệ được xử lý
+     * @return phản hồi HTTP chứa kết quả lỗi API
+     */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ErrorResponse> handleInvalidRequestBody(HttpMessageNotReadableException ex) {
         return build(HttpStatus.BAD_REQUEST, ErrorCode.COM_003, ErrorCode.COM_003.getMessage(), null, null);
@@ -46,6 +55,9 @@ public class GlobalExceptionHandler {
 
     /**
      * Handles explicit bad-request scenarios raised by the application.
+     *
+     * @param ex ngoại lệ gốc được chuyển thành phản hồi HTTP
+     * @return phản hồi HTTP chứa mã lỗi và thông tin chẩn đoán phù hợp
      */
     @ExceptionHandler(BadRequestException.class)
     ResponseEntity<ErrorResponse> handleBadRequest(BadRequestException ex) {
@@ -56,16 +68,25 @@ public class GlobalExceptionHandler {
     /**
      * Handles all other application-level exceptions.
      * The HTTP status is resolved dynamically from the error code prefix.
+     *
+     * @param ex ngoại lệ gốc được chuyển thành phản hồi HTTP
+     * @return phản hồi HTTP chứa mã lỗi và thông tin chẩn đoán phù hợp
      */
     @ExceptionHandler(BaseException.class)
     ResponseEntity<ErrorResponse> handleBaseException(BaseException ex) {
         ErrorCode errorCode = ex.getErrorCode();
         HttpStatus status = resolveHttpStatus(errorCode);
-        return build(status, errorCode, errorCode.getMessage(), null, null);
+        // Attendance services use validated business messages so the user can correct the entry.
+        String message = errorCode == ErrorCode.ATTENDANCE_400 || errorCode == ErrorCode.ATTENDANCE_404
+                || errorCode == ErrorCode.ATTENDANCE_409 ? ex.getMessage() : errorCode.getMessage();
+        return build(status, errorCode, message, null, null);
     }
 
     /**
      * Handles Spring Security authentication failures.
+     *
+     * @param ex ngoại lệ gốc được chuyển thành phản hồi HTTP
+     * @return phản hồi HTTP chứa mã lỗi và thông tin chẩn đoán phù hợp
      */
     @ExceptionHandler({AuthenticationException.class})
     ResponseEntity<ErrorResponse> handleAuthentication(AuthenticationException ex) {
@@ -74,6 +95,9 @@ public class GlobalExceptionHandler {
 
     /**
      * Handles authorization failures (insufficient permissions).
+     *
+     * @param ex ngoại lệ gốc được chuyển thành phản hồi HTTP
+     * @return phản hồi HTTP chứa mã lỗi và thông tin chẩn đoán phù hợp
      */
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<ErrorResponse> handleForbidden(AccessDeniedException ex) {
@@ -83,6 +107,9 @@ public class GlobalExceptionHandler {
     /**
      * Fallback handler for any unhandled exception.
      * Returns a generic 500 Internal Server Error without exposing internals.
+     *
+     * @param ex ngoại lệ gốc được chuyển thành phản hồi HTTP
+     * @return phản hồi HTTP chứa mã lỗi và thông tin chẩn đoán phù hợp
      */
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorResponse> handleException(Exception ex) {
@@ -94,8 +121,16 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.COM_002, ErrorCode.COM_002.getMessage(), null, null);
     }
 
+    /**
+     * Xác định mã trạng thái HTTP phù hợp với lỗi.
+     *
+     * @param errorCode mã lỗi
+     * @return mã trạng thái HTTP được chọn cho lỗi
+     */
     private HttpStatus resolveHttpStatus(ErrorCode errorCode) {
         if (errorCode == null) return HttpStatus.BAD_REQUEST;
+        if (errorCode == ErrorCode.ATTENDANCE_404) return HttpStatus.NOT_FOUND;
+        if (errorCode == ErrorCode.ATTENDANCE_409) return HttpStatus.CONFLICT;
         String code = errorCode.getCode();
         if (code.startsWith("AUTH_")) {
             if (code.equals("AUTH_GOOGLE_004")) return HttpStatus.CONFLICT;
@@ -122,6 +157,16 @@ public class GlobalExceptionHandler {
         return HttpStatus.BAD_REQUEST;
     }
 
+    /**
+     * Tạo đối tượng phản hồi Entity từ các giá trị đầu vào.
+     *
+     * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @param errorCode mã lỗi
+     * @param message thông báo
+     * @param errors chi tiết lỗi
+     * @param retryAfter thời gian đề nghị chờ trước khi thử lại
+     * @return phản hồi HTTP chứa kết quả lỗi API
+     */
     private ResponseEntity<ErrorResponse> build(HttpStatus status, ErrorCode errorCode, String message,
                                                 List<ErrorResponse.FieldError> errors, Integer retryAfter) {
         ErrorResponse body = new ErrorResponse(false, message, errors, retryAfter, null, LocalDateTime.now());

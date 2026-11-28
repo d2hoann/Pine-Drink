@@ -6,6 +6,7 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+/** Dữ liệu lưu trữ cho gán vai trò cho tài khoản. */
 @Getter
 @Setter
 @Entity
@@ -21,10 +22,20 @@ public class AccountRoleAssignment extends BaseEntity {
     @Column(name = "expires_at")
     private LocalDateTime expiresAt;
 
+    /**
+     * Trả về thời điểm gán vai trò.
+     *
+     * @return thời điểm vai trò được gán
+     */
     public LocalDateTime getAssignedAt() {
         return getCreatedAt();
     }
 
+    /**
+     * Đặt thời điểm gán vai trò.
+     *
+     * @param assignedAt thời điểm gán vai trò
+     */
     public void setAssignedAt(LocalDateTime assignedAt) {
         setCreatedAt(assignedAt);
     }

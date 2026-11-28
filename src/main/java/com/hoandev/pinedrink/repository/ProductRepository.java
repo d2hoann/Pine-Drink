@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+/** Truy vấn và lưu dữ liệu sản phẩm. */
 @Repository
 public interface ProductRepository extends JpaRepository<Product, String>, ProductRepositoryCustom {
     /**
@@ -21,6 +22,16 @@ public interface ProductRepository extends JpaRepository<Product, String>, Produ
      */
     boolean existsByCode(String code);
 
+    /**
+     * Tìm và phân trang sản phẩm theo từ khóa, danh mục và trạng thái.
+     *
+     * @param keyword từ khóa tìm kiếm
+     * @param categoryId định danh danh mục sản phẩm
+     * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @param categoryStatus trạng thái danh mục sản phẩm
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return trang dữ liệu sản phẩm cùng thông tin phân trang
+     */
     @Query("""
             SELECT p FROM Product p
             WHERE (:keyword IS NULL OR :keyword = '' OR 
@@ -38,6 +49,15 @@ public interface ProductRepository extends JpaRepository<Product, String>, Produ
             Pageable pageable
     );
 
+    /**
+     * Tìm và phân trang thông tin rút gọn của sản phẩm theo bộ lọc.
+     *
+     * @param keyword từ khóa tìm kiếm
+     * @param categoryId định danh danh mục sản phẩm
+     * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return trang dữ liệu sản phẩm cùng thông tin phân trang
+     */
     @Query("""
             SELECT new com.hoandev.pinedrink.entity.dto.response.Product.ProductSummaryResponse(
                 p.id,
@@ -67,6 +87,14 @@ public interface ProductRepository extends JpaRepository<Product, String>, Produ
             Pageable pageable
     );
 
+    /**
+     * Đổi trạng thái hàng loạt cho sản phẩm của danh mục khi khớp trạng thái nguồn.
+     *
+     * @param categoryId định danh danh mục sản phẩm
+     * @param currentStatus trạng thái hiện tại
+     * @param productStatus trạng thái sản phẩm
+     * @return số dòng bị tác động
+     */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             UPDATE Product p

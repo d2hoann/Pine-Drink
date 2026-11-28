@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/** Dữ liệu yêu cầu ghi nhận thanh toán trực tiếp. */
 @Getter
 @Setter
 @Builder

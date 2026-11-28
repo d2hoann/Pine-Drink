@@ -8,6 +8,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
+/** Dữ liệu topping của mặt hàng trong giỏ được trao đổi qua API. */
 @Getter
 @Setter
 @Builder

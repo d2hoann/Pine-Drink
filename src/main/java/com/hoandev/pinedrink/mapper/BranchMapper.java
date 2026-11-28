@@ -44,6 +44,12 @@ public class BranchMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ thông tin tóm tắt chi nhánh để hiển thị trong danh sách.
+     *
+     * @param branch chi nhánh
+     * @return dữ liệu chi nhánh được trả cho bên gọi
+     */
     public BranchSummaryResponse toSummaryResponse(Branch branch) {
         if (branch == null) {
             return null;
@@ -62,6 +68,12 @@ public class BranchMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ định danh và thông tin hiển thị của chi nhánh cho ô chọn.
+     *
+     * @param branch chi nhánh
+     * @return dữ liệu chi nhánh được trả cho bên gọi
+     */
     public BranchOptionResponse toOptionResponse(Branch branch) {
         if (branch == null) {
             return null;

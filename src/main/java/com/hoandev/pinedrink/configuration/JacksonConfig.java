@@ -16,6 +16,11 @@ import java.time.format.DateTimeFormatter;
 @Configuration
 public class JacksonConfig {
 
+    /**
+     * Tùy chỉnh ObjectMapper do Spring Boot khởi tạo.
+     *
+     * @return bộ tùy chỉnh để Spring Boot áp dụng khi tạo ObjectMapper
+     */
     @Bean
     public Jackson2ObjectMapperBuilderCustomizer jacksonCustomizer() {
         return builder -> {

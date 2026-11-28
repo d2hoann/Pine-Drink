@@ -6,6 +6,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 
+/** Dữ liệu yêu cầu tạo địa chỉ. */
 @Getter
 @Setter
 @ToString

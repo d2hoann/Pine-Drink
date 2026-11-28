@@ -8,6 +8,7 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
+/** Dữ liệu yêu cầu tạo tài khoản. */
 @Builder
 @Data
 @Getter

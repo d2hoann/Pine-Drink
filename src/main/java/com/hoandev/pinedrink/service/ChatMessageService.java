@@ -5,6 +5,7 @@ import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Chat.ChatMessageResponse;
 import org.springframework.data.domain.Pageable;
 
+/** Định nghĩa các thao tác nghiệp vụ tin nhắn. */
 public interface ChatMessageService {
     /**
      * Sends a chat message.

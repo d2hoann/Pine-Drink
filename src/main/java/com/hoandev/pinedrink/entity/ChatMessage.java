@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Dữ liệu lưu trữ cho tin nhắn. */
 @Getter
 @Setter
 @Entity

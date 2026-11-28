@@ -11,6 +11,7 @@ import lombok.ToString;
 
 import java.math.BigDecimal;
 
+/** Dữ liệu yêu cầu cập nhật topping. */
 @Getter
 @Setter
 @ToString

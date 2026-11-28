@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/** Dữ liệu rút gọn của trạng thái đơn hàng dùng khi hiển thị danh sách. */
 @Getter
 @Setter
 @Builder

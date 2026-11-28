@@ -6,6 +6,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Dữ liệu rút gọn của đơn hàng dùng khi hiển thị danh sách. */
 @Data
 @Builder
 public class OrderSummaryResponse {

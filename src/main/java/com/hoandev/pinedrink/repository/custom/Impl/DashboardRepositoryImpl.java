@@ -16,12 +16,14 @@ import java.sql.Date;
 import java.time.LocalDate;
 import java.util.List;
 
+/** Truy vấn mở rộng cho bảng điều khiển kinh doanh. */
 @Repository
 public class DashboardRepositoryImpl implements DashboardRepository {
 
     @PersistenceContext
     private EntityManager entityManager;
 
+    /** {@inheritDoc} */
     @Override
     public DashboardOverviewResponse getOverview(LocalDate fromDate, LocalDate toDate, String branchId) {
         Query query = entityManager.createNativeQuery("CALL sp_dashboard_overview(:fromDate, :toDate, :branchId)");
@@ -36,6 +38,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
                 .build();
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<RevenueTrendResponse> getRevenueTrend(LocalDate fromDate, LocalDate toDate, String branchId) {
         Query query = entityManager.createNativeQuery("CALL sp_dashboard_revenue_trend(:fromDate, :toDate, :branchId)");
@@ -50,6 +53,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
                 .toList();
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<OrderStatusSummaryResponse> getOrderStatus(LocalDate fromDate, LocalDate toDate, String branchId) {
         Query query = entityManager.createNativeQuery("CALL sp_dashboard_order_status(:fromDate, :toDate, :branchId)");
@@ -62,6 +66,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
                 .toList();
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<TopProductResponse> getTopProducts(LocalDate fromDate, LocalDate toDate, String branchId, int limit) {
         Query query = entityManager.createNativeQuery("CALL sp_dashboard_top_products(:fromDate, :toDate, :branchId, :limit)");
@@ -77,6 +82,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
                 .toList();
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<BranchPerformanceResponse> getBranchPerformance(LocalDate fromDate, LocalDate toDate) {
         Query query = entityManager.createNativeQuery("CALL sp_dashboard_branch_performance(:fromDate, :toDate)");
@@ -94,21 +100,47 @@ public class DashboardRepositoryImpl implements DashboardRepository {
                 .toList();
     }
 
+    /**
+     * Thiết lập ngày Range And chi nhánh.
+     *
+     * @param query nội dung tìm kiếm hoặc đối tượng truy vấn
+     * @param fromDate ngày bắt đầu
+     * @param toDate ngày kết thúc
+     * @param branchId định danh chi nhánh
+     */
     private void setDateRangeAndBranch(Query query, LocalDate fromDate, LocalDate toDate, String branchId) {
         query.setParameter("fromDate", fromDate);
         query.setParameter("toDate", toDate);
         query.setParameter("branchId", branchId);
     }
 
+    /**
+     * Lấy các dòng kết quả của truy vấn số liệu.
+     *
+     * @param query nội dung tìm kiếm hoặc đối tượng truy vấn
+     * @return danh sách bảng điều khiển kinh doanh thỏa các điều kiện yêu cầu
+     */
     @SuppressWarnings("unchecked")
     private List<Object[]> rows(Query query) {
         return query.getResultList();
     }
 
+    /**
+     * Lấy một dòng chỉ số tổng hợp từ truy vấn.
+     *
+     * @param resultList danh sách kết quả truy vấn
+     * @return một dòng chỉ số tổng hợp từ truy vấn
+     */
     private Object[] singleRow(List<?> resultList) {
         return resultList.isEmpty() ? new Object[]{BigDecimal.ZERO, 0, 0, BigDecimal.ZERO, 0} : (Object[]) resultList.get(0);
     }
 
+    /**
+     * Chuyển giá trị sang kiểu BigDecimal.
+     *
+     * @param value giá trị
+     * @return giá trị sang kiểu BigDecimal
+     */
     private BigDecimal toBigDecimal(Object value) {
         if (value == null) {
             return BigDecimal.ZERO;
@@ -122,10 +154,22 @@ public class DashboardRepositoryImpl implements DashboardRepository {
         return new BigDecimal(value.toString());
     }
 
+    /**
+     * Chuyển giá trị sang kiểu Long.
+     *
+     * @param value giá trị
+     * @return giá trị sang kiểu Long
+     */
     private long toLong(Object value) {
         return value instanceof Number number ? number.longValue() : Long.parseLong(value.toString());
     }
 
+    /**
+     * Chuyển giá trị sang kiểu LocalDate.
+     *
+     * @param value giá trị
+     * @return giá trị sang kiểu LocalDate
+     */
     private LocalDate toLocalDate(Object value) {
         if (value instanceof LocalDate localDate) {
             return localDate;

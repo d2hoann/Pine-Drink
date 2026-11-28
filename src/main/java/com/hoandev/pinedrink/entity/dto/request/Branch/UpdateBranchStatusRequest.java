@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Dữ liệu yêu cầu đổi trạng thái chi nhánh. */
 @Getter
 @Setter
 public class UpdateBranchStatusRequest {

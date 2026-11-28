@@ -31,16 +31,29 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 
+/** Cung cấp API tác vụ xuất báo cáo. */
 @RestController
 @RequestMapping("/api/v1/reports/jobs")
 public class ReportJobController {
 
     private final ReportJobService reportJobService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu tác vụ xuất báo cáo.
+     *
+     * @param reportJobService dịch vụ tác vụ xuất báo cáo được sử dụng
+     */
     public ReportJobController(ReportJobService reportJobService) {
         this.reportJobService = reportJobService;
     }
 
+    /**
+     * Tạo tác vụ xuất báo cáo.
+     *
+     * @param principal danh tính đã xác thực của người thao tác
+     * @param request dữ liệu để tạo tác vụ xuất báo cáo
+     * @return phản hồi HTTP chứa kết quả tác vụ xuất báo cáo
+     */
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_REPORT_CREATE')")
     public ResponseEntity<BaseResponse<ReportJobResponse>> createJob(
@@ -51,6 +64,12 @@ public class ReportJobController {
                 .body(BaseResponse.success(response, "Report job created successfully"));
     }
 
+    /**
+     * Lấy Stats.
+     *
+     * @param principal danh tính đã xác thực của người thao tác
+     * @return phản hồi HTTP chứa kết quả thống kê tác vụ xuất báo cáo
+     */
     @GetMapping("/stats")
     @PreAuthorize("hasAuthority('PERM_REPORT_VIEW')")
     public ResponseEntity<BaseResponse<ReportJobStatsResponse>> getStats(
@@ -59,6 +78,12 @@ public class ReportJobController {
                 "Report job stats retrieved successfully"));
     }
 
+    /**
+     * Lấy Options.
+     *
+     * @param principal danh tính đã xác thực của người thao tác
+     * @return phản hồi HTTP chứa kết quả tùy chọn dùng để lọc báo cáo
+     */
     @GetMapping("/options")
     @PreAuthorize("hasAuthority('PERM_REPORT_VIEW')")
     public ResponseEntity<BaseResponse<ReportOptionsResponse>> getOptions(
@@ -67,6 +92,13 @@ public class ReportJobController {
                 "Report options retrieved successfully"));
     }
 
+    /**
+     * Lấy tác vụ xuất báo cáo.
+     *
+     * @param principal danh tính đã xác thực của người thao tác
+     * @param id định danh tác vụ xuất báo cáo
+     * @return phản hồi HTTP chứa kết quả tác vụ xuất báo cáo
+     */
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_REPORT_VIEW')")
     public ResponseEntity<BaseResponse<ReportJobResponse>> getJob(
@@ -75,6 +107,15 @@ public class ReportJobController {
         return ResponseEntity.ok(BaseResponse.success(reportJobService.getJob(id, principal.getId())));
     }
 
+    /**
+     * Lấy Jobs.
+     *
+     * @param principal danh tính đã xác thực của người thao tác
+     * @param fromDate ngày bắt đầu
+     * @param toDate ngày kết thúc
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa một trang dữ liệu tác vụ xuất báo cáo
+     */
     @GetMapping
     @PreAuthorize("hasAuthority('PERM_REPORT_VIEW')")
     public ResponseEntity<BaseResponse<PageResponse<ReportJobResponse>>> getJobs(
@@ -86,6 +127,13 @@ public class ReportJobController {
                 "Report jobs retrieved successfully"));
     }
 
+    /**
+     * Lấy tệp đã được xuất của tác vụ báo cáo.
+     *
+     * @param principal danh tính đã xác thực của người thao tác
+     * @param id định danh tác vụ xuất báo cáo
+     * @return phản hồi HTTP chứa tệp hoặc tài nguyên yêu cầu
+     */
     @GetMapping("/{id}/download")
     @PreAuthorize("hasAuthority('PERM_REPORT_VIEW')")
     public ResponseEntity<Resource> download(

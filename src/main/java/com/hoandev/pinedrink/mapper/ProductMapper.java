@@ -7,9 +7,16 @@ import com.hoandev.pinedrink.entity.dto.request.Product.UpdateProductRequest;
 import com.hoandev.pinedrink.entity.dto.response.Product.ProductResponse;
 import org.springframework.stereotype.Component;
 
+/** Ánh xạ sản phẩm giữa dữ liệu nghiệp vụ và các kiểu trao đổi của API. */
 @Component
 public class ProductMapper {
 
+    /**
+     * Ánh xạ dữ liệu sản phẩm sang cấu trúc phản hồi của API.
+     *
+     * @param product sản phẩm
+     * @return sản phẩm sau khi xử lý
+     */
     public ProductResponse toResponse(Product product) {
         if (product == null) {
             return null;
@@ -35,6 +42,13 @@ public class ProductMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ dữ liệu đầu vào để tạo bản ghi sản phẩm.
+     *
+     * @param request dữ liệu để tạo sản phẩm
+     * @param category danh mục sản phẩm
+     * @return sản phẩm sau khi xử lý
+     */
     public Product toEntity(CreateProductRequest request, Category category) {
         if (request == null) {
             return null;
@@ -54,6 +68,12 @@ public class ProductMapper {
         return product;
     }
 
+    /**
+     * Áp dụng dữ liệu thay đổi lên đối tượng sản phẩm hiện có.
+     *
+     * @param product sản phẩm
+     * @param request dữ liệu để cập nhật sản phẩm
+     */
     public void updateEntity(Product product, UpdateProductRequest request) {
         if (product == null || request == null) {
             return;

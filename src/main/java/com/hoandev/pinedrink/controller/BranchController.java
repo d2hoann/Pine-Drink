@@ -19,16 +19,28 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+/** Cung cấp API chi nhánh. */
 @RestController
 @RequestMapping("/api/v1/branches")
 @Slf4j
 public class BranchController {
     private final BranchService branchService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu chi nhánh.
+     *
+     * @param branchService dịch vụ chi nhánh được sử dụng
+     */
     public BranchController(BranchService branchService) {
         this.branchService = branchService;
     }
 
+    /**
+     * Tạo chi nhánh.
+     *
+     * @param request dữ liệu để tạo chi nhánh
+     * @return phản hồi HTTP chứa kết quả chi nhánh
+     */
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_BRANCH_CREATE')")
     public ResponseEntity<BaseResponse<BranchResponse>> create(@Valid @RequestBody CreateBranchRequest request) {
@@ -38,6 +50,13 @@ public class BranchController {
                 .body(BaseResponse.success(response, "Branch created successfully"));
     }
 
+    /**
+     * Cập nhật chi nhánh.
+     *
+     * @param id định danh chi nhánh
+     * @param request dữ liệu để cập nhật chi nhánh
+     * @return phản hồi HTTP chứa kết quả chi nhánh
+     */
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_BRANCH_UPDATE')")
     public ResponseEntity<BaseResponse<BranchResponse>> update(
@@ -48,6 +67,13 @@ public class BranchController {
         return ResponseEntity.ok(BaseResponse.success(response, "Branch updated successfully"));
     }
 
+    /**
+     * Cập nhật trạng thái của chi nhánh.
+     *
+     * @param id định danh chi nhánh
+     * @param request dữ liệu để cập nhật trạng thái chi nhánh
+     * @return phản hồi HTTP chứa kết quả chi nhánh
+     */
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasAuthority('PERM_BRANCH_UPDATE')")
     public ResponseEntity<BaseResponse<BranchResponse>> updateStatus(
@@ -58,6 +84,12 @@ public class BranchController {
         return ResponseEntity.ok(BaseResponse.success(response, "Branch status updated successfully"));
     }
 
+    /**
+     * Xóa chi nhánh theo định danh.
+     *
+     * @param id định danh chi nhánh
+     * @return phản hồi HTTP chứa kết quả thao tác
+     */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_BRANCH_DELETE')")
     public ResponseEntity<BaseResponse<Void>> delete(@PathVariable String id) {
@@ -66,6 +98,12 @@ public class BranchController {
         return ResponseEntity.ok(BaseResponse.success(null, "Branch deleted successfully"));
     }
 
+    /**
+     * Lấy chi tiết chi nhánh theo định danh.
+     *
+     * @param id định danh chi nhánh
+     * @return phản hồi HTTP chứa kết quả chi nhánh
+     */
     @GetMapping("/{id}")
     public ResponseEntity<BaseResponse<BranchResponse>> getById(@PathVariable String id) {
         log.info("Getting branch: id={}", id);
@@ -73,6 +111,12 @@ public class BranchController {
         return ResponseEntity.ok(BaseResponse.success(response, "Branch retrieved successfully"));
     }
 
+    /**
+     * Lấy một trang chi nhánh theo bộ lọc của yêu cầu.
+     *
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa một trang dữ liệu chi nhánh
+     */
     @GetMapping
     public ResponseEntity<BaseResponse<PageResponse<BranchSummaryResponse>>> getAll(
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
@@ -81,6 +125,12 @@ public class BranchController {
         return ResponseEntity.ok(BaseResponse.success(response, "Branches retrieved successfully"));
     }
 
+    /**
+     * Liệt kê chi nhánh đang hoạt động.
+     *
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa một trang dữ liệu chi nhánh
+     */
     @GetMapping("/active")
     public ResponseEntity<BaseResponse<PageResponse<BranchOptionResponse>>> getAllActive(
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {

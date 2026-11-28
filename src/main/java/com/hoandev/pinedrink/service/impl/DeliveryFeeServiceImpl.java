@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
+/** Triển khai nghiệp vụ phí giao hàng theo hợp đồng của dịch vụ. */
 @Service
 public class DeliveryFeeServiceImpl implements DeliveryFeeService {
 
@@ -18,10 +19,16 @@ public class DeliveryFeeServiceImpl implements DeliveryFeeService {
 
     private final OrderProperties orderProperties;
 
+    /**
+     * Khởi tạo thành phần xử lý phí giao hàng với các phụ thuộc cần dùng.
+     *
+     * @param orderProperties cấu hình nghiệp vụ đơn hàng
+     */
     public DeliveryFeeServiceImpl(OrderProperties orderProperties) {
         this.orderProperties = orderProperties;
     }
 
+    /** {@inheritDoc} */
     @Override
     public BigDecimal calculate(Branch branch, CustomerAddress address, BigDecimal subtotal) {
         OrderProperties.Delivery delivery = orderProperties.getDelivery();
@@ -44,6 +51,12 @@ public class DeliveryFeeServiceImpl implements DeliveryFeeService {
                 .setScale(0, RoundingMode.HALF_UP);
     }
 
+    /**
+     * Kiểm tra tính hợp lệ của Coordinates.
+     *
+     * @param branch chi nhánh
+     * @param address địa chỉ
+     */
     private void validateCoordinates(Branch branch, CustomerAddress address) {
         if (branch.getLatitude() == null || branch.getLongitude() == null) {
             throw new BaseException(ErrorCode.BRANCH_001);
@@ -53,6 +66,15 @@ public class DeliveryFeeServiceImpl implements DeliveryFeeService {
         }
     }
 
+    /**
+     * Tính khoảng cách đường chim bay giữa hai tọa độ theo công thức Haversine, đơn vị kilômét.
+     *
+     * @param lat1 vĩ độ của điểm thứ nhất
+     * @param lon1 kinh độ của điểm thứ nhất
+     * @param lat2 vĩ độ của điểm thứ hai
+     * @param lon2 kinh độ của điểm thứ hai
+     * @return khoảng cách đường chim bay giữa hai tọa độ theo công thức Haversine, đơn vị kilômét
+     */
     private BigDecimal haversineKm(BigDecimal lat1, BigDecimal lon1, BigDecimal lat2, BigDecimal lon2) {
         double latDistance = Math.toRadians(lat2.subtract(lat1).doubleValue());
         double lonDistance = Math.toRadians(lon2.subtract(lon1).doubleValue());

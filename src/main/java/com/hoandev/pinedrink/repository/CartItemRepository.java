@@ -8,10 +8,28 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/** Truy vấn và lưu dữ liệu mặt hàng trong giỏ. */
 @Repository
 public interface CartItemRepository extends JpaRepository<CartItem, String> {
+    /**
+     * Tìm mặt hàng trong giỏ theo định danh giỏ hàng.
+     *
+     * @param cartId định danh giỏ hàng
+     * @return danh sách mặt hàng trong giỏ thỏa các điều kiện yêu cầu
+     */
     List<CartItem> findByCartId(String cartId);
 
+    /**
+     * Tìm mặt hàng có cùng lựa chọn.
+     *
+     * @param cartId định danh giỏ hàng
+     * @param productId định danh sản phẩm
+     * @param variantId định danh biến thể sản phẩm
+     * @param sugarLevel mức đường được chọn
+     * @param iceLevel mức đá được chọn
+     * @param note nội dung ghi chú
+     * @return danh sách mặt hàng trong giỏ thỏa các điều kiện yêu cầu
+     */
     @Query("""
             SELECT i FROM CartItem i
             WHERE i.cart.id = :cartId

@@ -15,6 +15,7 @@ import lombok.ToString;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Dữ liệu yêu cầu thêm mặt hàng trong giỏ. */
 @Getter
 @Setter
 @Builder

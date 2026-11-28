@@ -6,6 +6,7 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 
+/** Dữ liệu lưu trữ cho hạn mức bán theo ngày của biến thể tại chi nhánh. */
 @Getter
 @Setter
 @Entity

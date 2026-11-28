@@ -5,6 +5,7 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
+/** Dữ liệu nhật ký thay đổi hạn mức bán được trao đổi qua API. */
 @Data
 @Builder
 public class DailyStockLogResponse {

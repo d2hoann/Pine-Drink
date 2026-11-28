@@ -7,6 +7,7 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Dữ liệu yêu cầu tạo tình trạng bán sản phẩm tại chi nhánh. */
 @Getter
 @Setter
 @ToString

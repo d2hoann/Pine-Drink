@@ -8,9 +8,18 @@ import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
+/** Truy vấn và lưu dữ liệu giao dịch thanh toán. */
 @Repository
 public interface PaymentTransactionRepository extends JpaRepository<PaymentTransaction, String> {
 
+    /**
+     * Tìm giao dịch thanh toán mới nhất theo đơn hàng, Method, trạng thái.
+     *
+     * @param orderId định danh đơn hàng
+     * @param paymentMethod phương thức thanh toán
+     * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @return giao dịch thanh toán tìm được, hoặc rỗng nếu không có bản ghi phù hợp
+     */
     @Query("""
             select transaction
             from PaymentTransaction transaction
@@ -26,11 +35,24 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
             @Param("status") String status
     );
 
+    /**
+     * Tìm giao dịch thanh toán theo mã giao dịch, phương thức thanh toán.
+     *
+     * @param transactionCode mã giao dịch
+     * @param paymentMethod phương thức thanh toán
+     * @return giao dịch thanh toán tìm được, hoặc rỗng nếu không có bản ghi phù hợp
+     */
     Optional<PaymentTransaction> findByTransactionCodeAndPaymentMethod(
             String transactionCode,
             String paymentMethod
     );
 
+    /**
+     * Tìm giao dịch thanh toán mới nhất theo đơn hàng.
+     *
+     * @param orderId định danh đơn hàng
+     * @return giao dịch thanh toán tìm được, hoặc rỗng nếu không có bản ghi phù hợp
+     */
     @Query("""
             select transaction
             from PaymentTransaction transaction

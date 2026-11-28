@@ -22,6 +22,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+/** Cung cấp API đơn hàng. */
 @RestController
 @RequestMapping("/api/v1/orders")
 @Slf4j
@@ -30,6 +31,12 @@ public class OrderController {
     private final OrderService orderService;
     private final CustomerProfileRepository customerProfileRepository;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu đơn hàng.
+     *
+     * @param orderService dịch vụ đơn hàng được sử dụng
+     * @param customerProfileRepository repository truy cập hồ sơ khách hàng
+     */
     public OrderController(OrderService orderService, CustomerProfileRepository customerProfileRepository) {
         this.orderService = orderService;
         this.customerProfileRepository = customerProfileRepository;
@@ -37,6 +44,10 @@ public class OrderController {
 
     /**
      * Create a new order from cart
+     *
+     * @param principal danh tính của tài khoản đang thao tác
+     * @param request dữ liệu đầu vào của thao tác
+     * @return phản hồi HTTP chứa dữ liệu đơn hàng
      */
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_ORDER_CREATE')")
@@ -53,6 +64,10 @@ public class OrderController {
 
     /**
      * Get all orders (for admin dashboards)
+     *
+     * @param status trạng thái cần lọc hoặc mã HTTP cần trả về
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa một trang đơn hàng theo bộ lọc
      */
     @GetMapping
     @PreAuthorize("hasAuthority('PERM_ORDER_VIEW')")
@@ -67,6 +82,10 @@ public class OrderController {
 
     /**
      * Get order by ID
+     *
+     * @param status trạng thái cần lọc hoặc mã HTTP cần trả về
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa một trang đơn hàng theo bộ lọc
      */
     @GetMapping("/summaries")
     @PreAuthorize("hasAuthority('PERM_ORDER_VIEW')")
@@ -78,6 +97,13 @@ public class OrderController {
         return ResponseEntity.ok(BaseResponse.success(response, "Order summaries retrieved successfully"));
     }
 
+    /**
+     * Lấy định danh đơn hàng By.
+     *
+     * @param principal danh tính đã xác thực của người thao tác
+     * @param orderId định danh đơn hàng
+     * @return phản hồi HTTP chứa kết quả đơn hàng
+     */
     @GetMapping("/{orderId}")
     @PreAuthorize("hasAnyAuthority('PERM_ORDER_VIEW', 'PERM_ORDER_VIEW_OWN')")
     public ResponseEntity<BaseResponse<OrderResponse>> getOrderById(
@@ -92,6 +118,10 @@ public class OrderController {
 
     /**
      * Get order by code
+     *
+     * @param principal danh tính của tài khoản đang thao tác
+     * @param orderCode mã nghiệp vụ của đơn cần tra cứu
+     * @return phản hồi HTTP chứa dữ liệu đơn hàng
      */
     @GetMapping("/code/{orderCode}")
     @PreAuthorize("hasAnyAuthority('PERM_ORDER_VIEW', 'PERM_ORDER_VIEW_OWN')")
@@ -107,6 +137,10 @@ public class OrderController {
 
     /**
      * Get customer's orders
+     *
+     * @param principal danh tính của tài khoản đang thao tác
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa một trang đơn hàng theo bộ lọc
      */
     @GetMapping("/my-orders")
     @PreAuthorize("hasAuthority('PERM_ORDER_VIEW_OWN')")
@@ -122,6 +156,10 @@ public class OrderController {
 
     /**
      * Get branch orders (for staff/manager)
+     *
+     * @param principal danh tính của tài khoản đang thao tác
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa một trang đơn hàng theo bộ lọc
      */
     @GetMapping("/my-orders/summaries")
     @PreAuthorize("hasAuthority('PERM_ORDER_VIEW_OWN')")
@@ -134,6 +172,14 @@ public class OrderController {
         return ResponseEntity.ok(BaseResponse.success(response, "Order summaries retrieved successfully"));
     }
 
+    /**
+     * Lấy chi nhánh đơn hàng Summaries.
+     *
+     * @param branchId định danh chi nhánh
+     * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa kết quả đơn hàng
+     */
     @GetMapping("/branch/{branchId}/summaries")
     @PreAuthorize("hasAuthority('PERM_ORDER_VIEW_BRANCH')")
     public ResponseEntity<BaseResponse<Page<OrderListItemResponse>>> getBranchOrderSummaries(
@@ -145,6 +191,14 @@ public class OrderController {
         return ResponseEntity.ok(BaseResponse.success(response, "Order summaries retrieved successfully"));
     }
 
+    /**
+     * Lấy đơn hàng của chi nhánh.
+     *
+     * @param branchId định danh chi nhánh
+     * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa kết quả đơn hàng
+     */
     @GetMapping("/branch/{branchId}")
     @PreAuthorize("hasAuthority('PERM_ORDER_VIEW_BRANCH')")
     public ResponseEntity<BaseResponse<Page<OrderResponse>>> getBranchOrders(
@@ -159,6 +213,10 @@ public class OrderController {
 
     /**
      * Update order status (for staff/manager)
+     *
+     * @param orderId định danh đơn hàng
+     * @param request dữ liệu đầu vào của thao tác
+     * @return phản hồi HTTP chứa dữ liệu đơn hàng
      */
     @PatchMapping("/{orderId}/status")
     @PreAuthorize("hasAuthority('PERM_ORDER_UPDATE_STATUS')")
@@ -173,6 +231,11 @@ public class OrderController {
 
     /**
      * Cancel order (for customer)
+     *
+     * @param principal danh tính của tài khoản đang thao tác
+     * @param orderId định danh đơn hàng
+     * @param request dữ liệu đầu vào của thao tác
+     * @return phản hồi HTTP chứa dữ liệu đơn hàng
      */
     @PostMapping("/{orderId}/cancel")
     @PreAuthorize("hasAuthority('PERM_ORDER_CANCEL')")
@@ -187,6 +250,12 @@ public class OrderController {
         return ResponseEntity.ok(BaseResponse.success(response, "Order cancelled successfully"));
     }
 
+    /**
+     * Xác định khi nào người gọi chỉ được đọc đơn của chính mình.
+     *
+     * @param principal danh tính đã xác thực của người thao tác
+     * @return {@code true} nếu điều kiện kiểm tra được đáp ứng
+     */
     private boolean shouldRestrictToOwnOrders(UserPrincipal principal) {
         if (principal == null) {
             return true;
@@ -195,6 +264,12 @@ public class OrderController {
         return !canViewAllOrders;
     }
 
+    /**
+     * Lấy danh tính khách hàng đang xác thực từ ngữ cảnh bảo mật.
+     *
+     * @param principal danh tính đã xác thực của người thao tác
+     * @return hồ sơ khách hàng sau khi xử lý
+     */
     private CustomerProfile getCurrentCustomer(UserPrincipal principal) {
         if (principal == null) {
             throw new BaseException(ErrorCode.AUTH_003);

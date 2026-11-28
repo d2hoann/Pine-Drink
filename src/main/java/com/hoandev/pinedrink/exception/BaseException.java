@@ -14,6 +14,8 @@ public class BaseException extends RuntimeException {
 
     /**
      * Creates an exception using the default message from the error code.
+     *
+     * @param errorCode mã lỗi nghiệp vụ
      */
     public BaseException(ErrorCode errorCode) {
         super(errorCode.getMessage());
@@ -22,6 +24,9 @@ public class BaseException extends RuntimeException {
 
     /**
      * Creates an exception with a custom message, overriding the error code default.
+     *
+     * @param errorCode mã lỗi nghiệp vụ
+     * @param message thông điệp trả cho bên gọi
      */
     public BaseException(ErrorCode errorCode, String message) {
         super(message);

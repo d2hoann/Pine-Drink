@@ -8,6 +8,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 
+/** Dữ liệu yêu cầu tạo chi nhánh. */
 @Getter
 @Setter
 @ToString

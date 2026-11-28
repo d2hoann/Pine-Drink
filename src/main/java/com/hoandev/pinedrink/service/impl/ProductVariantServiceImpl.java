@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/** Triển khai nghiệp vụ biến thể sản phẩm theo hợp đồng của dịch vụ. */
 @Service
 @Slf4j
 public class ProductVariantServiceImpl implements ProductVariantService {
@@ -35,6 +36,15 @@ public class ProductVariantServiceImpl implements ProductVariantService {
     private final AccessScopeService accessScopeService;
     private final CodeGenerator codeGenerator;
 
+    /**
+     * Khởi tạo thành phần xử lý biến thể sản phẩm với các phụ thuộc cần dùng.
+     *
+     * @param productVariantRepository repository truy cập biến thể sản phẩm
+     * @param productRepository repository truy cập sản phẩm
+     * @param productVariantMapper bộ ánh xạ dữ liệu biến thể sản phẩm
+     * @param accessScopeService dịch vụ phạm vi truy cập được sử dụng
+     * @param codeGenerator bộ sinh mã nghiệp vụ
+     */
     public ProductVariantServiceImpl(ProductVariantRepository productVariantRepository, ProductRepository productRepository, ProductVariantMapper productVariantMapper, AccessScopeService accessScopeService, CodeGenerator codeGenerator) {
         this.productVariantRepository = productVariantRepository;
         this.productRepository = productRepository;
@@ -43,6 +53,7 @@ public class ProductVariantServiceImpl implements ProductVariantService {
         this.codeGenerator = codeGenerator;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public ProductVariantResponse create(String productId, CreateProductVariantRequest request) {
@@ -57,6 +68,7 @@ public class ProductVariantServiceImpl implements ProductVariantService {
         return productVariantMapper.toResponse(variant);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public ProductVariantResponse update(String productId, String variantId, UpdateProductVariantRequest request) {
@@ -68,6 +80,7 @@ public class ProductVariantServiceImpl implements ProductVariantService {
         return productVariantMapper.toResponse(variant);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public ProductVariantResponse updateStatus(String productId, String variantId, UpdateProductVariantStatusRequest request) {
@@ -79,6 +92,7 @@ public class ProductVariantServiceImpl implements ProductVariantService {
         return productVariantMapper.toResponse(variant);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void delete(String productId, String variantId) {
@@ -92,12 +106,14 @@ public class ProductVariantServiceImpl implements ProductVariantService {
         log.info("Product variant deleted (soft): id={}, productId={}, variantCode={}", variant.getId(), productId, variant.getVariantCode());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public ProductVariantResponse getById(String productId, String variantId) {
         return productVariantMapper.toResponse(getVariantOrThrow(productId, variantId));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public PageResponse<ProductVariantSummaryResponse> getAll(String productId, Pageable pageable) {
@@ -107,6 +123,7 @@ public class ProductVariantServiceImpl implements ProductVariantService {
         return PageResponse.from(variants, content);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List<ProductVariantSummaryResponse> getAllActive(String productId) {
@@ -120,6 +137,7 @@ public class ProductVariantServiceImpl implements ProductVariantService {
                 .toList();
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List<ProductVariantSummaryResponse> getAllActiveForProducts() {
@@ -131,10 +149,23 @@ public class ProductVariantServiceImpl implements ProductVariantService {
                 .toList();
     }
 
+    /**
+     * Lấy sản phẩm hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
+     *
+     * @param productId định danh sản phẩm
+     * @return sản phẩm sau khi xử lý
+     */
     private Product getProductOrThrow(String productId) {
         return productRepository.findById(productId).orElseThrow(() -> new BaseException(ErrorCode.PRODUCT_001));
     }
 
+    /**
+     * Lấy biến thể hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
+     *
+     * @param productId định danh sản phẩm
+     * @param variantId định danh biến thể sản phẩm
+     * @return biến thể sản phẩm sau khi xử lý
+     */
     private ProductVariant getVariantOrThrow(String productId, String variantId) {
         ProductVariant variant = productVariantRepository.findById(variantId)
                 .orElseThrow(() -> new BaseException(ErrorCode.PRODUCT_007));
@@ -144,6 +175,12 @@ public class ProductVariantServiceImpl implements ProductVariantService {
         return variant;
     }
 
+    /**
+     * Xác định mã nghiệp vụ khi tạo biến thể sản phẩm.
+     *
+     * @param productId định danh sản phẩm
+     * @return mã đã được đọc hoặc chuẩn hóa
+     */
     private String resolveCreateCode(String productId) {
         String generatedCode = codeGenerator.generate("PV", "PRODUCT_VARIANT");
         if (productVariantRepository.existsByProductIdAndVariantCode(productId, generatedCode)) {

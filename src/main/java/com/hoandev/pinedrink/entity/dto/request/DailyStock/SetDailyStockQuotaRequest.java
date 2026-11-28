@@ -9,6 +9,7 @@ import lombok.*;
 
 import java.time.LocalDate;
 
+/** Dữ liệu yêu cầu đặt hạn mức bán trong ngày. */
 @Getter
 @Setter
 @ToString

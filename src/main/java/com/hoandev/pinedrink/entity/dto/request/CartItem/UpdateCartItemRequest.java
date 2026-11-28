@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
+/** Dữ liệu yêu cầu cập nhật mặt hàng trong giỏ. */
 @Getter
 @Setter
 @Builder

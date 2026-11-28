@@ -30,6 +30,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
+/** Cung cấp API topping. */
 @RestController
 @RequestMapping("/api/v1/toppings")
 @Slf4j
@@ -37,10 +38,21 @@ public class ToppingController {
 
     private final ToppingService toppingService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu topping.
+     *
+     * @param toppingService dịch vụ topping được sử dụng
+     */
     public ToppingController(ToppingService toppingService) {
         this.toppingService = toppingService;
     }
 
+    /**
+     * Tạo topping.
+     *
+     * @param request dữ liệu để tạo topping
+     * @return phản hồi HTTP chứa kết quả topping
+     */
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_TOPPING_CREATE')")
     public ResponseEntity<BaseResponse<ToppingResponse>> create(@Valid @RequestBody CreateToppingRequest request) {
@@ -50,6 +62,13 @@ public class ToppingController {
                 .body(BaseResponse.success(response, "Topping created successfully"));
     }
 
+    /**
+     * Tạo topping từ yêu cầu multipart, có thể kèm tệp ảnh.
+     *
+     * @param request dữ liệu để tạo topping
+     * @param file tệp gửi kèm yêu cầu
+     * @return phản hồi HTTP chứa kết quả topping
+     */
     @PostMapping(consumes = "multipart/form-data")
     @PreAuthorize("hasAuthority('PERM_TOPPING_CREATE')")
     public ResponseEntity<BaseResponse<ToppingResponse>> createWithImage(
@@ -61,6 +80,13 @@ public class ToppingController {
                 .body(BaseResponse.success(response, "Topping created successfully"));
     }
 
+    /**
+     * Cập nhật topping.
+     *
+     * @param id định danh topping
+     * @param request dữ liệu để cập nhật topping
+     * @return phản hồi HTTP chứa kết quả topping
+     */
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_TOPPING_UPDATE')")
     public ResponseEntity<BaseResponse<ToppingResponse>> update(
@@ -71,6 +97,14 @@ public class ToppingController {
         return ResponseEntity.ok(BaseResponse.success(response, "Topping updated successfully"));
     }
 
+    /**
+     * Cập nhật topping từ yêu cầu multipart, có thể thay ảnh.
+     *
+     * @param id định danh topping
+     * @param request dữ liệu để cập nhật topping
+     * @param file tệp gửi kèm yêu cầu
+     * @return phản hồi HTTP chứa kết quả topping
+     */
     @PutMapping(value = "/{id}", consumes = "multipart/form-data")
     @PreAuthorize("hasAuthority('PERM_TOPPING_UPDATE')")
     public ResponseEntity<BaseResponse<ToppingResponse>> updateWithImage(
@@ -82,6 +116,13 @@ public class ToppingController {
         return ResponseEntity.ok(BaseResponse.success(response, "Topping updated successfully"));
     }
 
+    /**
+     * Cập nhật trạng thái của topping.
+     *
+     * @param id định danh topping
+     * @param request dữ liệu để cập nhật trạng thái topping
+     * @return phản hồi HTTP chứa kết quả topping
+     */
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasAuthority('PERM_TOPPING_UPDATE')")
     public ResponseEntity<BaseResponse<ToppingResponse>> updateStatus(
@@ -91,6 +132,12 @@ public class ToppingController {
         return ResponseEntity.ok(BaseResponse.success(response, "Topping status updated successfully"));
     }
 
+    /**
+     * Vô hiệu hóa topping.
+     *
+     * @param id định danh topping
+     * @return phản hồi HTTP chứa kết quả thao tác
+     */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_TOPPING_DELETE')")
     public ResponseEntity<BaseResponse<Void>> delete(@PathVariable String id) {
@@ -98,12 +145,24 @@ public class ToppingController {
         return ResponseEntity.ok(BaseResponse.success(null, "Topping deleted successfully"));
     }
 
+    /**
+     * Lấy chi tiết topping theo định danh.
+     *
+     * @param id định danh topping
+     * @return phản hồi HTTP chứa kết quả topping
+     */
     @GetMapping("/{id}")
     public ResponseEntity<BaseResponse<ToppingResponse>> getById(@PathVariable String id) {
         ToppingResponse response = toppingService.getById(id);
         return ResponseEntity.ok(BaseResponse.success(response, "Topping retrieved successfully"));
     }
 
+    /**
+     * Lấy một trang topping theo bộ lọc của yêu cầu.
+     *
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa một trang dữ liệu topping
+     */
     @GetMapping
     public ResponseEntity<BaseResponse<PageResponse<ToppingSummaryResponse>>> getAll(
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
@@ -111,6 +170,11 @@ public class ToppingController {
         return ResponseEntity.ok(BaseResponse.success(response, "Toppings retrieved successfully"));
     }
 
+    /**
+     * Liệt kê topping đang hoạt động.
+     *
+     * @return phản hồi HTTP chứa danh sách topping
+     */
     @GetMapping("/active")
     public ResponseEntity<BaseResponse<List<ToppingSummaryResponse>>> getAllActive() {
         List<ToppingSummaryResponse> response = toppingService.getAllActive();

@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/** Dữ liệu khởi tạo thanh toán MoMo được trao đổi qua API. */
 @Getter
 @Setter
 @Builder

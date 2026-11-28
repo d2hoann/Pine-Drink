@@ -5,6 +5,7 @@ import com.hoandev.pinedrink.entity.CustomerAddress;
 
 import java.math.BigDecimal;
 
+/** Định nghĩa các thao tác nghiệp vụ phí giao hàng. */
 public interface DeliveryFeeService {
     /**
      * Calculates the delivery fee based on the branch, customer address, and subtotal.

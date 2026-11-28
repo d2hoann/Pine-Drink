@@ -6,6 +6,7 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+/** Dữ liệu lưu trữ cho nhật ký callback. */
 @Getter
 @Setter
 @Entity

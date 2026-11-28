@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Dữ liệu yêu cầu tạo tác vụ xuất báo cáo. */
 @Getter
 @Setter
 public class CreateReportJobRequest {

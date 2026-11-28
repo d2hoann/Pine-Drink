@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** Dữ liệu đăng nhập được trao đổi qua API. */
 @Data
 @Builder
 @NoArgsConstructor

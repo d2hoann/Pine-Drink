@@ -3,8 +3,11 @@ package com.hoandev.pinedrink.repository;
 import com.hoandev.pinedrink.entity.Account;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -29,6 +32,13 @@ public interface AccountRepository extends JpaRepository<Account, String>, JpaSp
      */
     Optional<Account> findByEmail(String email);
 
+    /**
+     * Tìm tài khoản theo nhà cung cấp xác thực, định danh nhà cung cấp.
+     *
+     * @param authProvider nhà cung cấp xác thực
+     * @param providerId định danh nhà cung cấp
+     * @return tài khoản tìm được, hoặc rỗng nếu không có bản ghi phù hợp
+     */
     Optional<Account> findByAuthProviderAndProviderId(String authProvider, String providerId);
 
     /**
@@ -74,4 +84,28 @@ public interface AccountRepository extends JpaRepository<Account, String>, JpaSp
      * @return true if another account with the email exists
      */
     boolean existsByEmailAndIdNot(String email, String id);
+
+    /**
+     * Tìm tài khoản theo chi nhánh.
+     *
+     * @param branchId định danh chi nhánh
+     * @param accountId định danh tài khoản
+     * @param now thời điểm hiện tại dùng để đối chiếu
+     * @return danh sách tài khoản thỏa các điều kiện yêu cầu
+     */
+    @Query("""
+            select distinct account
+            from AccountRoleAssignment assignment
+            join assignment.account account
+            join assignment.role role
+            join assignment.scope scope
+            where account.status = 'ACTIVE'
+              and (:accountId is null or account.id = :accountId)
+              and assignment.status = 'ACTIVE'
+              and (assignment.expiresAt is null or assignment.expiresAt > :now)
+              and role.status = 'ACTIVE' and role.code <> 'CUSTOMER'
+              and scope.status = 'ACTIVE' and scope.branch.id = :branchId
+            order by account.fullName, account.id
+            """)
+    List<Account> findActiveStaffByBranch(String branchId, String accountId, LocalDateTime now);
 }

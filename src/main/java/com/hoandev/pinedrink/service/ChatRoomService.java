@@ -5,6 +5,7 @@ import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Chat.ChatRoomResponse;
 import org.springframework.data.domain.Pageable;
 
+/** Định nghĩa các thao tác nghiệp vụ cuộc trò chuyện. */
 public interface ChatRoomService {
     /**
      * Creates a new chat room.

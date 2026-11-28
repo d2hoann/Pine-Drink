@@ -19,6 +19,11 @@ public class GeocodingCacheService {
 
     private final RedisTemplate<String, Object> redisTemplate;
 
+    /**
+     * Khởi tạo thành phần xử lý chuyển đổi địa chỉ và tọa độ Cache với các phụ thuộc cần dùng.
+     *
+     * @param redisTemplate Redis mẫu nội dung
+     */
     public GeocodingCacheService(RedisTemplate<String, Object> redisTemplate) {
         this.redisTemplate = redisTemplate;
     }

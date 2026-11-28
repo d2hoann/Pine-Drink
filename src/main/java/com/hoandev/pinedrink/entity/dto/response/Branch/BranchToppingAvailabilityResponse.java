@@ -4,6 +4,7 @@ import lombok.*;
 
 import java.time.LocalDateTime;
 
+/** Dữ liệu tình trạng bán topping tại chi nhánh được trao đổi qua API. */
 @Getter
 @Setter
 @ToString

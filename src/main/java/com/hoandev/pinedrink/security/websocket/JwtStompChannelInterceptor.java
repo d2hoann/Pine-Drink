@@ -13,6 +13,7 @@ import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Component;
 
+/** Xác thực phiên STOMP và chuyển kiểm tra đăng ký kênh cho bộ bảo vệ. */
 @Component
 public class JwtStompChannelInterceptor implements ChannelInterceptor {
 
@@ -22,12 +23,20 @@ public class JwtStompChannelInterceptor implements ChannelInterceptor {
     private final CustomUserDetailsService userDetailsService;
     private final StompSubscribeGuard subscribeGuard;
 
+    /**
+     * Khởi tạo thành phần xử lý JWT kết nối STOMP Channel Interceptor với các phụ thuộc cần dùng.
+     *
+     * @param jwtTokenProvider JWT token nhà cung cấp
+     * @param userDetailsService dịch vụ Custom thông tin người dùng và quyền được sử dụng
+     * @param subscribeGuard bộ kiểm tra quyền đăng ký đích STOMP
+     */
     public JwtStompChannelInterceptor(JwtTokenProvider jwtTokenProvider, CustomUserDetailsService userDetailsService, StompSubscribeGuard subscribeGuard) {
         this.jwtTokenProvider = jwtTokenProvider;
         this.userDetailsService = userDetailsService;
         this.subscribeGuard = subscribeGuard;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
@@ -46,6 +55,11 @@ public class JwtStompChannelInterceptor implements ChannelInterceptor {
         return message;
     }
 
+    /**
+     * Xác thực thông tin JWT của phiên STOMP.
+     *
+     * @param accessor đối tượng đọc và sửa header STOMP
+     */
     private void authenticate(StompHeaderAccessor accessor) {
         String authHeader = accessor.getFirstNativeHeader("Authorization");
         if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {

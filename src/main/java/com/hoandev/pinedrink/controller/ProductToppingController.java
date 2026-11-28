@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+/** Cung cấp API topping áp dụng cho sản phẩm. */
 @RestController
 @RequestMapping("/api/v1/products/{productId}/toppings")
 @Slf4j
@@ -31,10 +32,22 @@ public class ProductToppingController {
 
     private final ProductToppingService productToppingService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu topping áp dụng cho sản phẩm.
+     *
+     * @param productToppingService dịch vụ topping áp dụng cho sản phẩm được sử dụng
+     */
     public ProductToppingController(ProductToppingService productToppingService) {
         this.productToppingService = productToppingService;
     }
 
+    /**
+     * Gán topping áp dụng cho sản phẩm theo yêu cầu.
+     *
+     * @param productId định danh sản phẩm
+     * @param request dữ liệu để gán topping áp dụng cho sản phẩm
+     * @return phản hồi HTTP chứa kết quả topping áp dụng cho sản phẩm
+     */
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_TOPPING_CREATE')")
     public ResponseEntity<BaseResponse<ProductToppingResponse>> assign(
@@ -46,6 +59,14 @@ public class ProductToppingController {
                 .body(BaseResponse.success(response, "Product topping assigned successfully"));
     }
 
+    /**
+     * Cập nhật topping áp dụng cho sản phẩm.
+     *
+     * @param productId định danh sản phẩm
+     * @param productToppingId định danh liên kết sản phẩm và topping
+     * @param request dữ liệu để cập nhật topping áp dụng cho sản phẩm
+     * @return phản hồi HTTP chứa kết quả topping áp dụng cho sản phẩm
+     */
     @PutMapping("/{productToppingId}")
     @PreAuthorize("hasAuthority('PERM_TOPPING_UPDATE')")
     public ResponseEntity<BaseResponse<ProductToppingResponse>> update(
@@ -57,6 +78,14 @@ public class ProductToppingController {
         return ResponseEntity.ok(BaseResponse.success(response, "Product topping updated successfully"));
     }
 
+    /**
+     * Cập nhật trạng thái của topping áp dụng cho sản phẩm.
+     *
+     * @param productId định danh sản phẩm
+     * @param productToppingId định danh liên kết sản phẩm và topping
+     * @param request dữ liệu để cập nhật trạng thái topping áp dụng cho sản phẩm
+     * @return phản hồi HTTP chứa kết quả topping áp dụng cho sản phẩm
+     */
     @PatchMapping("/{productToppingId}/status")
     @PreAuthorize("hasAuthority('PERM_TOPPING_UPDATE')")
     public ResponseEntity<BaseResponse<ProductToppingResponse>> updateStatus(
@@ -68,6 +97,13 @@ public class ProductToppingController {
         return ResponseEntity.ok(BaseResponse.success(response, "Product topping status updated successfully"));
     }
 
+    /**
+     * Vô hiệu hóa liên kết giữa sản phẩm và topping.
+     *
+     * @param productId định danh sản phẩm
+     * @param productToppingId định danh liên kết sản phẩm và topping
+     * @return phản hồi HTTP chứa kết quả thao tác
+     */
     @DeleteMapping("/{productToppingId}")
     @PreAuthorize("hasAuthority('PERM_TOPPING_DELETE')")
     public ResponseEntity<BaseResponse<Void>> delete(
@@ -78,6 +114,13 @@ public class ProductToppingController {
         return ResponseEntity.ok(BaseResponse.success(null, "Product topping deleted successfully"));
     }
 
+    /**
+     * Lấy chi tiết topping áp dụng cho sản phẩm theo định danh.
+     *
+     * @param productId định danh sản phẩm
+     * @param productToppingId định danh liên kết sản phẩm và topping
+     * @return phản hồi HTTP chứa kết quả topping áp dụng cho sản phẩm
+     */
     @GetMapping("/{productToppingId}")
     public ResponseEntity<BaseResponse<ProductToppingResponse>> getById(
             @PathVariable String productId,
@@ -87,6 +130,12 @@ public class ProductToppingController {
         return ResponseEntity.ok(BaseResponse.success(response, "Product topping retrieved successfully"));
     }
 
+    /**
+     * Liệt kê topping áp dụng cho sản phẩm.
+     *
+     * @param productId định danh sản phẩm
+     * @return phản hồi HTTP chứa danh sách topping áp dụng cho sản phẩm
+     */
     @GetMapping
     public ResponseEntity<BaseResponse<List<ProductToppingSummaryResponse>>> getAll(@PathVariable String productId) {
         log.info("Getting product toppings: productId={}", productId);
@@ -94,6 +143,12 @@ public class ProductToppingController {
         return ResponseEntity.ok(BaseResponse.success(response, "Product toppings retrieved successfully"));
     }
 
+    /**
+     * Liệt kê topping áp dụng cho sản phẩm đang hoạt động.
+     *
+     * @param productId định danh sản phẩm
+     * @return phản hồi HTTP chứa danh sách topping áp dụng cho sản phẩm
+     */
     @GetMapping("/active")
     public ResponseEntity<BaseResponse<List<ProductToppingSummaryResponse>>> getAllActive(@PathVariable String productId) {
         log.info("Getting active product toppings: productId={}", productId);

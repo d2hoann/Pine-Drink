@@ -5,6 +5,7 @@ import lombok.*;
 
 import java.util.List;
 
+/** Dữ liệu dữ liệu tổng hợp trên bảng điều khiển được trao đổi qua API. */
 @Getter
 @Setter
 @Builder

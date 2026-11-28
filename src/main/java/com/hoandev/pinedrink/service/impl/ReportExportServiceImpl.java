@@ -45,6 +45,16 @@ public class ReportExportServiceImpl implements ReportExportService {
     private final ProductRepository productRepository;
     private final ProductCatalogReportMapper productCatalogReportMapper;
 
+    /**
+     * Khởi tạo thành phần xử lý xuất báo cáo với các phụ thuộc cần dùng.
+     *
+     * @param exportRequestRepository repository truy cập yêu cầu xuất báo cáo
+     * @param jasperReportService dịch vụ Jasper báo cáo được sử dụng
+     * @param reportStorageService dịch vụ lưu trữ tệp báo cáo được sử dụng
+     * @param objectMapper bộ ánh xạ dữ liệu Object
+     * @param productRepository repository truy cập sản phẩm
+     * @param productCatalogReportMapper bộ ánh xạ dữ liệu báo cáo danh mục sản phẩm
+     */
     public ReportExportServiceImpl(ExportRequestRepository exportRequestRepository, JasperReportService jasperReportService, ReportStorageService reportStorageService, ObjectMapper objectMapper, ProductRepository productRepository, ProductCatalogReportMapper productCatalogReportMapper) {
         this.exportRequestRepository = exportRequestRepository;
         this.jasperReportService = jasperReportService;
@@ -100,6 +110,12 @@ public class ReportExportServiceImpl implements ReportExportService {
         }
     }
 
+    /**
+     * Tạo nội dung báo cáo theo loại và bộ lọc của yêu cầu.
+     *
+     * @param job dữ liệu của yêu cầu Export
+     * @return nội dung và siêu dữ liệu của báo cáo đã tạo sau khi xử lý
+     */
     private GeneratedReport generateReport(ExportRequest job) {
         ReportType reportType = parseReportType(job.getReportType());
         return switch (reportType) {
@@ -111,6 +127,12 @@ public class ReportExportServiceImpl implements ReportExportService {
         };
     }
 
+    /**
+     * Chuyển dữ liệu đầu vào thành báo cáo loại.
+     *
+     * @param reportType báo cáo loại
+     * @return dữ liệu đầu vào thành báo cáo loại
+     */
     private ReportType parseReportType(String reportType) {
         try {
             return ReportType.valueOf(reportType);
@@ -135,14 +157,32 @@ public class ReportExportServiceImpl implements ReportExportService {
         return productCatalogReportMapper.toReportDto(products, status, categoryId);
     }
 
+    /**
+     * Chuyển dữ liệu đầu vào thành Start Of Day.
+     *
+     * @param value giá trị
+     * @return dữ liệu đầu vào thành Start Of Day
+     */
     private LocalDateTime parseStartOfDay(String value) {
         return value == null || value.isBlank() ? null : LocalDate.parse(value).atStartOfDay();
     }
 
+    /**
+     * Chuyển dữ liệu đầu vào thành Exclusive End Of Day.
+     *
+     * @param value giá trị
+     * @return dữ liệu đầu vào thành Exclusive End Of Day
+     */
     private LocalDateTime parseExclusiveEndOfDay(String value) {
         return value == null || value.isBlank() ? null : LocalDate.parse(value).plusDays(1).atStartOfDay();
     }
 
+    /**
+     * Kiểm tra tính hợp lệ của ngày Range.
+     *
+     * @param fromDate ngày bắt đầu
+     * @param toDate ngày kết thúc
+     */
     private void validateDateRange(LocalDateTime fromDate, LocalDateTime toDate) {
         LocalDate today = LocalDate.now();
 
@@ -181,6 +221,12 @@ public class ReportExportServiceImpl implements ReportExportService {
         }
     }
 
+    /**
+     * Chuẩn hóa Filter trước khi sử dụng.
+     *
+     * @param value giá trị
+     * @return Filter trước khi sử dụng
+     */
     private String normalizeFilter(String value) {
         if (value == null || value.isBlank() || "ALL".equalsIgnoreCase(value)) {
             return null;
@@ -201,6 +247,13 @@ public class ReportExportServiceImpl implements ReportExportService {
         return message.length() > 500 ? message.substring(0, 500) : message;
     }
 
+    /**
+     * Định nghĩa các thao tác nghiệp vụ nội dung và siêu dữ liệu của báo cáo đã tạo.
+     *
+     * @param bytes nội dung tệp dạng byte
+     * @param folder thư mục chứa tệp
+     * @param filename tên tệp
+     */
     private record GeneratedReport(byte[] bytes, String folder, String filename) {
     }
 }

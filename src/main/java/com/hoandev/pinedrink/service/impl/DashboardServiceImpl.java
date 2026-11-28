@@ -19,6 +19,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
+/** Triển khai nghiệp vụ bảng điều khiển kinh doanh theo hợp đồng của dịch vụ. */
 @Service
 public class DashboardServiceImpl implements DashboardService {
 
@@ -31,6 +32,14 @@ public class DashboardServiceImpl implements DashboardService {
     private final BranchMapper branchMapper;
     private final AccessScopeService accessScopeService;
 
+    /**
+     * Khởi tạo thành phần xử lý bảng điều khiển kinh doanh với các phụ thuộc cần dùng.
+     *
+     * @param dashboardRepository repository truy cập bảng điều khiển kinh doanh
+     * @param branchRepository repository truy cập chi nhánh
+     * @param branchMapper bộ ánh xạ dữ liệu chi nhánh
+     * @param accessScopeService dịch vụ phạm vi truy cập được sử dụng
+     */
     public DashboardServiceImpl(DashboardRepository dashboardRepository, BranchRepository branchRepository, BranchMapper branchMapper, AccessScopeService accessScopeService) {
         this.dashboardRepository = dashboardRepository;
         this.branchRepository = branchRepository;
@@ -38,6 +47,7 @@ public class DashboardServiceImpl implements DashboardService {
         this.accessScopeService = accessScopeService;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public DashboardDataResponse getAllData(LocalDate fromDate, LocalDate toDate, String branchId, Integer limit) {
@@ -60,6 +70,12 @@ public class DashboardServiceImpl implements DashboardService {
         return builder.build();
     }
 
+    /**
+     * Kiểm tra tính hợp lệ của ngày Range.
+     *
+     * @param fromDate ngày bắt đầu
+     * @param toDate ngày kết thúc
+     */
     private void validateDateRange(LocalDate fromDate, LocalDate toDate) {
         if (fromDate == null || toDate == null) {
             throw new BaseException(ErrorCode.COM_004, "fromDate và toDate là bắt buộc");
@@ -72,6 +88,13 @@ public class DashboardServiceImpl implements DashboardService {
         }
     }
 
+    /**
+     * Xác định chi nhánh Filter từ dữ liệu hiện có.
+     *
+     * @param branchId định danh chi nhánh
+     * @param scope phạm vi phân quyền
+     * @return giá trị kiểu {@code String} dùng cho bước xử lý tiếp theo
+     */
     private String resolveBranchFilter(String branchId, AccessScopeContext scope) {
         String normalizedBranchId = normalizeNullable(branchId);
         if (scope.fullAccess()) {
@@ -86,6 +109,12 @@ public class DashboardServiceImpl implements DashboardService {
         return normalizedBranchId;
     }
 
+    /**
+     * Xác định số lượng còn khả dụng Branches từ dữ liệu hiện có.
+     *
+     * @param scope phạm vi phân quyền
+     * @return danh sách chi nhánh thỏa các điều kiện yêu cầu
+     */
     private List<BranchResponse> resolveAvailableBranches(AccessScopeContext scope) {
         if (!scope.fullAccess() && scope.branchIds().isEmpty()) {
             return List.of();
@@ -97,6 +126,12 @@ public class DashboardServiceImpl implements DashboardService {
         return branches.stream().map(branchMapper::toResponse).toList();
     }
 
+    /**
+     * Chuẩn hóa giới hạn trước khi sử dụng.
+     *
+     * @param limit số kết quả tối đa
+     * @return giới hạn trước khi sử dụng
+     */
     private int normalizeLimit(Integer limit) {
         if (limit == null) {
             return DEFAULT_TOP_PRODUCT_LIMIT;
@@ -107,6 +142,12 @@ public class DashboardServiceImpl implements DashboardService {
         return limit;
     }
 
+    /**
+     * Chuẩn hóa giá trị có thể để trống trước khi sử dụng.
+     *
+     * @param value giá trị
+     * @return giá trị có thể để trống trước khi sử dụng
+     */
     private String normalizeNullable(String value) {
         if (value == null) {
             return null;

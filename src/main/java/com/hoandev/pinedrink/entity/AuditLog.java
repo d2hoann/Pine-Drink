@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Bản ghi dùng để lưu dấu thao tác nghiệp vụ phục vụ truy vết. */
 @Getter
 @Setter
 @Entity

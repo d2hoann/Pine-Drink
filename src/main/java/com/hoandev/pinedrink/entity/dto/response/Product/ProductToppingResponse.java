@@ -10,6 +10,7 @@ import lombok.ToString;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** Dữ liệu topping áp dụng cho sản phẩm được trao đổi qua API. */
 @Getter
 @Setter
 @ToString

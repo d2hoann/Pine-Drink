@@ -23,6 +23,14 @@ public class JwtTokenProvider {
     private final long refreshTokenExpirationSeconds;
     private final long resetTokenExpirationSeconds;
 
+    /**
+     * Khởi tạo thành phần xử lý JWT token nhà cung cấp với các phụ thuộc cần dùng.
+     *
+     * @param secret khóa bí mật dùng để tính chữ ký
+     * @param accessTokenExpirationSeconds thời hạn token truy cập tính theo giây
+     * @param refreshTokenExpirationSeconds thời hạn token làm mới tính theo giây
+     * @param resetTokenExpirationSeconds thời hạn token đặt lại mật khẩu tính theo giây
+     */
     public JwtTokenProvider(
             @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.access-token-expiration}") long accessTokenExpirationSeconds,

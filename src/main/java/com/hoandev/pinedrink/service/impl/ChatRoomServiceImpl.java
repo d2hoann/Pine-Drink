@@ -32,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/** Triển khai nghiệp vụ cuộc trò chuyện theo hợp đồng của dịch vụ. */
 @Service
 @Slf4j
 public class ChatRoomServiceImpl implements ChatRoomService {
@@ -47,6 +48,20 @@ public class ChatRoomServiceImpl implements ChatRoomService {
     private final RealtimeEventFactory eventFactory;
     private final RealtimePublishService realtimePublishService;
 
+    /**
+     * Khởi tạo thành phần xử lý cuộc trò chuyện với các phụ thuộc cần dùng.
+     *
+     * @param chatRoomRepository repository truy cập cuộc trò chuyện
+     * @param accountRepository repository truy cập tài khoản
+     * @param branchRepository repository truy cập chi nhánh
+     * @param orderRepository repository truy cập đơn hàng
+     * @param chatAccessService dịch vụ quyền truy cập cuộc trò chuyện được sử dụng
+     * @param chatMapper bộ ánh xạ dữ liệu trò chuyện
+     * @param codeGenerator bộ sinh mã nghiệp vụ
+     * @param accessScopeService dịch vụ phạm vi truy cập được sử dụng
+     * @param eventFactory bộ tạo sự kiện cần phát
+     * @param realtimePublishService dịch vụ sự kiện thời gian thực Publish được sử dụng
+     */
     public ChatRoomServiceImpl(ChatRoomRepository chatRoomRepository, AccountRepository accountRepository, BranchRepository branchRepository, OrderRepository orderRepository, ChatAccessService chatAccessService, ChatMapper chatMapper, CodeGenerator codeGenerator, AccessScopeService accessScopeService, RealtimeEventFactory eventFactory, RealtimePublishService realtimePublishService) {
         this.chatRoomRepository = chatRoomRepository;
         this.accountRepository = accountRepository;
@@ -60,6 +75,7 @@ public class ChatRoomServiceImpl implements ChatRoomService {
         this.realtimePublishService = realtimePublishService;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public ChatRoomResponse create(CreateChatRoomRequest request, String customerAccountId) {
@@ -69,6 +85,7 @@ public class ChatRoomServiceImpl implements ChatRoomService {
                 .orElseGet(() -> chatMapper.toRoomResponse(createNewRoom(request, customerAccountId, branch)));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public ChatRoomResponse getById(String roomId, String accountId) {
@@ -77,6 +94,7 @@ public class ChatRoomServiceImpl implements ChatRoomService {
         return chatMapper.toRoomResponse(room);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public PageResponse<ChatRoomResponse> getMyRooms(String accountId, Pageable pageable) {
@@ -88,6 +106,7 @@ public class ChatRoomServiceImpl implements ChatRoomService {
         return PageResponse.from(rooms, content);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public PageResponse<ChatRoomResponse> getBranchRooms(String branchId, Pageable pageable) {
@@ -110,6 +129,14 @@ public class ChatRoomServiceImpl implements ChatRoomService {
         return PageResponse.from(rooms, content);
     }
 
+    /**
+     * Tạo New cuộc trò chuyện.
+     *
+     * @param request dữ liệu để tạo cuộc trò chuyện
+     * @param customerAccountId định danh khách hàng tài khoản
+     * @param branch chi nhánh
+     * @return cuộc trò chuyện sau khi xử lý
+     */
     private ChatRoom createNewRoom(CreateChatRoomRequest request, String customerAccountId, Branch branch) {
         Account customer = accountRepository.findById(customerAccountId)
                 .orElseThrow(() -> new BaseException(ErrorCode.AUTH_012));
@@ -131,6 +158,12 @@ public class ChatRoomServiceImpl implements ChatRoomService {
         return saved;
     }
 
+    /**
+     * Xác định Conversation chi nhánh từ dữ liệu hiện có.
+     *
+     * @param request dữ liệu để tạo cuộc trò chuyện
+     * @return chi nhánh sau khi xử lý
+     */
     private Branch resolveConversationBranch(CreateChatRoomRequest request) {
         if (request.branchId() != null && !request.branchId().isBlank()) {
             return branchRepository.findById(request.branchId())
@@ -144,6 +177,13 @@ public class ChatRoomServiceImpl implements ChatRoomService {
         throw new BaseException(ErrorCode.COM_004, "Branch or order is required to start a chat conversation");
     }
 
+    /**
+     * Làm mới Conversation Metadata.
+     *
+     * @param room cuộc trò chuyện
+     * @param request dữ liệu để tạo cuộc trò chuyện
+     * @return cuộc trò chuyện sau khi xử lý
+     */
     private ChatRoom refreshConversationMetadata(ChatRoom room, CreateChatRoomRequest request) {
         boolean changed = false;
         if ((room.getTitle() == null || room.getTitle().isBlank()) && request.title() != null && !request.title().isBlank()) {
@@ -159,6 +199,14 @@ public class ChatRoomServiceImpl implements ChatRoomService {
         return changed ? chatRoomRepository.save(room) : room;
     }
 
+    /**
+     * Phát sự kiện chi nhánh cuộc trò chuyện sự kiện.
+     *
+     * @param room cuộc trò chuyện
+     * @param response phản hồi
+     * @param actorAccountId định danh tài khoản thao tác
+     * @param eventType sự kiện loại
+     */
     private void publishBranchRoomEvent(ChatRoom room, ChatRoomResponse response, String actorAccountId, String eventType) {
         if (room.getBranch() == null) {
             return;
@@ -173,6 +221,12 @@ public class ChatRoomServiceImpl implements ChatRoomService {
         realtimePublishService.publishBranchChatRoomEvent(room.getBranch().getId(), event);
     }
 
+    /**
+     * Lấy cuộc trò chuyện hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
+     *
+     * @param roomId định danh cuộc trò chuyện
+     * @return cuộc trò chuyện sau khi xử lý
+     */
     private ChatRoom getRoomOrThrow(String roomId) {
         return chatRoomRepository.findById(roomId)
                 .orElseThrow(() -> new BaseException(ErrorCode.CHAT_001));

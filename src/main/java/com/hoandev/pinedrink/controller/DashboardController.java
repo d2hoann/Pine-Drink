@@ -13,16 +13,31 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 
+/** Cung cấp API bảng điều khiển kinh doanh. */
 @RestController
 @RequestMapping("/api/v1/admin/dashboard")
 public class DashboardController {
 
     private final DashboardService dashboardService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu bảng điều khiển kinh doanh.
+     *
+     * @param dashboardService dịch vụ bảng điều khiển kinh doanh được sử dụng
+     */
     public DashboardController(DashboardService dashboardService) {
         this.dashboardService = dashboardService;
     }
 
+    /**
+     * Lấy All dữ liệu.
+     *
+     * @param fromDate ngày bắt đầu
+     * @param toDate ngày kết thúc
+     * @param branchId định danh chi nhánh
+     * @param limit số kết quả tối đa
+     * @return phản hồi HTTP chứa kết quả dữ liệu tổng hợp trên bảng điều khiển
+     */
     @GetMapping("/getAllData")
     @PreAuthorize("hasAuthority('PERM_REPORT_VIEW')")
     public ResponseEntity<BaseResponse<DashboardDataResponse>> getAllData(

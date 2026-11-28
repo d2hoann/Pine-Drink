@@ -32,6 +32,11 @@ public class NominatimGeocodingService implements GeocodingService {
 
     private final RestTemplate restTemplate;
 
+    /**
+     * Khởi tạo thành phần xử lý Nominatim chuyển đổi địa chỉ và tọa độ với các phụ thuộc cần dùng.
+     *
+     * @param restTemplate HTTP client gọi dịch vụ bên ngoài
+     */
     public NominatimGeocodingService(RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
     }
@@ -42,6 +47,7 @@ public class NominatimGeocodingService implements GeocodingService {
     @Value("${geocoding.nominatim.user-agent:PineDrinkApp/1.0}")
     private String userAgent;
 
+    /** {@inheritDoc} */
     @Override
     public Optional<GeocodingResult> geocode(String address) {
         // Validation: check if address is null or blank
@@ -85,6 +91,7 @@ public class NominatimGeocodingService implements GeocodingService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public Optional<GeocodingResult> reverseGeocode(double latitude, double longitude) {
         try {
@@ -120,6 +127,7 @@ public class NominatimGeocodingService implements GeocodingService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<GeocodingResult> searchAddress(String query, int limit) {
         // Validation: check if query is null or blank
@@ -167,6 +175,7 @@ public class NominatimGeocodingService implements GeocodingService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isAvailable() {
         try {
@@ -178,11 +187,18 @@ public class NominatimGeocodingService implements GeocodingService {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getProviderName() {
         return "Nominatim";
     }
 
+    /**
+     * Ánh xạ To kết quả tra địa chỉ và tọa độ.
+     *
+     * @param response phản hồi
+     * @return chuyển đổi địa chỉ và tọa độ sau khi xử lý
+     */
     private GeocodingResult mapToGeocodingResult(NominatimResponse response) {
         return GeocodingResult.builder()
                 .latitude(new BigDecimal(response.getLat()))
@@ -212,6 +228,7 @@ public class NominatimGeocodingService implements GeocodingService {
         private Double importance;
         private AddressDetails address;
 
+        /** Định nghĩa các thao tác nghiệp vụ chi tiết địa chỉ từ Nominatim. */
         @Data
         @JsonIgnoreProperties(ignoreUnknown = true)
         private static class AddressDetails {
@@ -225,6 +242,11 @@ public class NominatimGeocodingService implements GeocodingService {
             private String country;
             
             // Helper method to get city name from various fields
+            /**
+             * Lấy thành phố.
+             *
+             * @return thành phố
+             */
             public String getCity() {
                 if (city != null) return city;
                 if (town != null) return town;
@@ -234,6 +256,11 @@ public class NominatimGeocodingService implements GeocodingService {
             }
             
             // Helper method to get district/suburb
+            /**
+             * Lấy khu vực.
+             *
+             * @return khu vực
+             */
             public String getSuburb() {
                 if (suburb != null) return suburb;
                 if (neighbourhood != null) return neighbourhood;

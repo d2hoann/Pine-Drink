@@ -16,6 +16,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfig {
 
+    /**
+     * Tạo cấu hình OpenAPI mô tả ứng dụng và phương thức xác thực.
+     *
+     * @return cấu hình OpenAPI mô tả ứng dụng và phương thức xác thực
+     */
     @Bean
     public OpenAPI customOpenAPI() {
         return new OpenAPI()

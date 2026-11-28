@@ -24,10 +24,16 @@ public class CustomAccessDeniedHandler implements AccessDeniedHandler {
 
     private final ObjectMapper objectMapper;
 
+    /**
+     * Khởi tạo thành phần xử lý Access Denied Handler với các phụ thuộc cần dùng.
+     *
+     * @param objectMapper bộ ánh xạ dữ liệu Object
+     */
     public CustomAccessDeniedHandler(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void handle(HttpServletRequest request,
                        HttpServletResponse response,

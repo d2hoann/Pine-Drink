@@ -25,12 +25,24 @@ public class PermissionCacheService {
     private final StringRedisTemplate redisTemplate;
     private final RolePermissionRepository rolePermissionRepository;
 
+    /**
+     * Khởi tạo thành phần xử lý quyền thao tác Cache với các phụ thuộc cần dùng.
+     *
+     * @param redisTemplate Redis mẫu nội dung
+     * @param rolePermissionRepository repository truy cập quyền được cấp cho vai trò
+     */
     public PermissionCacheService(StringRedisTemplate redisTemplate,
                                    RolePermissionRepository rolePermissionRepository) {
         this.redisTemplate = redisTemplate;
         this.rolePermissionRepository = rolePermissionRepository;
     }
 
+    /**
+     * Lấy quyền dưới dạng authority.
+     *
+     * @param accountId định danh tài khoản
+     * @return danh sách quyền thao tác Cache thỏa các điều kiện yêu cầu
+     */
     public List<String> getPermissionAuthorities(String accountId) {
         String cacheKey = CACHE_KEY_PREFIX + accountId;
 
@@ -71,11 +83,21 @@ public class PermissionCacheService {
         return authorities;
     }
 
+    /**
+     * Vô hiệu hóa dữ liệu lưu đệm của người dùng Cache.
+     *
+     * @param accountId định danh tài khoản
+     */
     public void invalidateUserCache(String accountId) {
         redisTemplate.delete(CACHE_KEY_PREFIX + accountId);
         log.info("Invalidated permission cache for accountId={}", accountId);
     }
 
+    /**
+     * Vô hiệu hóa dữ liệu lưu đệm của người dùng Caches.
+     *
+     * @param accountIds danh sách định danh tài khoản
+     */
     public void invalidateUserCaches(List<String> accountIds) {
         List<String> cacheKeys = accountIds.stream()
                 .map(id -> CACHE_KEY_PREFIX + id)

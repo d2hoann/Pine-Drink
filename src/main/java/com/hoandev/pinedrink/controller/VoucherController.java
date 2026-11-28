@@ -30,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
 
+/** Cung cấp API mã ưu đãi. */
 @RestController
 @RequestMapping("/api/v1/vouchers")
 @Slf4j
@@ -37,10 +38,21 @@ public class VoucherController {
 
     private final VoucherService voucherService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu mã ưu đãi.
+     *
+     * @param voucherService dịch vụ mã ưu đãi được sử dụng
+     */
     public VoucherController(VoucherService voucherService) {
         this.voucherService = voucherService;
     }
 
+    /**
+     * Tạo mã ưu đãi.
+     *
+     * @param request dữ liệu để tạo mã ưu đãi
+     * @return phản hồi HTTP chứa kết quả mã ưu đãi
+     */
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_VOUCHER_CREATE')")
     public ResponseEntity<BaseResponse<VoucherResponse>> create(@Valid @RequestBody CreateVoucherRequest request) {
@@ -50,6 +62,13 @@ public class VoucherController {
                 .body(BaseResponse.success(response, "Voucher created successfully"));
     }
 
+    /**
+     * Cập nhật mã ưu đãi.
+     *
+     * @param id định danh mã ưu đãi
+     * @param request dữ liệu để cập nhật mã ưu đãi
+     * @return phản hồi HTTP chứa kết quả mã ưu đãi
+     */
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_VOUCHER_UPDATE')")
     public ResponseEntity<BaseResponse<VoucherResponse>> update(
@@ -60,6 +79,13 @@ public class VoucherController {
         return ResponseEntity.ok(BaseResponse.success(response, "Voucher updated successfully"));
     }
 
+    /**
+     * Cập nhật trạng thái của mã ưu đãi.
+     *
+     * @param id định danh mã ưu đãi
+     * @param request dữ liệu để cập nhật trạng thái mã ưu đãi
+     * @return phản hồi HTTP chứa kết quả mã ưu đãi
+     */
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasAuthority('PERM_VOUCHER_UPDATE')")
     public ResponseEntity<BaseResponse<VoucherResponse>> updateStatus(
@@ -70,6 +96,12 @@ public class VoucherController {
         return ResponseEntity.ok(BaseResponse.success(response, "Voucher status updated successfully"));
     }
 
+    /**
+     * Xóa mã ưu đãi theo định danh.
+     *
+     * @param id định danh mã ưu đãi
+     * @return phản hồi HTTP chứa kết quả thao tác
+     */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_VOUCHER_DELETE')")
     public ResponseEntity<BaseResponse<Void>> delete(@PathVariable String id) {
@@ -78,6 +110,12 @@ public class VoucherController {
         return ResponseEntity.ok(BaseResponse.success(null, "Voucher deleted successfully"));
     }
 
+    /**
+     * Lấy chi tiết mã ưu đãi theo định danh.
+     *
+     * @param id định danh mã ưu đãi
+     * @return phản hồi HTTP chứa kết quả mã ưu đãi
+     */
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_VOUCHER_VIEW')")
     public ResponseEntity<BaseResponse<VoucherResponse>> getById(@PathVariable String id) {
@@ -86,6 +124,17 @@ public class VoucherController {
         return ResponseEntity.ok(BaseResponse.success(response, "Voucher retrieved successfully"));
     }
 
+    /**
+     * Lấy một trang mã ưu đãi theo bộ lọc của yêu cầu.
+     *
+     * @param keyword từ khóa tìm kiếm
+     * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @param discountType kiểu tính giảm giá
+     * @param branchId định danh chi nhánh
+     * @param activeAt thời điểm dùng để lọc dữ liệu còn hiệu lực
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa một trang dữ liệu mã ưu đãi
+     */
     @GetMapping
     @PreAuthorize("hasAuthority('PERM_VOUCHER_VIEW')")
     public ResponseEntity<BaseResponse<PageResponse<VoucherSummaryResponse>>> getAll(
@@ -100,6 +149,13 @@ public class VoucherController {
         return ResponseEntity.ok(BaseResponse.success(response, "Vouchers retrieved successfully"));
     }
 
+    /**
+     * Lấy số lượng còn khả dụng Summaries For khách hàng.
+     *
+     * @param branchId định danh chi nhánh
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa một trang dữ liệu mã ưu đãi
+     */
     @GetMapping("/customer/available/summaries")
     public ResponseEntity<BaseResponse<PageResponse<VoucherSummaryResponse>>> getAvailableSummariesForCustomer(
             @RequestParam String branchId,
@@ -109,6 +165,13 @@ public class VoucherController {
         return ResponseEntity.ok(BaseResponse.success(response, "Available voucher summaries retrieved successfully"));
     }
 
+    /**
+     * Lấy số lượng còn khả dụng For khách hàng.
+     *
+     * @param branchId định danh chi nhánh
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return phản hồi HTTP chứa một trang dữ liệu mã ưu đãi
+     */
     @GetMapping("/customer/available")
     public ResponseEntity<BaseResponse<PageResponse<VoucherSummaryResponse>>> getAvailableForCustomer(
             @RequestParam String branchId,

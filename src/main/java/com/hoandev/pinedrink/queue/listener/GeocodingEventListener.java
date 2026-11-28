@@ -28,6 +28,13 @@ public class GeocodingEventListener {
     
     private final GeocodingCacheService geocodingCacheService;
 
+    /**
+     * Khởi tạo đối tượng với các giá trị được cung cấp.
+     *
+     * @param customerAddressRepository repository truy cập địa chỉ khách hàng
+     * @param geocodingService dịch vụ chuyển đổi địa chỉ và tọa độ được sử dụng
+     * @param geocodingCacheService dịch vụ chuyển đổi địa chỉ và tọa độ Cache được sử dụng
+     */
     public GeocodingEventListener(CustomerAddressRepository customerAddressRepository, GeocodingService geocodingService, GeocodingCacheService geocodingCacheService) {
         this.customerAddressRepository = customerAddressRepository;
         this.geocodingService = geocodingService;

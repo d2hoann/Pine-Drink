@@ -10,6 +10,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/** Dữ liệu yêu cầu xác minh mã OTP đăng ký. */
 @Getter
 @Setter
 @Builder

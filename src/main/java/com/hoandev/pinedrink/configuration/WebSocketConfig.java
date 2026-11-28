@@ -20,11 +20,18 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final JwtStompChannelInterceptor jwtStompChannelInterceptor;
     private final RabbitMqProperties rabbitMqProperties;
 
+    /**
+     * Khởi tạo đối tượng với các giá trị được cung cấp.
+     *
+     * @param jwtStompChannelInterceptor bộ chặn xác thực và phân quyền STOMP
+     * @param rabbitMqProperties cấu hình exchange, queue và khóa định tuyến
+     */
     public WebSocketConfig(JwtStompChannelInterceptor jwtStompChannelInterceptor, RabbitMqProperties rabbitMqProperties) {
         this.jwtStompChannelInterceptor = jwtStompChannelInterceptor;
         this.rabbitMqProperties = rabbitMqProperties;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
@@ -32,6 +39,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 .withSockJS();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
         RabbitMqProperties.Stomp stomp = rabbitMqProperties.stomp();
@@ -50,6 +58,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 .setSystemHeartbeatReceiveInterval(stomp.heartbeatReceiveInterval());
     }
 
+    /** {@inheritDoc} */
     @Override
     public void configureClientInboundChannel(ChannelRegistration registration) {
         registration.interceptors(jwtStompChannelInterceptor);

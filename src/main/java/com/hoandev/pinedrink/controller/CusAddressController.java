@@ -26,6 +26,11 @@ import org.springframework.web.bind.annotation.*;
 public class CusAddressController {
     private final CusAddressService cusAddressService;
 
+    /**
+     * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu địa chỉ khách hàng.
+     *
+     * @param cusAddressService dịch vụ địa chỉ khách hàng được sử dụng
+     */
     public CusAddressController(CusAddressService cusAddressService) {
         this.cusAddressService = cusAddressService;
     }
@@ -90,6 +95,7 @@ public class CusAddressController {
      * Retrieves all addresses for the current authenticated customer.
      *
      * @return list of customer addresses
+     * @param pageable thông tin phân trang và sắp xếp
      */
     @GetMapping
     public ResponseEntity<BaseResponse<PageResponse<CustomerAddressResponse>>> getAllByCurrentCustomer(

@@ -4,6 +4,7 @@ import com.hoandev.pinedrink.entity.ExportRequest;
 import com.hoandev.pinedrink.entity.dto.response.Report.ReportJobResponse;
 import org.springframework.stereotype.Component;
 
+/** Ánh xạ tác vụ xuất báo cáo giữa dữ liệu nghiệp vụ và các kiểu trao đổi của API. */
 @Component
 public class ReportJobMapper {
 

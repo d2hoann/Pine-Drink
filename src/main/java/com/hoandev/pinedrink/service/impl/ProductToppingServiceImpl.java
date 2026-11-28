@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/** Triển khai nghiệp vụ topping áp dụng cho sản phẩm theo hợp đồng của dịch vụ. */
 @Service
 @Slf4j
 public class ProductToppingServiceImpl implements ProductToppingService {
@@ -34,6 +35,15 @@ public class ProductToppingServiceImpl implements ProductToppingService {
     private final ProductToppingMapper productToppingMapper;
     private final AccessScopeService accessScopeService;
 
+    /**
+     * Khởi tạo thành phần xử lý topping áp dụng cho sản phẩm với các phụ thuộc cần dùng.
+     *
+     * @param productToppingRepository repository truy cập topping áp dụng cho sản phẩm
+     * @param productRepository repository truy cập sản phẩm
+     * @param toppingRepository repository truy cập topping
+     * @param productToppingMapper bộ ánh xạ dữ liệu topping áp dụng cho sản phẩm
+     * @param accessScopeService dịch vụ phạm vi truy cập được sử dụng
+     */
     public ProductToppingServiceImpl(ProductToppingRepository productToppingRepository, ProductRepository productRepository, ToppingRepository toppingRepository, ProductToppingMapper productToppingMapper, AccessScopeService accessScopeService) {
         this.productToppingRepository = productToppingRepository;
         this.productRepository = productRepository;
@@ -42,6 +52,7 @@ public class ProductToppingServiceImpl implements ProductToppingService {
         this.accessScopeService = accessScopeService;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public ProductToppingResponse assign(String productId, AssignProductToppingRequest request) {
@@ -58,6 +69,7 @@ public class ProductToppingServiceImpl implements ProductToppingService {
         return productToppingMapper.toResponse(productTopping);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public ProductToppingResponse update(String productId, String productToppingId, UpdateProductToppingRequest request) {
@@ -69,6 +81,7 @@ public class ProductToppingServiceImpl implements ProductToppingService {
         return productToppingMapper.toResponse(productTopping);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public ProductToppingResponse updateStatus(String productId, String productToppingId, UpdateProductToppingStatusRequest request) {
@@ -80,6 +93,7 @@ public class ProductToppingServiceImpl implements ProductToppingService {
         return productToppingMapper.toResponse(productTopping);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void delete(String productId, String productToppingId) {
@@ -93,12 +107,14 @@ public class ProductToppingServiceImpl implements ProductToppingService {
         log.info("Product topping deleted (soft): id={}, productId={}, toppingId={}", productTopping.getId(), productId, productTopping.getTopping().getId());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public ProductToppingResponse getById(String productId, String productToppingId) {
         return productToppingMapper.toResponse(getProductToppingOrThrow(productId, productToppingId));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List<ProductToppingSummaryResponse> getAll(String productId) {
@@ -109,6 +125,7 @@ public class ProductToppingServiceImpl implements ProductToppingService {
                 .toList();
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List<ProductToppingSummaryResponse> getAllActive(String productId) {
@@ -123,14 +140,33 @@ public class ProductToppingServiceImpl implements ProductToppingService {
                 .toList();
     }
 
+    /**
+     * Lấy sản phẩm hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
+     *
+     * @param productId định danh sản phẩm
+     * @return sản phẩm sau khi xử lý
+     */
     private Product getProductOrThrow(String productId) {
         return productRepository.findById(productId).orElseThrow(() -> new BaseException(ErrorCode.PRODUCT_001));
     }
 
+    /**
+     * Lấy topping hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
+     *
+     * @param toppingId định danh topping
+     * @return topping sau khi xử lý
+     */
     private Topping getToppingOrThrow(String toppingId) {
         return toppingRepository.findById(toppingId).orElseThrow(() -> new BaseException(ErrorCode.TOPPING_001));
     }
 
+    /**
+     * Lấy topping áp dụng cho sản phẩm hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
+     *
+     * @param productId định danh sản phẩm
+     * @param productToppingId định danh liên kết sản phẩm và topping
+     * @return topping áp dụng cho sản phẩm sau khi xử lý
+     */
     private ProductTopping getProductToppingOrThrow(String productId, String productToppingId) {
         ProductTopping productTopping = productToppingRepository.findById(productToppingId)
                 .orElseThrow(() -> new BaseException(ErrorCode.TOPPING_004));

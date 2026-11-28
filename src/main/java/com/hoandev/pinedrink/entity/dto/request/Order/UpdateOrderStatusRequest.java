@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import lombok.*;
 
+/** Dữ liệu yêu cầu đổi trạng thái đơn hàng. */
 @Getter
 @Setter
 @Builder

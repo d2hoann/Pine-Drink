@@ -8,9 +8,16 @@ import com.hoandev.pinedrink.entity.dto.response.Category.CategoryResponse;
 import com.hoandev.pinedrink.entity.dto.response.Category.CategorySummaryResponse;
 import org.springframework.stereotype.Component;
 
+/** Ánh xạ danh mục sản phẩm giữa dữ liệu nghiệp vụ và các kiểu trao đổi của API. */
 @Component
 public class CategoryMapper {
 
+    /**
+     * Ánh xạ dữ liệu danh mục sản phẩm sang cấu trúc phản hồi của API.
+     *
+     * @param category danh mục sản phẩm
+     * @return danh mục sản phẩm sau khi xử lý
+     */
     public CategoryResponse toResponse(Category category) {
         if (category == null) {
             return null;
@@ -29,6 +36,12 @@ public class CategoryMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ thông tin tóm tắt danh mục sản phẩm để hiển thị trong danh sách.
+     *
+     * @param category danh mục sản phẩm
+     * @return dữ liệu danh mục sản phẩm được trả cho bên gọi
+     */
     public CategorySummaryResponse toSummaryResponse(Category category) {
         if (category == null) {
             return null;
@@ -44,6 +57,12 @@ public class CategoryMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ định danh và thông tin hiển thị của danh mục sản phẩm cho ô chọn.
+     *
+     * @param category danh mục sản phẩm
+     * @return dữ liệu danh mục sản phẩm được trả cho bên gọi
+     */
     public CategoryOptionResponse toOptionResponse(Category category) {
         if (category == null) {
             return null;
@@ -57,6 +76,12 @@ public class CategoryMapper {
                 .build();
     }
 
+    /**
+     * Ánh xạ dữ liệu đầu vào để tạo bản ghi danh mục sản phẩm.
+     *
+     * @param request dữ liệu để tạo danh mục sản phẩm
+     * @return danh mục sản phẩm sau khi xử lý
+     */
     public Category toEntity(CreateCategoryRequest request) {
         if (request == null) {
             return null;
@@ -70,6 +95,12 @@ public class CategoryMapper {
         return category;
     }
 
+    /**
+     * Áp dụng dữ liệu thay đổi lên đối tượng danh mục sản phẩm hiện có.
+     *
+     * @param category danh mục sản phẩm
+     * @param request dữ liệu để cập nhật danh mục sản phẩm
+     */
     public void updateEntity(Category category, UpdateCategoryRequest request) {
         if (category == null || request == null) {
             return;

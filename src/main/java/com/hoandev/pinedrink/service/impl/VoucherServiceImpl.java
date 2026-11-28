@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
+/** Triển khai nghiệp vụ mã ưu đãi theo hợp đồng của dịch vụ. */
 @Service
 @Slf4j
 public class VoucherServiceImpl implements VoucherService {
@@ -50,6 +51,16 @@ public class VoucherServiceImpl implements VoucherService {
     private final VoucherMapper voucherMapper;
     private final AccessScopeService accessScopeService;
 
+    /**
+     * Khởi tạo thành phần xử lý mã ưu đãi với các phụ thuộc cần dùng.
+     *
+     * @param voucherRepository repository truy cập mã ưu đãi
+     * @param voucherBranchRepository repository truy cập chi nhánh áp dụng mã ưu đãi
+     * @param voucherUsageRepository repository truy cập lượt sử dụng mã ưu đãi
+     * @param branchRepository repository truy cập chi nhánh
+     * @param voucherMapper bộ ánh xạ dữ liệu mã ưu đãi
+     * @param accessScopeService dịch vụ phạm vi truy cập được sử dụng
+     */
     public VoucherServiceImpl(VoucherRepository voucherRepository, VoucherBranchRepository voucherBranchRepository, VoucherUsageRepository voucherUsageRepository, BranchRepository branchRepository, VoucherMapper voucherMapper, AccessScopeService accessScopeService) {
         this.voucherRepository = voucherRepository;
         this.voucherBranchRepository = voucherBranchRepository;
@@ -59,6 +70,7 @@ public class VoucherServiceImpl implements VoucherService {
         this.accessScopeService = accessScopeService;
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public VoucherResponse create(CreateVoucherRequest request) {
@@ -82,6 +94,7 @@ public class VoucherServiceImpl implements VoucherService {
         return voucherMapper.toResponse(voucher, branchIds);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public VoucherResponse update(String id, UpdateVoucherRequest request) {
@@ -105,6 +118,7 @@ public class VoucherServiceImpl implements VoucherService {
         return voucherMapper.toResponse(voucher, branchIds);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public VoucherResponse updateStatus(String id, UpdateVoucherStatusRequest request) {
@@ -121,6 +135,7 @@ public class VoucherServiceImpl implements VoucherService {
         return voucherMapper.toResponse(voucher, branchIds);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional
     public void delete(String id) {
@@ -135,6 +150,7 @@ public class VoucherServiceImpl implements VoucherService {
         log.info("Voucher deleted (soft): id={}, code={}", voucher.getId(), voucher.getCode());
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public VoucherResponse getById(String id) {
@@ -142,6 +158,7 @@ public class VoucherServiceImpl implements VoucherService {
         return voucherMapper.toResponse(voucher, getBranchIdsByVoucherId(voucher.getId()));
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public PageResponse<VoucherSummaryResponse> getSummaries(String keyword, String status, String discountType,
@@ -153,12 +170,14 @@ public class VoucherServiceImpl implements VoucherService {
         return PageResponse.from(vouchers, content);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public PageResponse<VoucherSummaryResponse> getAvailableForCustomer(String branchId, Pageable pageable) {
         return getAvailableSummariesForCustomer(branchId, pageable);
     }
 
+    /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public PageResponse<VoucherSummaryResponse> getAvailableSummariesForCustomer(String branchId, Pageable pageable) {
@@ -183,6 +202,17 @@ public class VoucherServiceImpl implements VoucherService {
         return PageResponse.from(vouchers, content);
     }
 
+    /**
+     * Tra cứu mã ưu đãi theo bộ lọc và thời điểm có hiệu lực khi được cung cấp.
+     *
+     * @param keyword từ khóa tìm kiếm
+     * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @param discountType kiểu tính giảm giá
+     * @param branchId định danh chi nhánh
+     * @param activeAt thời điểm dùng để lọc dữ liệu còn hiệu lực
+     * @param pageable thông tin phân trang và sắp xếp
+     * @return trang dữ liệu mã ưu đãi cùng thông tin phân trang
+     */
     private Page<Voucher> searchVouchers(String keyword, String status, String discountType,
                                          String branchId, LocalDateTime activeAt, Pageable pageable) {
         String normalizedBranchId = normalizeOptional(branchId);
@@ -199,10 +229,28 @@ public class VoucherServiceImpl implements VoucherService {
         );
     }
 
+    /**
+     * Lấy mã ưu đãi hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
+     *
+     * @param id định danh mã ưu đãi
+     * @return mã ưu đãi sau khi xử lý
+     */
     private Voucher getVoucherOrThrow(String id) {
         return voucherRepository.findById(id).orElseThrow(() -> new BaseException(ErrorCode.VOUCHER_001));
     }
 
+    /**
+     * Kiểm tra tính hợp lệ của mã ưu đãi Rules.
+     *
+     * @param discountType kiểu tính giảm giá
+     * @param discountValue giá trị giảm theo loại ưu đãi
+     * @param maxDiscountAmount mức giảm tối đa
+     * @param minOrderAmount giá trị đơn tối thiểu được áp dụng ưu đãi
+     * @param usageLimit tổng số lượt tối đa được sử dụng mã
+     * @param usageLimitPerCustomer số lượt tối đa cho mỗi khách
+     * @param startAt thời điểm bắt đầu
+     * @param endAt thời điểm kết thúc
+     */
     private void validateVoucherRules(DiscountType discountType, BigDecimal discountValue, BigDecimal maxDiscountAmount,
                                       BigDecimal minOrderAmount, Integer usageLimit, Integer usageLimitPerCustomer,
                                       LocalDateTime startAt, LocalDateTime endAt) {
@@ -231,6 +279,12 @@ public class VoucherServiceImpl implements VoucherService {
         }
     }
 
+    /**
+     * Chuẩn hóa mã trước khi đối chiếu dữ liệu.
+     *
+     * @param code mã
+     * @return mã đã được đọc hoặc chuẩn hóa
+     */
     private String normalizeCode(String code) {
         String normalizedCode = normalizeOptional(code);
         if (normalizedCode == null) {
@@ -239,6 +293,12 @@ public class VoucherServiceImpl implements VoucherService {
         return normalizedCode.toUpperCase(Locale.ROOT);
     }
 
+    /**
+     * Chuẩn hóa Optional trước khi sử dụng.
+     *
+     * @param value giá trị
+     * @return Optional trước khi sử dụng
+     */
     private String normalizeOptional(String value) {
         if (value == null) {
             return null;
@@ -247,11 +307,23 @@ public class VoucherServiceImpl implements VoucherService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
+    /**
+     * Chuẩn hóa kiểu tính giảm giá trước khi sử dụng.
+     *
+     * @param discountType kiểu tính giảm giá
+     * @return kiểu tính giảm giá trước khi sử dụng
+     */
     private String normalizeDiscountType(String discountType) {
         String normalized = normalizeOptional(discountType);
         return normalized == null ? null : normalized.toUpperCase(Locale.ROOT);
     }
 
+    /**
+     * Chuẩn hóa danh sách định danh chi nhánh trước khi sử dụng.
+     *
+     * @param branchIds danh sách định danh chi nhánh
+     * @return danh sách mã ưu đãi thỏa các điều kiện yêu cầu
+     */
     private List<String> normalizeBranchIds(List<String> branchIds) {
         if (branchIds == null || branchIds.isEmpty()) {
             return Collections.emptyList();
@@ -267,6 +339,12 @@ public class VoucherServiceImpl implements VoucherService {
         return new ArrayList<>(normalized);
     }
 
+    /**
+     * Xác định Branches từ dữ liệu hiện có.
+     *
+     * @param branchIds danh sách định danh chi nhánh
+     * @return danh sách mã ưu đãi thỏa các điều kiện yêu cầu
+     */
     private List<Branch> resolveBranches(List<String> branchIds) {
         if (branchIds.isEmpty()) {
             return Collections.emptyList();
@@ -293,6 +371,12 @@ public class VoucherServiceImpl implements VoucherService {
         return orderedBranches;
     }
 
+    /**
+     * Thay thế chi nhánh phạm vi phân quyền.
+     *
+     * @param voucher mã ưu đãi
+     * @param branches danh sách chi nhánh
+     */
     private void replaceBranchScope(Voucher voucher, List<Branch> branches) {
         voucherBranchRepository.deleteByVoucherId(voucher.getId());
         voucherBranchRepository.flush();
@@ -309,10 +393,22 @@ public class VoucherServiceImpl implements VoucherService {
         voucherBranchRepository.saveAll(voucherBranches);
     }
 
+    /**
+     * Lấy định danh chi nhánh danh sách định danh By mã ưu đãi.
+     *
+     * @param voucherId định danh mã ưu đãi
+     * @return danh sách mã ưu đãi thỏa các điều kiện yêu cầu
+     */
     private List<String> getBranchIdsByVoucherId(String voucherId) {
         return getBranchIdsByVoucherIds(List.of(voucherId)).getOrDefault(voucherId, Collections.emptyList());
     }
 
+    /**
+     * Lấy danh sách định danh chi nhánh danh sách định danh By mã ưu đãi.
+     *
+     * @param voucherIds danh sách định danh mã ưu đãi
+     * @return dữ liệu kết quả được lập chỉ mục theo khóa
+     */
     private Map<String, List<String>> getBranchIdsByVoucherIds(Collection<String> voucherIds) {
         if (voucherIds == null || voucherIds.isEmpty()) {
             return Collections.emptyMap();
@@ -327,6 +423,11 @@ public class VoucherServiceImpl implements VoucherService {
         return branchIdsByVoucherId;
     }
 
+    /**
+     * Tạo lỗi khi chi nhánh áp dụng ưu đãi không tồn tại.
+     *
+     * @return lỗi khi chi nhánh áp dụng ưu đãi không tồn tại
+     */
     private Supplier<BaseException> branchNotFound() {
         return () -> new BaseException(ErrorCode.BRANCH_001);
     }

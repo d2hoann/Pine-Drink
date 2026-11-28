@@ -8,6 +8,7 @@ import lombok.*;
 
 import java.time.LocalTime;
 
+/** Dữ liệu yêu cầu tạo lịch mở cửa của chi nhánh. */
 @Getter
 @Setter
 @ToString

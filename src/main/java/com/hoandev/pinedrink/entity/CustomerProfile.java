@@ -7,6 +7,7 @@ import lombok.Setter;
 import java.time.LocalDate;
 import java.util.List;
 
+/** Dữ liệu lưu trữ cho hồ sơ khách hàng. */
 @Getter
 @Setter
 @Entity
