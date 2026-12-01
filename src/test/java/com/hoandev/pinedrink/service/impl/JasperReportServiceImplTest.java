@@ -1,8 +1,14 @@
 package com.hoandev.pinedrink.service.impl;
 
 import com.hoandev.pinedrink.entity.dto.report.SalesDetailReportDto;
+import com.hoandev.pinedrink.entity.dto.report.ProductCatalogReportDto;
+import com.hoandev.pinedrink.entity.dto.report.ProductCatalogReportItemDto;
 import com.hoandev.pinedrink.entity.enums.ReportFileFormat;
 import com.hoandev.pinedrink.repository.result.SalesDetailReportResult;
+import com.lowagie.text.pdf.PdfDictionary;
+import com.lowagie.text.pdf.PdfName;
+import com.lowagie.text.pdf.PdfReader;
+import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 
@@ -11,6 +17,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -51,9 +58,71 @@ class JasperReportServiceImplTest {
         byte[] xlsx = service.generateSalesDetail(data, ReportFileFormat.XLSX);
 
         assertEquals("%PDF-", new String(pdf, 0, 5, StandardCharsets.ISO_8859_1));
+        assertEmbeddedAccountingFonts(pdf, "BẢNG KÊ CHI TIẾT BÁN HÀNG", "Bạc xỉu đá", "Khách thử nghiệm");
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
             assertEquals(1, workbook.getNumberOfSheets());
             assertTrue(workbook.getSheetAt(0).getPhysicalNumberOfRows() > 0);
+            for (var sheetRow : workbook.getSheetAt(0)) {
+                for (var cell : sheetRow) {
+                    if (!cell.toString().isBlank()) {
+                        assertEquals("Times New Roman", workbook.getFontAt(cell.getCellStyle().getFontIndex()).getFontName());
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    void productCatalogEmbedsAllFontStylesAndKeepsVietnameseAcrossPages() throws Exception {
+        byte[] pdf = service.generateProductCatalogPdf(productCatalogSample());
+        assertEmbeddedAccountingFonts(pdf, "DANH SÁCH SẢN PHẨM", "Ngừng bán", "SP-028", "Ô long nướng", "Có", "Không");
+        try (PdfReader reader = new PdfReader(pdf)) {
+            assertTrue(reader.getNumberOfPages() > 1);
+            var extractor = new PdfTextExtractor(reader);
+            for (int page = 1; page <= reader.getNumberOfPages(); page++) {
+                assertTrue(extractor.getTextFromPage(page).contains("Trang " + page + " / " + reader.getNumberOfPages()));
+            }
+        }
+    }
+
+    static ProductCatalogReportDto productCatalogSample() {
+        return ProductCatalogReportDto.builder()
+                .title("DANH SÁCH SẢN PHẨM")
+                .generatedAt("01/12/2026 15:30")
+                .statusFilter("Tất cả")
+                .categoryFilter("Tất cả")
+                .totalProducts("28")
+                .items(IntStream.rangeClosed(1, 28).mapToObj(i -> ProductCatalogReportItemDto.builder()
+                        .productCode("SP-%03d".formatted(i))
+                        .productName(i % 2 == 0 ? "Ô long nướng - Trân châu đường đen" : "Bạc xỉu đá")
+                        .categoryName(i % 2 == 0 ? "Trà sữa" : "Cà phê")
+                        .basePrice("35.000")
+                        .status(i % 3 == 0 ? "INACTIVE" : "ACTIVE")
+                        .preparationMinutes("10")
+                        .featured(i % 2 == 0 ? "YES" : "NO")
+                        .bestSeller("YES")
+                        .variants("Cỡ M: 35.000 đ; Cỡ L: 42.000 đ")
+                        .createdAt("01/12/2026")
+                        .build()).toList())
+                .build();
+    }
+
+    private void assertEmbeddedAccountingFonts(byte[] pdf, String... expectedText) throws Exception {
+        try (PdfReader reader = new PdfReader(pdf)) {
+            StringBuilder text = new StringBuilder();
+            var extractor = new PdfTextExtractor(reader);
+            for (int page = 1; page <= reader.getNumberOfPages(); page++) {
+                text.append(extractor.getTextFromPage(page));
+                PdfDictionary fonts = reader.getPageN(page).getAsDict(PdfName.RESOURCES).getAsDict(PdfName.FONT);
+                for (PdfName key : fonts.getKeys()) {
+                    PdfDictionary font = fonts.getAsDict(key);
+                    assertTrue(font.getAsName(PdfName.BASEFONT).toString().contains("LiberationSerif"));
+                    PdfDictionary descendant = font.getAsArray(PdfName.DESCENDANTFONTS).getAsDict(0);
+                    assertTrue(descendant.getAsDict(PdfName.FONTDESCRIPTOR).contains(PdfName.FONTFILE2));
+                }
+            }
+            String normalized = text.toString().replaceAll("\\s+", "");
+            for (String expected : expectedText) assertTrue(normalized.contains(expected.replaceAll("\\s+", "")), expected);
         }
     }
 }

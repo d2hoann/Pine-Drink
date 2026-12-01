@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<fontFamilies>
+    <fontFamily name="Liberation Serif">
+        <normal>reports/fonts/liberation-serif/LiberationSerif-Regular.ttf</normal>
+        <bold>reports/fonts/liberation-serif/LiberationSerif-Bold.ttf</bold>
+        <italic>reports/fonts/liberation-serif/LiberationSerif-Italic.ttf</italic>
+        <boldItalic>reports/fonts/liberation-serif/LiberationSerif-BoldItalic.ttf</boldItalic>
+        <pdfEncoding>Identity-H</pdfEncoding>
+        <pdfEmbedded>true</pdfEmbedded>
+        <exportFonts>
+            <export key="net.sf.jasperreports.xlsx">Times New Roman</export>
+        </exportFonts>
+    </fontFamily>
+</fontFamilies>

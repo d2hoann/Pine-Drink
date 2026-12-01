@@ -156,8 +156,11 @@ public class ProductServiceImpl implements ProductService {
     /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<ProductSummaryResponse> getSummaries(String keyword, String categoryId, String status, Pageable pageable) {
-        Page<ProductSummaryResponse> products = productRepository.searchProductSummaries(keyword, categoryId, status, pageable);
+    public PageResponse<ProductSummaryResponse> getSummaries(
+            String keyword, String categoryId, String status, boolean pickerSearch, Pageable pageable) {
+        Page<ProductSummaryResponse> products = pickerSearch
+                ? productRepository.searchProductPicker(keyword, categoryId, status, pageable)
+                : productRepository.searchProductSummaries(keyword, categoryId, status, pageable);
         return PageResponse.from(products);
     }
 

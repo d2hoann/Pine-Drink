@@ -163,6 +163,7 @@ public class ProductController {
      * @param keyword từ khóa tìm kiếm
      * @param categoryId định danh danh mục sản phẩm
      * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @param pickerSearch tìm từ khóa theo từng từ trong tên, mã và danh mục, sắp xếp mới nhất trước
      * @param pageable thông tin phân trang và sắp xếp
      * @return phản hồi HTTP chứa một trang dữ liệu sản phẩm
      */
@@ -171,9 +172,10 @@ public class ProductController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String categoryId,
             @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "false") boolean pickerSearch,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         log.info("Getting product summaries: keyword={}, categoryId={}, status={}", keyword, categoryId, status);
-        PageResponse<ProductSummaryResponse> response = productService.getSummaries(keyword, categoryId, status, pageable);
+        PageResponse<ProductSummaryResponse> response = productService.getSummaries(keyword, categoryId, status, pickerSearch, pageable);
         return ResponseEntity.ok(BaseResponse.success(response, "Product summaries retrieved successfully"));
     }
 }

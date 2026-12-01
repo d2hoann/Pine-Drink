@@ -13,7 +13,7 @@
               bottomMargin="20"
               whenNoDataType="AllSectionsNoDetail">
 
-    <style name="Base" fontName="DejaVu Sans" fontSize="8.5"/>
+    <style name="Base" isDefault="true" fontName="Liberation Serif" fontSize="10"/>
     <style name="Header" style="Base" mode="Opaque" backcolor="#14532D" forecolor="#FFFFFF" isBold="true">
         <box leftPadding="4" rightPadding="4" topPadding="3" bottomPadding="3">
             <pen lineWidth="0.5" lineColor="#D1D5DB"/>
@@ -49,27 +49,27 @@
         <band height="82">
             <textField>
                 <reportElement x="0" y="0" width="802" height="28"/>
-                <textElement textAlignment="Center"><font fontName="DejaVu Sans" size="17" isBold="true"/></textElement>
+                <textElement textAlignment="Center"><font fontName="Liberation Serif" size="16" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$P{title}]]></textFieldExpression>
             </textField>
             <textField>
                 <reportElement x="0" y="32" width="401" height="18"/>
-                <textElement><font fontName="DejaVu Sans" size="9"/></textElement>
+                <textElement><font fontName="Liberation Serif" size="9"/></textElement>
                 <textFieldExpression><![CDATA["Chi nhánh: " + $P{branchName}]]></textFieldExpression>
             </textField>
             <textField>
                 <reportElement x="401" y="32" width="401" height="18"/>
-                <textElement textAlignment="Right"><font fontName="DejaVu Sans" size="9"/></textElement>
+                <textElement textAlignment="Right"><font fontName="Liberation Serif" size="9"/></textElement>
                 <textFieldExpression><![CDATA["Khoảng ngày: " + $P{dateRange}]]></textFieldExpression>
             </textField>
             <textField>
                 <reportElement x="0" y="54" width="401" height="18"/>
-                <textElement><font fontName="DejaVu Sans" size="9"/></textElement>
+                <textElement><font fontName="Liberation Serif" size="9"/></textElement>
                 <textFieldExpression><![CDATA["Số dòng: " + $P{totalRows}]]></textFieldExpression>
             </textField>
             <textField>
                 <reportElement x="401" y="54" width="401" height="18"/>
-                <textElement textAlignment="Right"><font fontName="DejaVu Sans" size="9"/></textElement>
+                <textElement textAlignment="Right"><font fontName="Liberation Serif" size="9"/></textElement>
                 <textFieldExpression><![CDATA["Thời điểm xuất: " + $P{generatedAt}]]></textFieldExpression>
             </textField>
         </band>
@@ -93,19 +93,19 @@
     </columnHeader>
 
     <detail>
-        <band height="24">
-            <textField><reportElement x="0" y="0" width="30" height="24" style="Cell"/><textElement textAlignment="Center" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$V{REPORT_COUNT}]]></textFieldExpression></textField>
-            <textField pattern="dd/MM/yyyy HH:mm"><reportElement x="30" y="0" width="85" height="24" style="Cell"/><textElement textAlignment="Center" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{completedAtValue}]]></textFieldExpression></textField>
-            <textField><reportElement x="115" y="0" width="65" height="24" style="Cell"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{orderCode}]]></textFieldExpression></textField>
-            <textField><reportElement x="180" y="0" width="85" height="24" style="Cell"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{branchCode}]]></textFieldExpression></textField>
-            <textField><reportElement x="265" y="0" width="105" height="24" style="Cell"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{productCode} + " - " + $F{productName}]]></textFieldExpression></textField>
-            <textField isBlankWhenNull="true"><reportElement x="370" y="0" width="70" height="24" style="Cell"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{variantName}]]></textFieldExpression></textField>
-            <textField><reportElement x="440" y="0" width="35" height="24" style="Cell"/><textElement textAlignment="Center" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{quantity}]]></textFieldExpression></textField>
-            <textField pattern="#,##0"><reportElement x="475" y="0" width="70" height="24" style="Cell"/><textElement textAlignment="Right" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{unitPrice}]]></textFieldExpression></textField>
-            <textField pattern="#,##0"><reportElement x="545" y="0" width="75" height="24" style="Cell"/><textElement textAlignment="Right" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{lineTotal}]]></textFieldExpression></textField>
-            <textField><reportElement x="620" y="0" width="55" height="24" style="Cell"/><textElement textAlignment="Center" verticalAlignment="Middle"/><textFieldExpression><![CDATA["DELIVERY".equals($F{orderType}) ? "Giao hàng" : "Tại quầy"]]></textFieldExpression></textField>
-            <textField isBlankWhenNull="true"><reportElement x="675" y="0" width="55" height="24" style="Cell"/><textElement textAlignment="Center" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{paymentMethod}]]></textFieldExpression></textField>
-            <textField><reportElement x="730" y="0" width="72" height="24" style="Cell"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{customerName}]]></textFieldExpression></textField>
+        <band height="24" splitType="Stretch">
+            <textField textAdjust="StretchHeight"><reportElement stretchType="ContainerHeight" x="0" y="0" width="30" height="24" style="Cell"/><textElement textAlignment="Center" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$V{REPORT_COUNT}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" pattern="dd/MM/yyyy HH:mm"><reportElement stretchType="ContainerHeight" x="30" y="0" width="85" height="24" style="Cell"/><textElement textAlignment="Center" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{completedAtValue}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight"><reportElement stretchType="ContainerHeight" x="115" y="0" width="65" height="24" style="Cell"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{orderCode}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight"><reportElement stretchType="ContainerHeight" x="180" y="0" width="85" height="24" style="Cell"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{branchCode}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight"><reportElement stretchType="ContainerHeight" x="265" y="0" width="105" height="24" style="Cell"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{productCode} + " - " + $F{productName}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true"><reportElement stretchType="ContainerHeight" x="370" y="0" width="70" height="24" style="Cell"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{variantName}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight"><reportElement stretchType="ContainerHeight" x="440" y="0" width="35" height="24" style="Cell"/><textElement textAlignment="Center" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{quantity}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" pattern="#,##0"><reportElement stretchType="ContainerHeight" x="475" y="0" width="70" height="24" style="Cell"/><textElement textAlignment="Right" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{unitPrice}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" pattern="#,##0"><reportElement stretchType="ContainerHeight" x="545" y="0" width="75" height="24" style="Cell"/><textElement textAlignment="Right" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{lineTotal}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight"><reportElement stretchType="ContainerHeight" x="620" y="0" width="55" height="24" style="Cell"/><textElement textAlignment="Center" verticalAlignment="Middle"/><textFieldExpression><![CDATA["DELIVERY".equals($F{orderType}) ? "Giao hàng" : "Tại quầy"]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true"><reportElement stretchType="ContainerHeight" x="675" y="0" width="55" height="24" style="Cell"/><textElement textAlignment="Center" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{paymentMethod}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight"><reportElement stretchType="ContainerHeight" x="730" y="0" width="72" height="24" style="Cell"/><textElement verticalAlignment="Middle"/><textFieldExpression><![CDATA[$F{customerName}]]></textFieldExpression></textField>
         </band>
     </detail>
 
@@ -113,7 +113,7 @@
         <band height="20">
             <textField>
                 <reportElement x="652" y="0" width="150" height="18"/>
-                <textElement textAlignment="Right"><font fontName="DejaVu Sans" size="8"/></textElement>
+                <textElement textAlignment="Right"><font fontName="Liberation Serif" size="9"/></textElement>
                 <textFieldExpression><![CDATA["Trang " + $V{PAGE_NUMBER}]]></textFieldExpression>
             </textField>
         </band>
@@ -122,7 +122,7 @@
     <summary>
         <band height="36">
             <staticText><reportElement x="440" y="6" width="105" height="24" style="Header"/><textElement textAlignment="Right" verticalAlignment="Middle"/><text><![CDATA[Tổng tiền hàng]]></text></staticText>
-            <textField pattern="#,##0"><reportElement x="545" y="6" width="75" height="24" style="Cell"/><textElement textAlignment="Right" verticalAlignment="Middle"><font fontName="DejaVu Sans" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{reportTotal}]]></textFieldExpression></textField>
+            <textField pattern="#,##0"><reportElement x="545" y="6" width="75" height="24" style="Cell"/><textElement textAlignment="Right" verticalAlignment="Middle"><font fontName="Liberation Serif" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{reportTotal}]]></textFieldExpression></textField>
         </band>
     </summary>
 </jasperReport>

@@ -70,7 +70,7 @@ public interface ProductService {
      * @param pageable thông tin phân trang và sắp xếp
      * @return trang dữ liệu sản phẩm cùng thông tin phân trang
      */
-    PageResponse<ProductSummaryResponse> getSummaries(String keyword, String categoryId, String status, Pageable pageable);
+    PageResponse<ProductSummaryResponse> getSummaries(String keyword, String categoryId, String status, boolean pickerSearch, Pageable pageable);
 
     /**
      * Lấy một trang sản phẩm theo bộ lọc của yêu cầu.

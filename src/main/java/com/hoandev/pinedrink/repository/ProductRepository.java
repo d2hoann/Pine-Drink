@@ -14,6 +14,14 @@ import org.springframework.stereotype.Repository;
 /** Truy vấn và lưu dữ liệu sản phẩm. */
 @Repository
 public interface ProductRepository extends JpaRepository<Product, String>, ProductRepositoryCustom {
+    String SUMMARY_SELECT = """
+            SELECT new com.hoandev.pinedrink.entity.dto.response.Product.ProductSummaryResponse(
+                p.id, p.code, p.name, p.imageUrl, p.basePrice, p.preparationMinutes,
+                p.isFeatured, p.isBestSeller, c.id, c.name, p.status
+            )
+            """;
+    String SUMMARY_FROM = " FROM Product p JOIN p.category c ";
+
     /**
      * Check if a product with the given code exists.
      *
@@ -58,22 +66,7 @@ public interface ProductRepository extends JpaRepository<Product, String>, Produ
      * @param pageable thông tin phân trang và sắp xếp
      * @return trang dữ liệu sản phẩm cùng thông tin phân trang
      */
-    @Query("""
-            SELECT new com.hoandev.pinedrink.entity.dto.response.Product.ProductSummaryResponse(
-                p.id,
-                p.code,
-                p.name,
-                p.imageUrl,
-                p.basePrice,
-                p.preparationMinutes,
-                p.isFeatured,
-                p.isBestSeller,
-                c.id,
-                c.name,
-                p.status
-            )
-            FROM Product p
-            JOIN p.category c
+    @Query(SUMMARY_SELECT + SUMMARY_FROM + """
             WHERE (:keyword IS NULL OR :keyword = '' OR
                    LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR
                    LOWER(p.code) LIKE LOWER(CONCAT('%', :keyword, '%')))
