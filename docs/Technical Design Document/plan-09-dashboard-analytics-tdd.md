@@ -146,7 +146,7 @@ Response:
 Migration mới:
 
 ```text
-src/main/resources/db/migration/V16__create_dashboard_procedures.sql
+src/main/resources/db/migration/legacy/V16__create_dashboard_procedures.sql
 ```
 
 Procedures:

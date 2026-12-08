@@ -1,6 +1,7 @@
 package com.hoandev.pinedrink.controller;
 
 import com.hoandev.pinedrink.entity.dto.request.Attendance.CreateAttendancePeriodRequest;
+import com.hoandev.pinedrink.entity.dto.request.Attendance.RecordPayrollPaymentRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceEmployeeRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceEntryRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceRateRequest;
@@ -13,6 +14,7 @@ import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendanceMonthRespo
 import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendancePeriodResponse;
 import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendanceSetupResponse;
 import com.hoandev.pinedrink.entity.dto.response.Attendance.PayrollResponse;
+import com.hoandev.pinedrink.entity.dto.response.Attendance.PayrollPaymentResponse;
 import com.hoandev.pinedrink.entity.dto.response.BaseResponse;
 import com.hoandev.pinedrink.entity.enums.AttendanceMode;
 import com.hoandev.pinedrink.security.UserPrincipal;
@@ -44,6 +46,7 @@ public class AttendancePayrollController {
     private static final String VIEW = "hasAnyAuthority('PERM_ATTENDANCE_VIEW', 'PERM_ATTENDANCE_MANAGE', 'PERM_PAYROLL_VIEW', 'PERM_PAYROLL_MANAGE')";
     private static final String ATTENDANCE = "hasAuthority('PERM_ATTENDANCE_MANAGE')";
     private static final String PAYROLL = "hasAuthority('PERM_PAYROLL_MANAGE')";
+    private static final String PAYROLL_READ = "hasAnyAuthority('PERM_PAYROLL_VIEW', 'PERM_PAYROLL_MANAGE')";
     private static final MediaType XLSX = MediaType.parseMediaType(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
@@ -319,6 +322,22 @@ public class AttendancePayrollController {
             @AuthenticationPrincipal UserPrincipal user,
             @PathVariable String payrollId) {
         attendancePayrollService.confirmPayroll(user.getId(), payrollId);
+        return ResponseEntity.ok(BaseResponse.success(null));
+    }
+
+    @GetMapping("/payroll/{payrollId}/payments")
+    @PreAuthorize(PAYROLL_READ)
+    public ResponseEntity<BaseResponse<List<PayrollPaymentResponse>>> payrollPayments(
+            @AuthenticationPrincipal UserPrincipal user, @PathVariable String payrollId) {
+        return ResponseEntity.ok(BaseResponse.success(attendancePayrollService.payrollPayments(user.getId(), payrollId)));
+    }
+
+    @PostMapping("/payroll/{payrollId}/payments")
+    @PreAuthorize(PAYROLL)
+    public ResponseEntity<BaseResponse<Void>> recordPayrollPayment(
+            @AuthenticationPrincipal UserPrincipal user, @PathVariable String payrollId,
+            @Valid @RequestBody RecordPayrollPaymentRequest request) {
+        attendancePayrollService.recordPayrollPayment(user.getId(), payrollId, request);
         return ResponseEntity.ok(BaseResponse.success(null));
     }
 }

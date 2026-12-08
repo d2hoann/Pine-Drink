@@ -60,4 +60,8 @@ public class PayrollLine {
 
     @Column(name = "allowance", nullable = false, precision = 12, scale = 0)
     private BigDecimal allowance = BigDecimal.ZERO;
+
+    public BigDecimal total() {
+        return workAmount.add(overtimeAmount).add(allowance);
+    }
 }

@@ -9,11 +9,13 @@ import com.hoandev.pinedrink.entity.AttendanceShift;
 import com.hoandev.pinedrink.entity.AttendanceSymbol;
 import com.hoandev.pinedrink.entity.Payroll;
 import com.hoandev.pinedrink.entity.PayrollLine;
+import com.hoandev.pinedrink.entity.PayrollPayment;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceEmployeeRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceShiftRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceSymbolRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceRateRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.CreateAttendancePeriodRequest;
+import com.hoandev.pinedrink.entity.dto.request.Attendance.RecordPayrollPaymentRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceEntryRequest;
 import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendanceBranchResponse;
 import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendanceAccountResponse;
@@ -26,6 +28,7 @@ import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendanceSummaryRes
 import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendanceSymbolResponse;
 import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendanceMonthResponse;
 import com.hoandev.pinedrink.entity.dto.response.Attendance.PayrollResponse;
+import com.hoandev.pinedrink.entity.dto.response.Attendance.PayrollPaymentResponse;
 import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendanceImportRowResponse;
 import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendanceImportResponse;
 import com.hoandev.pinedrink.entity.enums.AttendanceEntrySource;
@@ -46,6 +49,7 @@ import com.hoandev.pinedrink.repository.AttendanceSymbolRepository;
 import com.hoandev.pinedrink.repository.BranchRepository;
 import com.hoandev.pinedrink.repository.PayrollRepository;
 import com.hoandev.pinedrink.repository.PayrollLineRepository;
+import com.hoandev.pinedrink.repository.PayrollPaymentRepository;
 import com.hoandev.pinedrink.repository.result.AttendanceSummaryResult;
 import com.hoandev.pinedrink.service.AccessScopeService;
 import com.hoandev.pinedrink.service.AttendancePayrollService;
@@ -63,11 +67,13 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -97,6 +103,7 @@ public class AttendancePayrollServiceImpl implements AttendancePayrollService {
     private final AttendanceEntryRepository entryRepository;
     private final PayrollRepository payrollRepository;
     private final PayrollLineRepository payrollLineRepository;
+    private final PayrollPaymentRepository payrollPaymentRepository;
     private final AttendancePayrollMapper mapper;
     private final AttendanceWorkbook workbook;
 
@@ -114,6 +121,7 @@ public class AttendancePayrollServiceImpl implements AttendancePayrollService {
      * @param entryRepository repository truy cập dòng chấm công của nhân viên theo ngày và ca
      * @param payrollRepository repository truy cập bảng lương
      * @param payrollLineRepository repository truy cập dòng lương của nhân viên
+     * @param payrollPaymentRepository repository lưu lịch sử chi lương
      * @param mapper bộ ánh xạ dữ liệu chấm công và tính lương
      * @param workbook tệp bảng tính Excel đã mở
      */
@@ -129,6 +137,7 @@ public class AttendancePayrollServiceImpl implements AttendancePayrollService {
             AttendanceEntryRepository entryRepository,
             PayrollRepository payrollRepository,
             PayrollLineRepository payrollLineRepository,
+            PayrollPaymentRepository payrollPaymentRepository,
             AttendancePayrollMapper mapper,
             AttendanceWorkbook workbook) {
         this.accessScopeService = accessScopeService;
@@ -142,6 +151,7 @@ public class AttendancePayrollServiceImpl implements AttendancePayrollService {
         this.entryRepository = entryRepository;
         this.payrollRepository = payrollRepository;
         this.payrollLineRepository = payrollLineRepository;
+        this.payrollPaymentRepository = payrollPaymentRepository;
         this.mapper = mapper;
         this.workbook = workbook;
     }
@@ -491,6 +501,78 @@ public class AttendancePayrollServiceImpl implements AttendancePayrollService {
         }
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<PayrollPaymentResponse> payrollPayments(String actor, String payrollId) {
+        if (!canViewPayroll(branchPermissions(actor, payrollBranchId(payrollId)))) {
+            throw new AccessDeniedException("Không có quyền xem lương tại chi nhánh.");
+        }
+        return payrollPaymentRepository.findHistory(payrollId);
+    }
+
+    @Override
+    public void recordPayrollPayment(String actor, String payrollId, RecordPayrollPaymentRequest request) {
+        Payroll payroll = lockAuthorizedPayroll(actor, payrollId);
+        if (payroll.getStatus() != PayrollStatus.CONFIRMED) {
+            throw conflict("Cần xác nhận bảng lương trước khi ghi nhận thanh toán.");
+        }
+
+        Map<String, BigDecimal> amounts = new HashMap<>();
+        for (var line : request.lines()) {
+            String lineId = line.lineId().toLowerCase(Locale.ROOT);
+            if (amounts.putIfAbsent(lineId, line.amount()) != null) {
+                throw invalid("Mỗi nhân viên chỉ được xuất hiện một lần trong đợt chi.");
+            }
+        }
+        String batchId = request.batchId().toString();
+        String note = request.note() == null || request.note().isBlank() ? null : request.note().strip();
+        var recorded = payrollPaymentRepository.findByPayrollLinePayrollIdAndBatchId(payrollId, batchId);
+        if (!recorded.isEmpty()) {
+            boolean samePayment = recorded.size() == amounts.size() && recorded.stream().allMatch(payment -> {
+                BigDecimal amount = amounts.get(payment.getPayrollLine().getId());
+                return amount != null && amount.compareTo(payment.getAmount()) == 0
+                        && request.paidOn().equals(payment.getPaidOn()) && request.method() == payment.getMethod()
+                        && Objects.equals(note, payment.getNote());
+            });
+            if (!samePayment) throw conflict("Mã đợt chi này đã được dùng cho nội dung khác.");
+            return;
+        }
+
+        ZoneId branchZone = ZoneId.of(payroll.getPeriod().getBranch().getTimezone());
+        if (request.paidOn().getYear() < 1000 || request.paidOn().isAfter(LocalDate.now(branchZone))) {
+            throw invalid("Ngày thanh toán không hợp lệ.");
+        }
+        var lines = payrollLineRepository.findByPayrollIdAndIdIn(payrollId, amounts.keySet());
+        if (lines.size() != amounts.size()) {
+            throw missing("Có dòng lương không thuộc bảng lương này.");
+        }
+        var paidAmounts = payrollPaymentRepository.sumByLineIds(amounts.keySet()).stream()
+                .collect(Collectors.toMap(PayrollPaymentRepository.PaidAmount::getLineId,
+                        PayrollPaymentRepository.PaidAmount::getAmount));
+
+        var recordedAt = LocalDateTime.now(ZoneOffset.UTC).withNano(0);
+        var recordedBy = accountRepository.getReferenceById(actor);
+        List<PayrollPayment> payments = new ArrayList<>();
+        for (PayrollLine line : lines) {
+            BigDecimal amount = amounts.get(line.getId());
+            BigDecimal outstanding = line.total().subtract(paidAmounts.getOrDefault(line.getId(), BigDecimal.ZERO));
+            if (amount.compareTo(outstanding) > 0) {
+                throw conflict("Tiền chi vượt số còn phải trả của " + line.getEmployeeName() + ".");
+            }
+            PayrollPayment payment = new PayrollPayment();
+            payment.setPayrollLine(line);
+            payment.setBatchId(batchId);
+            payment.setAmount(amount);
+            payment.setPaidOn(request.paidOn());
+            payment.setMethod(request.method());
+            payment.setNote(note);
+            payment.setRecordedAt(recordedAt);
+            payment.setRecordedBy(recordedBy);
+            payments.add(payment);
+        }
+        payrollPaymentRepository.saveAll(payments);
+    }
+
     /**
      * Tổng hợp số ca, phút làm, công theo buổi và tăng ca theo từng nhân viên trong kỳ.
      *
@@ -544,10 +626,13 @@ public class AttendancePayrollServiceImpl implements AttendancePayrollService {
      * @return bảng lương sau khi xử lý
      */
     private Payroll lockAuthorizedPayroll(String actor, String payrollId) {
-        String branchId = payrollRepository.findBranchIdById(payrollId)
-                .orElseThrow(() -> missing("Không tìm thấy bảng lương."));
-        require(actor, branchId, PAYROLL_MANAGE);
+        require(actor, payrollBranchId(payrollId), PAYROLL_MANAGE);
         return payrollRepository.findByIdForUpdate(payrollId)
+                .orElseThrow(() -> missing("Không tìm thấy bảng lương."));
+    }
+
+    private String payrollBranchId(String payrollId) {
+        return payrollRepository.findBranchIdById(payrollId)
                 .orElseThrow(() -> missing("Không tìm thấy bảng lương."));
     }
 

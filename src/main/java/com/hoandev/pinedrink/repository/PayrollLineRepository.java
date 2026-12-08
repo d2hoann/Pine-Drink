@@ -4,12 +4,15 @@ import com.hoandev.pinedrink.entity.PayrollLine;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 /** Truy vấn và lưu dữ liệu dòng lương của nhân viên. */
 @Repository
 public interface PayrollLineRepository extends JpaRepository<PayrollLine, String> {
+    List<PayrollLine> findByPayrollIdAndIdIn(String payrollId, Collection<String> ids);
+
 
     /**
      * Tìm dòng lương của nhân viên theo định danh bảng lương và sắp xếp theo tên nhân viên, định danh bản ghi.

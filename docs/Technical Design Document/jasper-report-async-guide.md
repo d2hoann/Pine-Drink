@@ -15,7 +15,7 @@ Tài liệu này mô tả cách tự tùy chỉnh JasperReports trong Pine Drink
 Dự án đã có nền tảng tốt cho export report:
 
 - `pom.xml` đã có Spring Boot 3.4.5, JPA, Web, Security, MinIO, RabbitMQ, Redis.
-- DB migration đã có bảng `rp_export_request` trong `src/main/resources/db/migration/V8__create_nt_rp_pf_schema.sql`.
+- DB migration đã có bảng `rp_export_request` trong `src/main/resources/db/migration/legacy/V8__create_nt_rp_pf_schema.sql`.
 - Entity đã có `ExportRequest` tại `src/main/java/com/hoandev/pinedrink/entity/ExportRequest.java`.
 - Repository đã có `ExportRequestRepository`.
 - Enum đã có `ReportFileFormat` gồm `XLSX`, `CSV`, `PDF`.

@@ -1,6 +1,7 @@
 package com.hoandev.pinedrink.service;
 
 import com.hoandev.pinedrink.entity.dto.request.Attendance.CreateAttendancePeriodRequest;
+import com.hoandev.pinedrink.entity.dto.request.Attendance.RecordPayrollPaymentRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceEmployeeRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceEntryRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceRateRequest;
@@ -13,6 +14,7 @@ import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendanceMonthRespo
 import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendancePeriodResponse;
 import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendanceSetupResponse;
 import com.hoandev.pinedrink.entity.dto.response.Attendance.PayrollResponse;
+import com.hoandev.pinedrink.entity.dto.response.Attendance.PayrollPaymentResponse;
 import org.springframework.core.io.Resource;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -164,4 +166,8 @@ public interface AttendancePayrollService {
      * @param payrollId định danh bảng lương
      */
     void confirmPayroll(String actor, String payrollId);
+
+    List<PayrollPaymentResponse> payrollPayments(String actor, String payrollId);
+
+    void recordPayrollPayment(String actor, String payrollId, RecordPayrollPaymentRequest request);
 }
