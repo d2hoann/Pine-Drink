@@ -1,16 +1,31 @@
 package com.hoandev.pinedrink.repository;
 
 import com.hoandev.pinedrink.entity.PaymentTransaction;
+import com.hoandev.pinedrink.repository.result.ReconciliationPayment;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 /** Truy vấn và lưu dữ liệu giao dịch thanh toán. */
 @Repository
 public interface PaymentTransactionRepository extends JpaRepository<PaymentTransaction, String> {
+    @Query("""
+            select new com.hoandev.pinedrink.repository.result.ReconciliationPayment(
+                p.id, p.transactionCode, p.order.orderCode, p.paymentMethod, p.amount, p.paidAt)
+            from PaymentTransaction p
+            where p.order.branch.id = :branchId and p.status = 'PAID' and p.currency = 'VND'
+              and p.paidAt >= :start and p.paidAt < :end
+            order by p.paidAt desc, p.id
+            """)
+    Page<ReconciliationPayment> findReconciliationPayments(
+            String branchId, LocalDateTime start, LocalDateTime end, Pageable pageable);
+
 
     /**
      * Tìm giao dịch thanh toán mới nhất theo đơn hàng, Method, trạng thái.

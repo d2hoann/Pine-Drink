@@ -1,6 +1,7 @@
 package com.hoandev.pinedrink.service.impl;
 
 import com.hoandev.pinedrink.entity.dto.report.SalesDetailReportDto;
+import com.hoandev.pinedrink.entity.dto.report.CashClosingReportDto;
 import com.hoandev.pinedrink.entity.dto.report.ProductCatalogReportDto;
 import com.hoandev.pinedrink.entity.dto.report.ProductCatalogReportItemDto;
 import com.hoandev.pinedrink.entity.enums.ReportFileFormat;
@@ -25,6 +26,30 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class JasperReportServiceImplTest {
 
     private final JasperReportServiceImpl service = new JasperReportServiceImpl();
+
+    @Test
+    void cashClosingPrintsVietnameseAndExportsNumericVariance() throws Exception {
+        var row = new CashClosingReportDto.Row("01/12/2026", "Tiền mặt tại quầy",
+                new BigDecimal("500000"), new BigDecimal("1850000"), new BigDecimal("2350000"),
+                new BigDecimal("2330000"), new BigDecimal("-20000.25"), "Nguyễn An",
+                "Trần Bình", "02/12/2026 08:00", "Thiếu tiền khi kiểm đếm");
+        var data = new CashClosingReportDto("DEMO-QUY - Pine Drink", "01/12/2026", List.of(row));
+        assertEmbeddedAccountingFonts(service.generateCashClosing(data, ReportFileFormat.PDF),
+                "BIÊN BẢN ĐỐI SOÁT VÀ CHỐT QUỸ", "Tiền mặt tại quầy", "Thiếu tiền khi kiểm đếm");
+
+        try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(service.generateCashClosing(data, ReportFileFormat.XLSX)))) {
+            boolean hasVariance = false;
+            for (var sheetRow : workbook.getSheetAt(0)) {
+                for (var cell : sheetRow) {
+                    if (cell.getCellType() == org.apache.poi.ss.usermodel.CellType.NUMERIC
+                            && cell.getNumericCellValue() == -20000.25) {
+                        hasVariance = true;
+                    }
+                }
+            }
+            assertTrue(hasVariance);
+        }
+    }
 
     @Test
     void generatesValidPdfAndXlsxFromTheSameTemplate() throws Exception {

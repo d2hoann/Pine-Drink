@@ -5,7 +5,9 @@ public enum ReportType implements BaseEnum {
     /** Danh mục hàng bán. */
     PRODUCT_CATALOG("PRODUCT_CATALOG"),
     /** Bảng kê chi tiết các mặt hàng thuộc đơn đã hoàn tất. */
-    SALES_DETAIL("SALES_DETAIL");
+    SALES_DETAIL("SALES_DETAIL"),
+    /** Phiếu và bảng kê chốt quỹ đã duyệt. */
+    CASH_CLOSING("CASH_CLOSING");
 
     private final String value;
 

@@ -2,6 +2,10 @@ package com.hoandev.pinedrink.utils;
 
 /** Tập hợp hằng số được dùng chung trong backend. */
 public final class Constants {
+    public static final String RECONCILIATION_VIEW = "RECONCILIATION_VIEW";
+    public static final String RECONCILIATION_SUBMIT = "RECONCILIATION_SUBMIT";
+    public static final String RECONCILIATION_APPROVE = "RECONCILIATION_APPROVE";
+
     /** Ngăn việc khởi tạo trực tiếp lớp tiện ích. */
     private Constants() {
     }

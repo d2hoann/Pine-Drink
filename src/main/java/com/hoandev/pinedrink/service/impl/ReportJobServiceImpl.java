@@ -24,6 +24,8 @@ import com.hoandev.pinedrink.repository.ExportRequestRepository;
 import com.hoandev.pinedrink.security.scope.AccessScopeContext;
 import com.hoandev.pinedrink.service.AccessScopeService;
 import com.hoandev.pinedrink.service.CategoryService;
+import com.hoandev.pinedrink.service.CashClosingReportService;
+import com.hoandev.pinedrink.service.SalesReconciliationService;
 import com.hoandev.pinedrink.service.ReportJobService;
 import com.hoandev.pinedrink.service.ReportStorageService;
 import com.hoandev.pinedrink.service.SalesDetailReportService;
@@ -39,6 +41,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+
+import static com.hoandev.pinedrink.utils.Constants.RECONCILIATION_VIEW;
 
 /** Triển khai nghiệp vụ tác vụ xuất báo cáo theo hợp đồng của dịch vụ. */
 @Service
@@ -58,6 +62,8 @@ public class ReportJobServiceImpl implements ReportJobService {
     private final ReportJobMapper reportJobMapper;
     private final SalesDetailReportService salesDetailReportService;
     private final AccessScopeService accessScopeService;
+    private final CashClosingReportService cashClosingReportService;
+    private final SalesReconciliationService reconciliationService;
 
     /**
      * Khởi tạo thành phần xử lý tác vụ xuất báo cáo với các phụ thuộc cần dùng.
@@ -85,7 +91,9 @@ public class ReportJobServiceImpl implements ReportJobService {
             CategoryService categoryService,
             ReportJobMapper reportJobMapper,
             SalesDetailReportService salesDetailReportService,
-            AccessScopeService accessScopeService) {
+            AccessScopeService accessScopeService,
+            CashClosingReportService cashClosingReportService,
+            SalesReconciliationService reconciliationService) {
         this.exportRequestRepository = exportRequestRepository;
         this.accountRepository = accountRepository;
         this.branchRepository = branchRepository;
@@ -97,6 +105,8 @@ public class ReportJobServiceImpl implements ReportJobService {
         this.reportJobMapper = reportJobMapper;
         this.salesDetailReportService = salesDetailReportService;
         this.accessScopeService = accessScopeService;
+        this.cashClosingReportService = cashClosingReportService;
+        this.reconciliationService = reconciliationService;
     }
 
     /**
@@ -134,6 +144,10 @@ public class ReportJobServiceImpl implements ReportJobService {
         if (request.getReportType() == ReportType.SALES_DETAIL) {
             salesDetailReportService.validateJobRequest(
                     request.getBranchId(), request.getFilters(), request.getFileFormat());
+        }
+        if (request.getReportType() == ReportType.CASH_CLOSING) {
+            cashClosingReportService.validateJobRequest(
+                    requestedById, request.getBranchId(), request.getFilters(), request.getFileFormat());
         }
 
         ExportRequest saved = exportRequestRepository.save(job);
@@ -281,6 +295,10 @@ public class ReportJobServiceImpl implements ReportJobService {
             if (!scope.fullAccess() && !scope.branchIds().contains(job.getBranch().getId())) {
                 throw new BaseException(ErrorCode.AUTH_007);
             }
+        }
+        if (ReportType.CASH_CLOSING.name().equals(job.getReportType())) {
+            reconciliationService.requirePermission(requestedById,
+                    job.getBranch() == null ? null : job.getBranch().getId(), RECONCILIATION_VIEW);
         }
         return job;
     }

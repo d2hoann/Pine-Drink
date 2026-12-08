@@ -2,6 +2,7 @@ package com.hoandev.pinedrink.service;
 
 import com.hoandev.pinedrink.entity.dto.report.ProductCatalogReportDto;
 import com.hoandev.pinedrink.entity.dto.report.SalesDetailReportDto;
+import com.hoandev.pinedrink.entity.dto.report.CashClosingReportDto;
 import com.hoandev.pinedrink.entity.enums.ReportFileFormat;
 
 /**
@@ -28,4 +29,7 @@ public interface JasperReportService {
      * @return nội dung tệp dạng byte
      */
     byte[] generateSalesDetail(SalesDetailReportDto data, ReportFileFormat format);
+
+    /** Sinh biên bản hoặc bảng kê chốt quỹ dưới dạng PDF hoặc XLSX. */
+    byte[] generateCashClosing(CashClosingReportDto data, ReportFileFormat format);
 }

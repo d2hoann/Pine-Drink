@@ -15,6 +15,7 @@ import com.hoandev.pinedrink.repository.ExportRequestRepository;
 import com.hoandev.pinedrink.repository.ProductRepository;
 import com.hoandev.pinedrink.repository.result.ProductCatalogResult;
 import com.hoandev.pinedrink.service.JasperReportService;
+import com.hoandev.pinedrink.service.CashClosingReportService;
 import com.hoandev.pinedrink.service.ReportExportService;
 import com.hoandev.pinedrink.service.ReportStorageService;
 import com.hoandev.pinedrink.service.SalesDetailReportService;
@@ -48,6 +49,7 @@ public class ReportExportServiceImpl implements ReportExportService {
     private final ProductRepository productRepository;
     private final ProductCatalogReportMapper productCatalogReportMapper;
     private final SalesDetailReportService salesDetailReportService;
+    private final CashClosingReportService cashClosingReportService;
 
     /**
      * Khởi tạo thành phần xử lý xuất báo cáo với các phụ thuộc cần dùng.
@@ -67,7 +69,8 @@ public class ReportExportServiceImpl implements ReportExportService {
             ObjectMapper objectMapper,
             ProductRepository productRepository,
             ProductCatalogReportMapper productCatalogReportMapper,
-            SalesDetailReportService salesDetailReportService) {
+            SalesDetailReportService salesDetailReportService,
+            CashClosingReportService cashClosingReportService) {
         this.exportRequestRepository = exportRequestRepository;
         this.jasperReportService = jasperReportService;
         this.reportStorageService = reportStorageService;
@@ -75,6 +78,7 @@ public class ReportExportServiceImpl implements ReportExportService {
         this.productRepository = productRepository;
         this.productCatalogReportMapper = productCatalogReportMapper;
         this.salesDetailReportService = salesDetailReportService;
+        this.cashClosingReportService = cashClosingReportService;
     }
 
     /**
@@ -138,7 +142,18 @@ public class ReportExportServiceImpl implements ReportExportService {
                     "product-catalog-" + job.getId() + ".pdf"
             );
             case SALES_DETAIL -> buildSalesDetailReport(job);
+            case CASH_CLOSING -> buildCashClosingReport(job);
         };
+    }
+
+    private GeneratedReport buildCashClosingReport(ExportRequest job) {
+        if (job.getBranch() == null) {
+            throw new BaseException(ErrorCode.REPORT_009);
+        }
+        ReportFileFormat format = parseFileFormat(job.getFileFormat());
+        GeneratedReportFile file = cashClosingReportService.exportJob(job.getBranch().getId(), job.getFilters(), format);
+        return new GeneratedReport(file.content(), "cash-closing",
+                "chot-quy-" + job.getId() + "." + format.name().toLowerCase(java.util.Locale.ROOT));
     }
 
     private GeneratedReport buildSalesDetailReport(ExportRequest job) {

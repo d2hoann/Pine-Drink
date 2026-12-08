@@ -2,6 +2,7 @@ package com.hoandev.pinedrink.service.impl;
 
 import com.hoandev.pinedrink.entity.dto.report.ProductCatalogReportDto;
 import com.hoandev.pinedrink.entity.dto.report.SalesDetailReportDto;
+import com.hoandev.pinedrink.entity.dto.report.CashClosingReportDto;
 import com.hoandev.pinedrink.entity.enums.ReportFileFormat;
 import com.hoandev.pinedrink.exception.BaseException;
 import com.hoandev.pinedrink.exception.ErrorCode;
@@ -57,9 +58,20 @@ public class JasperReportServiceImpl implements JasperReportService {
         params.put("generatedAt", data.getGeneratedAt());
         params.put("totalRows", data.getTotalRows());
         params.put("reportTotal", data.getReportTotal());
-        params.put(JRParameter.IS_IGNORE_PAGINATION, format == ReportFileFormat.XLSX);
+        return generateTable("reports/sales-detail.jrxml", params, data.getItems(), format);
+    }
 
-        JasperPrint print = fill("reports/sales-detail.jrxml", params, data.getItems());
+    @Override
+    public byte[] generateCashClosing(CashClosingReportDto data, ReportFileFormat format) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("branchName", data.branchName());
+        params.put("dateRange", data.dateRange());
+        return generateTable("reports/cash-closing.jrxml", params, data.rows(), format);
+    }
+
+    private byte[] generateTable(String template, Map<String, Object> params, Collection<?> rows, ReportFileFormat format) {
+        params.put(JRParameter.IS_IGNORE_PAGINATION, format == ReportFileFormat.XLSX);
+        JasperPrint print = fill(template, params, rows);
         return switch (format) {
             case PDF -> exportPdf(print);
             case XLSX -> exportXlsx(print);
