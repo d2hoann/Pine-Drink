@@ -84,6 +84,8 @@ public class BranchMapper {
                 .code(branch.getCode())
                 .name(branch.getName())
                 .address(branch.getAddress())
+                .latitude(branch.getLatitude())
+                .longitude(branch.getLongitude())
                 .supportsPickup(branch.isSupportsPickup())
                 .supportsDelivery(branch.isSupportsDelivery())
                 .averagePreparationMinutes(branch.getAveragePreparationMinutes())

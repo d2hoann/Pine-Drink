@@ -17,7 +17,7 @@ public interface ProductRepository extends JpaRepository<Product, String>, Produ
     String SUMMARY_SELECT = """
             SELECT new com.hoandev.pinedrink.entity.dto.response.Product.ProductSummaryResponse(
                 p.id, p.code, p.name, p.imageUrl, p.basePrice, p.preparationMinutes,
-                p.isFeatured, p.isBestSeller, c.id, c.name, p.status
+                p.isFeatured, p.isBestSeller, c.id, c.name, p.status, p.description
             )
             """;
     String SUMMARY_FROM = " FROM Product p JOIN p.category c ";

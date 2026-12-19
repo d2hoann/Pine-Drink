@@ -47,6 +47,26 @@ class ProductPickerSearchTest {
         assertThat(products.searchProductSummaries(query, null, null, PageRequest.of(0, 20))).isEmpty();
     }
 
+    @Test
+    void includesDescriptionsInCatalogAndPickerSummaries() {
+        String categoryId = UUID.randomUUID().toString();
+        String code = "DESC" + categoryId.substring(0, 8);
+        jdbc.update("INSERT INTO pr_category(id, code, name) VALUES (?, ?, ?)",
+                categoryId, code, "Coffee");
+        String id = addProduct(categoryId, code, "ACTIVE");
+        String description = "Cà phê thơm dịu, cho một chút thư giãn trong ngày.";
+        jdbc.update("UPDATE pr_product SET description = ? WHERE id = ?", description, id);
+
+        var catalog = products.searchProductSummaries(code, categoryId, "ACTIVE", PageRequest.of(0, 20));
+        var picker = products.searchProductPicker(code, categoryId, "ACTIVE", PageRequest.of(0, 20));
+        assertThat(catalog).singleElement().satisfies(product -> {
+            assertThat(product.getId()).isEqualTo(id);
+            assertThat(product.getDescription()).isEqualTo(description);
+        });
+        assertThat(picker).singleElement().satisfies(product ->
+                assertThat(product.getDescription()).isEqualTo(description));
+    }
+
     private String addProduct(String categoryId, String code, String status) {
         String id = UUID.randomUUID().toString();
         jdbc.update("""
