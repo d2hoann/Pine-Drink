@@ -2,7 +2,6 @@ package com.hoandev.pinedrink.controller;
 
 import com.hoandev.pinedrink.entity.dto.request.ProductTopping.CreateToppingRequest;
 import com.hoandev.pinedrink.entity.dto.request.ProductTopping.UpdateToppingRequest;
-import com.hoandev.pinedrink.entity.dto.request.ProductTopping.UpdateToppingStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.BaseResponse;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ToppingResponse;
@@ -18,7 +17,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -114,22 +112,6 @@ public class ToppingController {
         log.info("Updating topping with image: id={}", id);
         ToppingResponse response = toppingService.update(id, request, file);
         return ResponseEntity.ok(BaseResponse.success(response, "Topping updated successfully"));
-    }
-
-    /**
-     * Cập nhật trạng thái của topping.
-     *
-     * @param id định danh topping
-     * @param request dữ liệu để cập nhật trạng thái topping
-     * @return phản hồi HTTP chứa kết quả topping
-     */
-    @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('PERM_TOPPING_UPDATE')")
-    public ResponseEntity<BaseResponse<ToppingResponse>> updateStatus(
-            @PathVariable String id,
-            @Valid @RequestBody UpdateToppingStatusRequest request) {
-        ToppingResponse response = toppingService.updateStatus(id, request);
-        return ResponseEntity.ok(BaseResponse.success(response, "Topping status updated successfully"));
     }
 
     /**

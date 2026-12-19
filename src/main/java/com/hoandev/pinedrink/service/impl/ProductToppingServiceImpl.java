@@ -5,13 +5,13 @@ import com.hoandev.pinedrink.entity.ProductTopping;
 import com.hoandev.pinedrink.entity.Topping;
 import com.hoandev.pinedrink.entity.dto.request.ProductTopping.AssignProductToppingRequest;
 import com.hoandev.pinedrink.entity.dto.request.ProductTopping.UpdateProductToppingRequest;
-import com.hoandev.pinedrink.entity.dto.request.ProductTopping.UpdateProductToppingStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.Product.ProductToppingResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ProductToppingSummaryResponse;
 import com.hoandev.pinedrink.entity.enums.ProductStatus;
 import com.hoandev.pinedrink.entity.enums.ProductToppingStatus;
 import com.hoandev.pinedrink.entity.enums.ToppingStatus;
 import com.hoandev.pinedrink.exception.BaseException;
+import com.hoandev.pinedrink.utils.HardDelete;
 import com.hoandev.pinedrink.exception.ErrorCode;
 import com.hoandev.pinedrink.mapper.ProductToppingMapper;
 import com.hoandev.pinedrink.repository.ProductRepository;
@@ -84,27 +84,11 @@ public class ProductToppingServiceImpl implements ProductToppingService {
     /** {@inheritDoc} */
     @Override
     @Transactional
-    public ProductToppingResponse updateStatus(String productId, String productToppingId, UpdateProductToppingStatusRequest request) {
-        accessScopeService.assertSystemAccess();
-        ProductTopping productTopping = getProductToppingOrThrow(productId, productToppingId);
-        productTopping.setStatus(request.getStatus().getValue());
-        productTopping = productToppingRepository.save(productTopping);
-        log.info("Product topping status updated: id={}, productId={}, toppingId={}, status={}", productTopping.getId(), productId, productTopping.getTopping().getId(), productTopping.getStatus());
-        return productToppingMapper.toResponse(productTopping);
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    @Transactional
     public void delete(String productId, String productToppingId) {
         accessScopeService.assertSystemAccess();
         ProductTopping productTopping = getProductToppingOrThrow(productId, productToppingId);
-        if (ProductToppingStatus.INACTIVE.getValue().equals(productTopping.getStatus())) {
-            throw new BaseException(ErrorCode.TOPPING_006);
-        }
-        productTopping.setStatus(ProductToppingStatus.INACTIVE.getValue());
-        productToppingRepository.save(productTopping);
-        log.info("Product topping deleted (soft): id={}, productId={}, toppingId={}", productTopping.getId(), productId, productTopping.getTopping().getId());
+        HardDelete.execute(productToppingRepository, productTopping);
+        log.info("Product topping deleted: id={}, productId={}", productToppingId, productId);
     }
 
     /** {@inheritDoc} */

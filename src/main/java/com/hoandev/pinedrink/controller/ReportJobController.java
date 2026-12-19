@@ -6,6 +6,9 @@ import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Report.ReportJobResponse;
 import com.hoandev.pinedrink.entity.dto.response.Report.ReportJobStatsResponse;
 import com.hoandev.pinedrink.entity.dto.response.Report.ReportOptionsResponse;
+import com.hoandev.pinedrink.entity.enums.ExportRequestStatus;
+import com.hoandev.pinedrink.entity.enums.ReportFileFormat;
+import com.hoandev.pinedrink.entity.enums.ReportType;
 import com.hoandev.pinedrink.security.UserPrincipal;
 import com.hoandev.pinedrink.service.ReportJobService;
 import jakarta.validation.Valid;
@@ -35,6 +38,8 @@ import java.time.LocalDate;
 @RestController
 @RequestMapping("/api/v1/reports/jobs")
 public class ReportJobController {
+    private static final MediaType XLSX_MEDIA_TYPE = MediaType.parseMediaType(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
     private final ReportJobService reportJobService;
 
@@ -113,6 +118,9 @@ public class ReportJobController {
      * @param principal danh tính đã xác thực của người thao tác
      * @param fromDate ngày bắt đầu
      * @param toDate ngày kết thúc
+     * @param reportType loại báo cáo
+     * @param fileFormat định dạng tệp
+     * @param status trạng thái xử lý
      * @param pageable thông tin phân trang và sắp xếp
      * @return phản hồi HTTP chứa một trang dữ liệu tác vụ xuất báo cáo
      */
@@ -122,8 +130,12 @@ public class ReportJobController {
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) ReportType reportType,
+            @RequestParam(required = false) ReportFileFormat fileFormat,
+            @RequestParam(required = false) ExportRequestStatus status,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(BaseResponse.success(reportJobService.getJobs(principal.getId(), fromDate, toDate, pageable),
+        return ResponseEntity.ok(BaseResponse.success(reportJobService.getJobs(
+                        principal.getId(), fromDate, toDate, reportType, fileFormat, status, pageable),
                 "Report jobs retrieved successfully"));
     }
 
@@ -141,8 +153,9 @@ public class ReportJobController {
             @PathVariable String id) {
         Resource resource = reportJobService.download(id, principal.getId());
         String filename = resource.getFilename() == null ? "report.pdf" : resource.getFilename();
+        MediaType mediaType = filename.toLowerCase().endsWith(".xlsx") ? XLSX_MEDIA_TYPE : MediaType.APPLICATION_PDF;
         return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
+                .contentType(mediaType)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(filename).build().toString())
                 .body(resource);

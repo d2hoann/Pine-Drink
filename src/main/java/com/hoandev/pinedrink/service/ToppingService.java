@@ -2,7 +2,6 @@ package com.hoandev.pinedrink.service;
 
 import com.hoandev.pinedrink.entity.dto.request.ProductTopping.CreateToppingRequest;
 import com.hoandev.pinedrink.entity.dto.request.ProductTopping.UpdateToppingRequest;
-import com.hoandev.pinedrink.entity.dto.request.ProductTopping.UpdateToppingStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ToppingResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ToppingSummaryResponse;
@@ -48,15 +47,6 @@ public interface ToppingService {
      * @return topping sau khi xử lý
      */
     ToppingResponse update(String id, UpdateToppingRequest request, MultipartFile imageFile);
-
-    /**
-     * Cập nhật trạng thái của topping.
-     *
-     * @param id định danh topping
-     * @param request dữ liệu để cập nhật trạng thái topping
-     * @return topping sau khi xử lý
-     */
-    ToppingResponse updateStatus(String id, UpdateToppingStatusRequest request);
 
     /**
      * Vô hiệu hóa topping.

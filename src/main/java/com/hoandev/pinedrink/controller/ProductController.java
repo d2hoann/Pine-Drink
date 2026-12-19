@@ -2,7 +2,6 @@ package com.hoandev.pinedrink.controller;
 
 import com.hoandev.pinedrink.entity.dto.request.Product.CreateProductRequest;
 import com.hoandev.pinedrink.entity.dto.request.Product.UpdateProductRequest;
-import com.hoandev.pinedrink.entity.dto.request.Product.UpdateProductStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.BaseResponse;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ProductResponse;
@@ -20,7 +19,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -121,24 +119,7 @@ public class ProductController {
     }
 
     /**
-     * Cập nhật trạng thái của sản phẩm.
-     *
-     * @param id định danh sản phẩm
-     * @param request dữ liệu để cập nhật trạng thái sản phẩm
-     * @return phản hồi HTTP chứa kết quả sản phẩm
-     */
-    @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAuthority('PERM_PRODUCT_UPDATE')")
-    public ResponseEntity<BaseResponse<ProductResponse>> updateStatus(
-            @PathVariable String id,
-            @Valid @RequestBody UpdateProductStatusRequest request) {
-        log.info("Updating product status: id={}, status={}", id, request.getStatus());
-        ProductResponse response = productService.updateStatus(id, request);
-        return ResponseEntity.ok(BaseResponse.success(response, "Product status updated successfully"));
-    }
-
-    /**
-     * Ngừng bán sản phẩm bằng thao tác xóa mềm.
+     * Xóa cứng sản phẩm; trả 409 nếu còn dữ liệu tham chiếu.
      *
      * @param id định danh sản phẩm
      * @return phản hồi HTTP chứa kết quả thao tác
@@ -182,6 +163,7 @@ public class ProductController {
      * @param keyword từ khóa tìm kiếm
      * @param categoryId định danh danh mục sản phẩm
      * @param status mã trạng thái cần lọc hoặc áp dụng
+     * @param pickerSearch tìm từ khóa theo từng từ trong tên, mã và danh mục, sắp xếp mới nhất trước
      * @param pageable thông tin phân trang và sắp xếp
      * @return phản hồi HTTP chứa một trang dữ liệu sản phẩm
      */
@@ -190,9 +172,10 @@ public class ProductController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String categoryId,
             @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "false") boolean pickerSearch,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         log.info("Getting product summaries: keyword={}, categoryId={}, status={}", keyword, categoryId, status);
-        PageResponse<ProductSummaryResponse> response = productService.getSummaries(keyword, categoryId, status, pageable);
+        PageResponse<ProductSummaryResponse> response = productService.getSummaries(keyword, categoryId, status, pickerSearch, pageable);
         return ResponseEntity.ok(BaseResponse.success(response, "Product summaries retrieved successfully"));
     }
 }

@@ -142,6 +142,8 @@ app:
     presigned-url-expiry: ${MINIO_PRESIGNED_URL_EXPIRY:3600}
 
   report:
+    export:
+      async-threshold-rows: ${REPORT_EXPORT_ASYNC_THRESHOLD_ROWS:2000}
     storage:
       local-dir: ${REPORT_LOCAL_DIR:./storage/reports}
       running-timeout: ${REPORT_RUNNING_TIMEOUT:5m}

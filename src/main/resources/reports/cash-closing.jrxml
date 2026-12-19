@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="cash-closing" pageWidth="842" pageHeight="595" orientation="Landscape"
+              columnWidth="802" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+    <style name="Base" isDefault="true" fontName="Liberation Serif" fontSize="9"/>
+    <style name="Header" style="Base" mode="Opaque" backcolor="#14532D" forecolor="#FFFFFF" isBold="true">
+        <box leftPadding="4" rightPadding="4"><pen lineWidth="0.5" lineColor="#D1D5DB"/></box>
+    </style>
+    <style name="Cell" style="Base">
+        <box leftPadding="4" rightPadding="4" topPadding="3" bottomPadding="3"><pen lineWidth="0.5" lineColor="#D1D5DB"/></box>
+    </style>
+
+    <parameter name="branchName" class="java.lang.String"/>
+    <parameter name="dateRange" class="java.lang.String"/>
+    <field name="businessDate" class="java.lang.String"/>
+    <field name="channel" class="java.lang.String"/>
+    <field name="openingCash" class="java.math.BigDecimal"/>
+    <field name="paidAmount" class="java.math.BigDecimal"/>
+    <field name="expectedAmount" class="java.math.BigDecimal"/>
+    <field name="actualAmount" class="java.math.BigDecimal"/>
+    <field name="difference" class="java.math.BigDecimal"/>
+    <field name="submittedBy" class="java.lang.String"/>
+    <field name="approvedBy" class="java.lang.String"/>
+    <field name="note" class="java.lang.String"/>
+    <field name="approvedAt" class="java.lang.String"/>
+
+    <title>
+        <band height="61">
+            <staticText>
+                <reportElement x="0" y="0" width="802" height="25"/>
+                <textElement><font size="17" isBold="true"/></textElement>
+                <text><![CDATA[BIÊN BẢN ĐỐI SOÁT VÀ CHỐT QUỸ]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="0" y="28" width="802" height="14"/>
+                <textFieldExpression><![CDATA[$P{branchName} + "  |  " + $P{dateRange}]]></textFieldExpression>
+            </textField>
+            <staticText>
+                <reportElement x="0" y="43" width="802" height="16"/>
+                <text><![CDATA[Đơn vị: đồng. Tiền đầu ngày chỉ cộng vào quỹ tiền mặt tại quầy.]]></text>
+            </staticText>
+        </band>
+    </title>
+
+    <columnHeader>
+        <band height="22">
+            <staticText>
+                <reportElement style="Header" x="0" y="0" width="61" height="22"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <text><![CDATA[Ngày]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="61" y="0" width="90" height="22"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <text><![CDATA[Kênh]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="151" y="0" width="66" height="22"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <text><![CDATA[Đầu ngày]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="217" y="0" width="66" height="22"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <text><![CDATA[Theo giao dịch]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="283" y="0" width="66" height="22"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <text><![CDATA[Dự kiến]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="349" y="0" width="66" height="22"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <text><![CDATA[Thực nhận]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="415" y="0" width="66" height="22"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <text><![CDATA[Chênh lệch]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="481" y="0" width="88" height="22"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <text><![CDATA[Người gửi]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="569" y="0" width="92" height="22"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <text><![CDATA[Người duyệt]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="661" y="0" width="141" height="22"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <text><![CDATA[Lý do / ghi chú]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <detail>
+        <band height="31" splitType="Prevent">
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+                <reportElement style="Cell" stretchType="ContainerHeight" x="0" y="0" width="61" height="31"/>
+                <textElement textAlignment="Left" verticalAlignment="Top"/>
+                <textFieldExpression><![CDATA[$F{businessDate}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+                <reportElement style="Cell" stretchType="ContainerHeight" x="61" y="0" width="90" height="31"/>
+                <textElement textAlignment="Left" verticalAlignment="Top"/>
+                <textFieldExpression><![CDATA[$F{channel}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0.##" isBlankWhenNull="true">
+                <reportElement style="Cell" stretchType="ContainerHeight" x="151" y="0" width="66" height="31"/>
+                <textElement textAlignment="Right" verticalAlignment="Top"/>
+                <textFieldExpression><![CDATA[$F{openingCash}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0.##" isBlankWhenNull="true">
+                <reportElement style="Cell" stretchType="ContainerHeight" x="217" y="0" width="66" height="31"/>
+                <textElement textAlignment="Right" verticalAlignment="Top"/>
+                <textFieldExpression><![CDATA[$F{paidAmount}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0.##" isBlankWhenNull="true">
+                <reportElement style="Cell" stretchType="ContainerHeight" x="283" y="0" width="66" height="31"/>
+                <textElement textAlignment="Right" verticalAlignment="Top"/>
+                <textFieldExpression><![CDATA[$F{expectedAmount}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0.##" isBlankWhenNull="true">
+                <reportElement style="Cell" stretchType="ContainerHeight" x="349" y="0" width="66" height="31"/>
+                <textElement textAlignment="Right" verticalAlignment="Top"/>
+                <textFieldExpression><![CDATA[$F{actualAmount}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0.##" isBlankWhenNull="true">
+                <reportElement style="Cell" stretchType="ContainerHeight" x="415" y="0" width="66" height="31"/>
+                <textElement textAlignment="Right" verticalAlignment="Top"/>
+                <textFieldExpression><![CDATA[$F{difference}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+                <reportElement style="Cell" stretchType="ContainerHeight" x="481" y="0" width="88" height="31"/>
+                <textElement textAlignment="Left" verticalAlignment="Top"/>
+                <textFieldExpression><![CDATA[$F{submittedBy}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+                <reportElement style="Cell" stretchType="ContainerHeight" x="569" y="0" width="92" height="31"/>
+                <textElement textAlignment="Left" verticalAlignment="Top"/>
+                <textFieldExpression><![CDATA[$F{approvedBy} + "\n" + $F{approvedAt}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+                <reportElement style="Cell" stretchType="ContainerHeight" x="661" y="0" width="141" height="31"/>
+                <textElement textAlignment="Left" verticalAlignment="Top"/>
+                <textFieldExpression><![CDATA[$F{note}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+</jasperReport>

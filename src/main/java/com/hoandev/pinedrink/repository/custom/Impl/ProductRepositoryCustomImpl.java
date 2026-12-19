@@ -1,23 +1,76 @@
 package com.hoandev.pinedrink.repository.custom.Impl;
 
+import com.hoandev.pinedrink.entity.dto.response.Product.ProductSummaryResponse;
 import com.hoandev.pinedrink.repository.custom.ProductRepositoryCustom;
 import com.hoandev.pinedrink.repository.result.ProductCatalogResult;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
+import jakarta.persistence.TypedQuery;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.stereotype.Repository;
+import org.springframework.util.StringUtils;
 
+import java.text.Normalizer;
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import static com.hoandev.pinedrink.repository.ProductRepository.SUMMARY_FROM;
+import static com.hoandev.pinedrink.repository.ProductRepository.SUMMARY_SELECT;
 
 /**
- * Cài đặt các truy vấn sản phẩm tự viết bằng native SQL.
- * Dữ liệu trả về được map qua ProductCatalogResultMapping khai báo trong entity Product.
+ * Cài đặt các truy vấn mở rộng cho sản phẩm.
  */
 @Repository
 public class ProductRepositoryCustomImpl implements ProductRepositoryCustom {
     @PersistenceContext
     private EntityManager entityManager;
+
+    @Override
+    public Page<ProductSummaryResponse> searchProductPicker(
+            String query, String categoryId, String status, Pageable pageable) {
+        StringBuilder from = new StringBuilder(SUMMARY_FROM).append("WHERE 1 = 1");
+        Map<String, String> parameters = new LinkedHashMap<>();
+        if (StringUtils.hasText(categoryId)) {
+            from.append(" AND c.id = :categoryId");
+            parameters.put("categoryId", categoryId);
+        }
+        if (StringUtils.hasText(status)) {
+            from.append(" AND p.status = :status");
+            parameters.put("status", status);
+        }
+        if (StringUtils.hasText(query)) {
+            String normalized = Normalizer.normalize(query.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+                    .replaceAll("[\u0300-\u036f]", "").replace('đ', 'd').strip();
+            for (String term : normalized.split("(?U)\\s+")) {
+                if (term.isEmpty()) {
+                    continue;
+                }
+                String param = "term" + parameters.size();
+                from.append(" AND replace(lower(concat(p.name, ' ', p.code, ' ', c.name)), 'đ', 'd') LIKE :")
+                        .append(param).append(" ESCAPE '!'");
+                parameters.put(param, "%" + term.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
+            }
+        }
+
+        TypedQuery<ProductSummaryResponse> dataQuery = entityManager.createQuery(
+                SUMMARY_SELECT + from + " ORDER BY p.createdAt DESC, p.id DESC", ProductSummaryResponse.class);
+        parameters.forEach(dataQuery::setParameter);
+        List<ProductSummaryResponse> rows = dataQuery
+                .setFirstResult(Math.toIntExact(pageable.getOffset()))
+                .setMaxResults(pageable.getPageSize())
+                .getResultList();
+        return PageableExecutionUtils.getPage(rows, pageable, () -> {
+            TypedQuery<Long> countQuery = entityManager.createQuery("SELECT count(p)" + from, Long.class);
+            parameters.forEach(countQuery::setParameter);
+            return countQuery.getSingleResult();
+        });
+    }
 
     /** {@inheritDoc} */
     @Override

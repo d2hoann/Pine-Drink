@@ -4,7 +4,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hoandev.pinedrink.entity.ExportRequest;
 import com.hoandev.pinedrink.entity.dto.report.ProductCatalogReportDto;
+import com.hoandev.pinedrink.entity.dto.report.GeneratedReportFile;
 import com.hoandev.pinedrink.entity.enums.ExportRequestStatus;
+import com.hoandev.pinedrink.entity.enums.ReportFileFormat;
 import com.hoandev.pinedrink.entity.enums.ReportType;
 import com.hoandev.pinedrink.exception.BaseException;
 import com.hoandev.pinedrink.exception.ErrorCode;
@@ -13,8 +15,10 @@ import com.hoandev.pinedrink.repository.ExportRequestRepository;
 import com.hoandev.pinedrink.repository.ProductRepository;
 import com.hoandev.pinedrink.repository.result.ProductCatalogResult;
 import com.hoandev.pinedrink.service.JasperReportService;
+import com.hoandev.pinedrink.service.CashClosingReportService;
 import com.hoandev.pinedrink.service.ReportExportService;
 import com.hoandev.pinedrink.service.ReportStorageService;
+import com.hoandev.pinedrink.service.SalesDetailReportService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -44,6 +48,8 @@ public class ReportExportServiceImpl implements ReportExportService {
     private final ObjectMapper objectMapper;
     private final ProductRepository productRepository;
     private final ProductCatalogReportMapper productCatalogReportMapper;
+    private final SalesDetailReportService salesDetailReportService;
+    private final CashClosingReportService cashClosingReportService;
 
     /**
      * Khởi tạo thành phần xử lý xuất báo cáo với các phụ thuộc cần dùng.
@@ -54,14 +60,25 @@ public class ReportExportServiceImpl implements ReportExportService {
      * @param objectMapper bộ ánh xạ dữ liệu Object
      * @param productRepository repository truy cập sản phẩm
      * @param productCatalogReportMapper bộ ánh xạ dữ liệu báo cáo danh mục sản phẩm
+     * @param salesDetailReportService dịch vụ bảng kê chi tiết bán hàng
      */
-    public ReportExportServiceImpl(ExportRequestRepository exportRequestRepository, JasperReportService jasperReportService, ReportStorageService reportStorageService, ObjectMapper objectMapper, ProductRepository productRepository, ProductCatalogReportMapper productCatalogReportMapper) {
+    public ReportExportServiceImpl(
+            ExportRequestRepository exportRequestRepository,
+            JasperReportService jasperReportService,
+            ReportStorageService reportStorageService,
+            ObjectMapper objectMapper,
+            ProductRepository productRepository,
+            ProductCatalogReportMapper productCatalogReportMapper,
+            SalesDetailReportService salesDetailReportService,
+            CashClosingReportService cashClosingReportService) {
         this.exportRequestRepository = exportRequestRepository;
         this.jasperReportService = jasperReportService;
         this.reportStorageService = reportStorageService;
         this.objectMapper = objectMapper;
         this.productRepository = productRepository;
         this.productCatalogReportMapper = productCatalogReportMapper;
+        this.salesDetailReportService = salesDetailReportService;
+        this.cashClosingReportService = cashClosingReportService;
     }
 
     /**
@@ -74,22 +91,22 @@ public class ReportExportServiceImpl implements ReportExportService {
      */
     @Override
     public void export(String jobId) {
+        int claimed = exportRequestRepository.claimPending(
+                jobId,
+                ExportRequestStatus.PENDING.name(),
+                ExportRequestStatus.RUNNING.name(),
+                LocalDateTime.now());
+        if (claimed == 0) {
+            log.info("Skipping report export job because it was already claimed: jobId={}", jobId);
+            return;
+        }
+
         ExportRequest job = exportRequestRepository.findByIdWithRequestedBy(jobId).orElse(null);
         if (job == null) {
-            log.warn("Report export job not found: jobId={}", jobId);
+            log.warn("Claimed report export job no longer exists: jobId={}", jobId);
             return;
         }
-        if (!ExportRequestStatus.PENDING.name().equals(job.getStatus())) {
-            log.info("Skipping report export job because it is not pending: jobId={}, status={}",
-                    jobId, job.getStatus());
-            return;
-        }
-
         try {
-            job.setStatus(ExportRequestStatus.RUNNING.name());
-            job.setStartedAt(LocalDateTime.now());
-            exportRequestRepository.save(job);
-
             GeneratedReport generatedReport = generateReport(job);
             String filePath = reportStorageService.save(
                     generatedReport.bytes(),
@@ -124,7 +141,32 @@ public class ReportExportServiceImpl implements ReportExportService {
                     "product-catalog",
                     "product-catalog-" + job.getId() + ".pdf"
             );
+            case SALES_DETAIL -> buildSalesDetailReport(job);
+            case CASH_CLOSING -> buildCashClosingReport(job);
         };
+    }
+
+    private GeneratedReport buildCashClosingReport(ExportRequest job) {
+        if (job.getBranch() == null) {
+            throw new BaseException(ErrorCode.REPORT_009);
+        }
+        ReportFileFormat format = parseFileFormat(job.getFileFormat());
+        GeneratedReportFile file = cashClosingReportService.exportJob(job.getBranch().getId(), job.getFilters(), format);
+        return new GeneratedReport(file.content(), "cash-closing",
+                "chot-quy-" + job.getId() + "." + format.name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private GeneratedReport buildSalesDetailReport(ExportRequest job) {
+        if (job.getBranch() == null) {
+            throw new BaseException(ErrorCode.REPORT_009);
+        }
+        ReportFileFormat format = parseFileFormat(job.getFileFormat());
+        GeneratedReportFile file = salesDetailReportService.exportJob(
+                job.getBranch().getId(), job.getFilters(), format);
+        return new GeneratedReport(
+                file.content(),
+                "sales-detail",
+                "sales-detail-" + job.getId() + "." + format.name().toLowerCase());
     }
 
     /**
@@ -138,6 +180,14 @@ public class ReportExportServiceImpl implements ReportExportService {
             return ReportType.valueOf(reportType);
         } catch (Exception e) {
             throw new IllegalArgumentException("Unsupported report type: " + reportType);
+        }
+    }
+
+    private ReportFileFormat parseFileFormat(String fileFormat) {
+        try {
+            return ReportFileFormat.valueOf(fileFormat);
+        } catch (Exception e) {
+            throw new BaseException(ErrorCode.REPORT_001);
         }
     }
     /**

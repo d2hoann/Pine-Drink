@@ -456,6 +456,11 @@ public class OrderServiceImpl implements OrderService {
             throw new BaseException(ErrorCode.COM_004); // Invalid status transition
         }
 
+        if (List.of("CONFIRMED", "PREPARING", "READY", "DELIVERING", "DELIVERED").contains(newStatus)
+                && !"COD".equals(order.getPaymentMethod()) && !"PAID".equals(order.getPaymentStatus())) {
+            throw new BaseException(ErrorCode.COM_004, "Đơn trả trước cần được xác nhận thanh toán trước khi xử lý.");
+        }
+
         LocalDateTime now = LocalDateTime.now();
 
         // Cập nhật timestamps theo trạng thái

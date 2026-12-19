@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.entity.dto.request.ProductTopping;
 
+import com.hoandev.pinedrink.entity.enums.ProductToppingStatus;
 import jakarta.validation.constraints.Min;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -21,4 +22,6 @@ public class UpdateProductToppingRequest {
 
     @Min(value = 1, message = "Max quantity must be greater than or equal to 1")
     private Integer maxQuantity;
+
+    private ProductToppingStatus status;
 }

@@ -12,6 +12,8 @@ public enum ErrorCode {
     COM_004("COM_004", "Tham số yêu cầu chưa hợp lệ"),
     /** Không tìm thấy dữ liệu phù hợp. */
     COM_005("COM_005", "Không tìm thấy dữ liệu phù hợp"),
+    /** Dữ liệu đang được sử dụng nên không thể xóa. */
+    COM_006("COM_006", "Dữ liệu đang được sử dụng nên không thể xóa"),
 
     /** Tên đăng nhập/email hoặc mật khẩu chưa đúng. */
     AUTH_001("AUTH_001", "Tên đăng nhập/email hoặc mật khẩu chưa đúng"),
@@ -203,8 +205,8 @@ public enum ErrorCode {
     /** Phạm vi chi nhánh của voucher không hợp lệ. */
     VOUCHER_007("VOUCHER_007", "Phạm vi chi nhánh của voucher không hợp lệ"),
 
-    /** Chỉ hỗ trợ xuất báo cáo định dạng PDF. */
-    REPORT_001("REPORT_001", "Chỉ hỗ trợ xuất báo cáo định dạng PDF"),
+    /** Định dạng tệp chưa được hỗ trợ cho loại báo cáo đã chọn. */
+    REPORT_001("REPORT_001", "Định dạng tệp chưa được hỗ trợ cho loại báo cáo đã chọn"),
     /** File báo cáo chưa sẵn sàng. */
     REPORT_002("REPORT_002", "File báo cáo chưa sẵn sàng"),
     /** Không tìm thấy job báo cáo. */
@@ -217,6 +219,10 @@ public enum ErrorCode {
     REPORT_006("REPORT_006", "Ngày kết thúc không được nằm trong tương lai"),
     /** Khoảng ngày báo cáo không được vượt quá 366 ngày. */
     REPORT_007("REPORT_007", "Khoảng ngày báo cáo không được vượt quá 366 ngày"),
+    /** Báo cáo đồng bộ vượt giới hạn an toàn. */
+    REPORT_008("REPORT_008", "Báo cáo có hơn 1.000 dòng. Vui lòng chọn xử lý nền"),
+    /** Bộ lọc báo cáo không hợp lệ. */
+    REPORT_009("REPORT_009", "Bộ lọc báo cáo không hợp lệ"),
 
     /** Không tìm thấy phòng chat. */
     CHAT_001("CHAT_001", "Không tìm thấy phòng chat"),

@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.entity.dto.request.ProductTopping;
 
+import com.hoandev.pinedrink.entity.enums.ProductVariantStatus;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -32,4 +33,6 @@ public class UpdateProductVariantRequest {
 
     @Min(value = 0, message = "Display order must be greater than or equal to 0")
     private Integer displayOrder;
+
+    private ProductVariantStatus status;
 }

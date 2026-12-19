@@ -2,7 +2,6 @@ package com.hoandev.pinedrink.controller;
 
 import com.hoandev.pinedrink.entity.dto.request.ProductTopping.CreateProductVariantRequest;
 import com.hoandev.pinedrink.entity.dto.request.ProductTopping.UpdateProductVariantRequest;
-import com.hoandev.pinedrink.entity.dto.request.ProductTopping.UpdateProductVariantStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.BaseResponse;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Product.ProductVariantResponse;
@@ -18,7 +17,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -80,25 +78,6 @@ public class ProductVariantController {
         log.info("Updating product variant: productId={}, variantId={}", productId, variantId);
         ProductVariantResponse response = productVariantService.update(productId, variantId, request);
         return ResponseEntity.ok(BaseResponse.success(response, "Product variant updated successfully"));
-    }
-
-    /**
-     * Cập nhật trạng thái của biến thể sản phẩm.
-     *
-     * @param productId định danh sản phẩm
-     * @param variantId định danh biến thể sản phẩm
-     * @param request dữ liệu để cập nhật trạng thái biến thể sản phẩm
-     * @return phản hồi HTTP chứa kết quả biến thể sản phẩm
-     */
-    @PatchMapping("/{variantId}/status")
-    @PreAuthorize("hasAuthority('PERM_PRODUCT_UPDATE')")
-    public ResponseEntity<BaseResponse<ProductVariantResponse>> updateStatus(
-            @PathVariable String productId,
-            @PathVariable String variantId,
-            @Valid @RequestBody UpdateProductVariantStatusRequest request) {
-        log.info("Updating product variant status: productId={}, variantId={}, status={}", productId, variantId, request.getStatus());
-        ProductVariantResponse response = productVariantService.updateStatus(productId, variantId, request);
-        return ResponseEntity.ok(BaseResponse.success(response, "Product variant status updated successfully"));
     }
 
     /**

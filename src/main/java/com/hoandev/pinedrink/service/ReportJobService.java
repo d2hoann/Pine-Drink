@@ -5,6 +5,9 @@ import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Report.ReportJobResponse;
 import com.hoandev.pinedrink.entity.dto.response.Report.ReportJobStatsResponse;
 import com.hoandev.pinedrink.entity.dto.response.Report.ReportOptionsResponse;
+import com.hoandev.pinedrink.entity.enums.ExportRequestStatus;
+import com.hoandev.pinedrink.entity.enums.ReportFileFormat;
+import com.hoandev.pinedrink.entity.enums.ReportType;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Pageable;
 
@@ -48,7 +51,14 @@ public interface ReportJobService {
      * @param toDate ngày kết thúc lọc theo thời gian tạo job
      * @return danh sách job báo cáo đã phân trang
      */
-    PageResponse<ReportJobResponse> getJobs(String requestedById, LocalDate fromDate, LocalDate toDate, Pageable pageable);
+    PageResponse<ReportJobResponse> getJobs(
+            String requestedById,
+            LocalDate fromDate,
+            LocalDate toDate,
+            ReportType reportType,
+            ReportFileFormat fileFormat,
+            ExportRequestStatus status,
+            Pageable pageable);
 
     /**
      * Lấy Stats.

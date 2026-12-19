@@ -118,5 +118,8 @@ public class CategoryMapper {
         if (request.getDisplayOrder() != null) {
             category.setDisplayOrder(request.getDisplayOrder());
         }
+        if (request.getStatus() != null) {
+            category.setStatus(request.getStatus().getValue());
+        }
     }
 }

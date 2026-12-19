@@ -5,13 +5,13 @@ import com.hoandev.pinedrink.entity.Voucher;
 import com.hoandev.pinedrink.entity.VoucherBranch;
 import com.hoandev.pinedrink.entity.dto.request.Voucher.CreateVoucherRequest;
 import com.hoandev.pinedrink.entity.dto.request.Voucher.UpdateVoucherRequest;
-import com.hoandev.pinedrink.entity.dto.request.Voucher.UpdateVoucherStatusRequest;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Voucher.VoucherResponse;
 import com.hoandev.pinedrink.entity.dto.response.Voucher.VoucherSummaryResponse;
 import com.hoandev.pinedrink.entity.enums.DiscountType;
 import com.hoandev.pinedrink.entity.enums.EntityStatus;
 import com.hoandev.pinedrink.exception.BaseException;
+import com.hoandev.pinedrink.utils.HardDelete;
 import com.hoandev.pinedrink.exception.ErrorCode;
 import com.hoandev.pinedrink.mapper.VoucherMapper;
 import com.hoandev.pinedrink.repository.BranchRepository;
@@ -99,6 +99,9 @@ public class VoucherServiceImpl implements VoucherService {
     @Transactional
     public VoucherResponse update(String id, UpdateVoucherRequest request) {
         accessScopeService.assertSystemAccess();
+        if (request.getStatus() == EntityStatus.DELETED) {
+            throw new BaseException(ErrorCode.VOUCHER_006);
+        }
         Voucher voucher = getVoucherOrThrow(id);
         String normalizedCode = normalizeCode(request.getCode());
         validateVoucherRules(request.getDiscountType(), request.getDiscountValue(), request.getMaxDiscountAmount(),
@@ -121,33 +124,11 @@ public class VoucherServiceImpl implements VoucherService {
     /** {@inheritDoc} */
     @Override
     @Transactional
-    public VoucherResponse updateStatus(String id, UpdateVoucherStatusRequest request) {
-        accessScopeService.assertSystemAccess();
-        if (request.getStatus() == EntityStatus.DELETED) {
-            throw new BaseException(ErrorCode.VOUCHER_006);
-        }
-
-        Voucher voucher = getVoucherOrThrow(id);
-        voucher.setStatus(request.getStatus().getValue());
-        voucher = voucherRepository.save(voucher);
-        List<String> branchIds = getBranchIdsByVoucherId(voucher.getId());
-        log.info("Voucher status updated: id={}, code={}, status={}", voucher.getId(), voucher.getCode(), voucher.getStatus());
-        return voucherMapper.toResponse(voucher, branchIds);
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    @Transactional
     public void delete(String id) {
         accessScopeService.assertSystemAccess();
         Voucher voucher = getVoucherOrThrow(id);
-        if (EntityStatus.DELETED.getValue().equals(voucher.getStatus())) {
-            throw new BaseException(ErrorCode.VOUCHER_006);
-        }
-
-        voucher.setStatus(EntityStatus.DELETED.getValue());
-        voucherRepository.save(voucher);
-        log.info("Voucher deleted (soft): id={}, code={}", voucher.getId(), voucher.getCode());
+        HardDelete.execute(voucherRepository, voucher);
+        log.info("Voucher deleted: id={}, code={}", voucher.getId(), voucher.getCode());
     }
 
     /** {@inheritDoc} */

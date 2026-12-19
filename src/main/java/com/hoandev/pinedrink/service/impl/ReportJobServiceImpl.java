@@ -12,6 +12,7 @@ import com.hoandev.pinedrink.entity.dto.response.Report.ReportJobStatsResponse;
 import com.hoandev.pinedrink.entity.dto.response.Report.ReportOptionsResponse;
 import com.hoandev.pinedrink.entity.enums.ExportRequestStatus;
 import com.hoandev.pinedrink.entity.enums.ReportFileFormat;
+import com.hoandev.pinedrink.entity.enums.ReportType;
 import com.hoandev.pinedrink.exception.BaseException;
 import com.hoandev.pinedrink.exception.ErrorCode;
 import com.hoandev.pinedrink.mapper.ReportJobMapper;
@@ -20,9 +21,14 @@ import com.hoandev.pinedrink.queue.publisher.EventPublisher;
 import com.hoandev.pinedrink.repository.AccountRepository;
 import com.hoandev.pinedrink.repository.BranchRepository;
 import com.hoandev.pinedrink.repository.ExportRequestRepository;
+import com.hoandev.pinedrink.security.scope.AccessScopeContext;
+import com.hoandev.pinedrink.service.AccessScopeService;
 import com.hoandev.pinedrink.service.CategoryService;
+import com.hoandev.pinedrink.service.CashClosingReportService;
+import com.hoandev.pinedrink.service.SalesReconciliationService;
 import com.hoandev.pinedrink.service.ReportJobService;
 import com.hoandev.pinedrink.service.ReportStorageService;
+import com.hoandev.pinedrink.service.SalesDetailReportService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
@@ -36,11 +42,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static com.hoandev.pinedrink.utils.Constants.RECONCILIATION_VIEW;
+
 /** Triển khai nghiệp vụ tác vụ xuất báo cáo theo hợp đồng của dịch vụ. */
 @Service
 @Slf4j
 public class ReportJobServiceImpl implements ReportJobService {
     private static final long MAX_REPORT_RANGE_DAYS = 366;
+    private static final String NO_BRANCH_ACCESS = "__NO_BRANCH_ACCESS__";
 
     private final ExportRequestRepository exportRequestRepository;
     private final AccountRepository accountRepository;
@@ -51,6 +60,10 @@ public class ReportJobServiceImpl implements ReportJobService {
     private final ReportStorageService reportStorageService;
     private final CategoryService categoryService;
     private final ReportJobMapper reportJobMapper;
+    private final SalesDetailReportService salesDetailReportService;
+    private final AccessScopeService accessScopeService;
+    private final CashClosingReportService cashClosingReportService;
+    private final SalesReconciliationService reconciliationService;
 
     /**
      * Khởi tạo thành phần xử lý tác vụ xuất báo cáo với các phụ thuộc cần dùng.
@@ -64,8 +77,23 @@ public class ReportJobServiceImpl implements ReportJobService {
      * @param reportStorageService dịch vụ lưu trữ tệp báo cáo được sử dụng
      * @param categoryService dịch vụ danh mục sản phẩm được sử dụng
      * @param reportJobMapper bộ ánh xạ dữ liệu tác vụ xuất báo cáo
+     * @param salesDetailReportService dịch vụ bảng kê chi tiết bán hàng
+     * @param accessScopeService dịch vụ phạm vi truy cập
      */
-    public ReportJobServiceImpl(ExportRequestRepository exportRequestRepository, AccountRepository accountRepository, BranchRepository branchRepository, EventPublisher eventPublisher, RabbitMqProperties rabbitMqProperties, ReportStorageProperties reportStorageProperties, ReportStorageService reportStorageService, CategoryService categoryService, ReportJobMapper reportJobMapper) {
+    public ReportJobServiceImpl(
+            ExportRequestRepository exportRequestRepository,
+            AccountRepository accountRepository,
+            BranchRepository branchRepository,
+            EventPublisher eventPublisher,
+            RabbitMqProperties rabbitMqProperties,
+            ReportStorageProperties reportStorageProperties,
+            ReportStorageService reportStorageService,
+            CategoryService categoryService,
+            ReportJobMapper reportJobMapper,
+            SalesDetailReportService salesDetailReportService,
+            AccessScopeService accessScopeService,
+            CashClosingReportService cashClosingReportService,
+            SalesReconciliationService reconciliationService) {
         this.exportRequestRepository = exportRequestRepository;
         this.accountRepository = accountRepository;
         this.branchRepository = branchRepository;
@@ -75,6 +103,10 @@ public class ReportJobServiceImpl implements ReportJobService {
         this.reportStorageService = reportStorageService;
         this.categoryService = categoryService;
         this.reportJobMapper = reportJobMapper;
+        this.salesDetailReportService = salesDetailReportService;
+        this.accessScopeService = accessScopeService;
+        this.cashClosingReportService = cashClosingReportService;
+        this.reconciliationService = reconciliationService;
     }
 
     /**
@@ -90,7 +122,8 @@ public class ReportJobServiceImpl implements ReportJobService {
     @Override
     @Transactional
     public ReportJobResponse createJob(CreateReportJobRequest request, String requestedById) {
-        if (request.getFileFormat() != ReportFileFormat.PDF) {
+        if (request.getReportType() == ReportType.PRODUCT_CATALOG
+                && request.getFileFormat() != ReportFileFormat.PDF) {
             throw new BaseException(ErrorCode.REPORT_001);
         }
 
@@ -107,6 +140,14 @@ public class ReportJobServiceImpl implements ReportJobService {
             Branch branch = branchRepository.findById(request.getBranchId())
                     .orElseThrow(() -> new BaseException(ErrorCode.COM_005, "Branch not found"));
             job.setBranch(branch);
+        }
+        if (request.getReportType() == ReportType.SALES_DETAIL) {
+            salesDetailReportService.validateJobRequest(
+                    request.getBranchId(), request.getFilters(), request.getFileFormat());
+        }
+        if (request.getReportType() == ReportType.CASH_CLOSING) {
+            cashClosingReportService.validateJobRequest(
+                    requestedById, request.getBranchId(), request.getFilters(), request.getFileFormat());
         }
 
         ExportRequest saved = exportRequestRepository.save(job);
@@ -137,6 +178,9 @@ public class ReportJobServiceImpl implements ReportJobService {
      * @return danh sách job báo cáo đã phân trang
      * @param fromDate ngày bắt đầu lọc
      * @param toDate ngày kết thúc lọc
+     * @param reportType loại báo cáo
+     * @param fileFormat định dạng tệp
+     * @param status trạng thái xử lý
      */
     @Override
     @Transactional
@@ -144,12 +188,24 @@ public class ReportJobServiceImpl implements ReportJobService {
             String requestedById,
             LocalDate fromDate,
             LocalDate toDate,
+            ReportType reportType,
+            ReportFileFormat fileFormat,
+            ExportRequestStatus status,
             Pageable pageable) {
         validateDateRange(fromDate, toDate);
         LocalDateTime fromDateTime = fromDate == null ? null : fromDate.atStartOfDay();
         LocalDateTime toDateTime = toDate == null ? null : toDate.plusDays(1).atStartOfDay();
+        ReportScope scope = resolveReportScope(requestedById);
         Page<ExportRequest> jobs = exportRequestRepository.findByRequestedByIdAndCreatedAtRange(
-                requestedById, fromDateTime, toDateTime, pageable);
+                requestedById,
+                fromDateTime,
+                toDateTime,
+                reportType == null ? null : reportType.name(),
+                fileFormat == null ? null : fileFormat.name(),
+                status == null ? null : status.name(),
+                scope.fullAccess(),
+                scope.branchIds(),
+                pageable);
         jobs.getContent().forEach(this::markStaleRunningJobAsFailed);
         return PageResponse.from(jobs, jobs.getContent().stream()
                 .map(reportJobMapper::toResponse)
@@ -167,22 +223,29 @@ public class ReportJobServiceImpl implements ReportJobService {
     @Override
     @Transactional(readOnly = true)
     public ReportJobStatsResponse getStats(String requestedById) {
+        ReportScope scope = resolveReportScope(requestedById);
         LocalDateTime staleRunningBefore = LocalDateTime.now().minus(reportStorageProperties.getRunningTimeout());
         long staleRunning = exportRequestRepository.countStaleByStatus(
                 requestedById,
                 ExportRequestStatus.RUNNING.name(),
-                staleRunningBefore
+                staleRunningBefore,
+                scope.fullAccess(),
+                scope.branchIds()
         );
 
         long running = List.of(ExportRequestStatus.PENDING, ExportRequestStatus.RUNNING).stream()
-                .mapToLong(status -> exportRequestRepository.countByStatus(requestedById, status.name()))
+                .mapToLong(status -> exportRequestRepository.countByStatus(
+                        requestedById, status.name(), scope.fullAccess(), scope.branchIds()))
                 .sum() - staleRunning;
 
         return ReportJobStatsResponse.builder()
-                .total(exportRequestRepository.countByRequestedById(requestedById))
-                .completed(exportRequestRepository.countByStatus(requestedById, ExportRequestStatus.DONE.name()))
+                .total(exportRequestRepository.countByRequestedById(
+                        requestedById, scope.fullAccess(), scope.branchIds()))
+                .completed(exportRequestRepository.countByStatus(
+                        requestedById, ExportRequestStatus.DONE.name(), scope.fullAccess(), scope.branchIds()))
                 .running(Math.max(running, 0))
-                .failed(exportRequestRepository.countByStatus(requestedById, ExportRequestStatus.FAILED.name())
+                .failed(exportRequestRepository.countByStatus(
+                                requestedById, ExportRequestStatus.FAILED.name(), scope.fullAccess(), scope.branchIds())
                         + staleRunning)
                 .build();
     }
@@ -227,7 +290,26 @@ public class ReportJobServiceImpl implements ReportJobService {
         if (job.getRequestedBy() == null || !requestedById.equals(job.getRequestedBy().getId())) {
             throw new BaseException(ErrorCode.AUTH_007);
         }
+        if (job.getBranch() != null) {
+            ReportScope scope = resolveReportScope(requestedById);
+            if (!scope.fullAccess() && !scope.branchIds().contains(job.getBranch().getId())) {
+                throw new BaseException(ErrorCode.AUTH_007);
+            }
+        }
+        if (ReportType.CASH_CLOSING.name().equals(job.getReportType())) {
+            reconciliationService.requirePermission(requestedById,
+                    job.getBranch() == null ? null : job.getBranch().getId(), RECONCILIATION_VIEW);
+        }
         return job;
+    }
+
+    /** Giữ câu IN hợp lệ khi tài khoản không còn chi nhánh nào được cấp. */
+    private ReportScope resolveReportScope(String accountId) {
+        AccessScopeContext scope = accessScopeService.resolveScopeByAccountId(accountId);
+        List<String> branchIds = scope.branchIds().isEmpty()
+                ? List.of(NO_BRANCH_ACCESS)
+                : List.copyOf(scope.branchIds());
+        return new ReportScope(scope.fullAccess(), branchIds);
     }
 
     /**
@@ -330,4 +412,6 @@ public class ReportJobServiceImpl implements ReportJobService {
         return message.length() > 500 ? message.substring(0, 500) : message;
     }
 
+    private record ReportScope(boolean fullAccess, List<String> branchIds) {
+    }
 }

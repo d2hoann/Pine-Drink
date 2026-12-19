@@ -18,7 +18,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.ResolverStyle;
+import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -28,6 +30,9 @@ class AttendanceWorkbook {
     static final List<String> HEADERS = List.of(
             "employee_code", "work_date", "shift_code", "check_in", "check_out", "break_minutes", "status", "branch_code");
     static final List<String> SESSION_HEADERS = List.of("employee_code", "work_date", "shift_code", "symbol_code", "branch_code");
+    static final List<String> HOUR_LABELS = List.of(
+            "Mã nhân viên", "Ngày làm", "Mã ca", "Giờ vào", "Giờ ra", "Phút nghỉ", "Trạng thái", "Mã chi nhánh");
+    static final List<String> SESSION_LABELS = List.of("Mã nhân viên", "Ngày làm", "Mã ca", "Ký hiệu công", "Mã chi nhánh");
     private static final int MAX_ROWS = 2_000;
     private static final long MAX_BYTES = 3L * 1024 * 1024;
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
@@ -85,25 +90,33 @@ class AttendanceWorkbook {
         Sheet sheet = workbook.getSheetAt(0);
         Row header = sheet.getRow(0);
         List<String> headers = mode == AttendanceMode.SESSION ? SESSION_HEADERS : HEADERS;
-        for (int index = 0; index < headers.size() - 1; index++) {
-            Cell cell = header == null ? null : header.getCell(index);
-            if (cell == null || cell.getCellType() != CellType.STRING
-                    || !headers.get(index).equalsIgnoreCase(cell.getStringCellValue().trim())) {
-                throw invalid("Tiêu đề cột không khớp. Hãy dùng mẫu Excel Pine Drink.");
+        List<String> labels = mode == AttendanceMode.SESSION ? SESSION_LABELS : HOUR_LABELS;
+        int[] columns = new int[headers.size()];
+        Arrays.fill(columns, -1);
+        if (header != null) {
+            for (Cell cell : header) {
+                if (cell.getCellType() != CellType.STRING) continue;
+                String name = normalizeLabel(cell.getStringCellValue());
+                for (int index = 0; index < headers.size(); index++) {
+                    if (name.equals(normalizeLabel(headers.get(index))) || name.equals(normalizeLabel(labels.get(index)))) {
+                        if (columns[index] >= 0) throw invalid("Cột " + labels.get(index) + " bị trùng. Mỗi cột chỉ được xuất hiện một lần.");
+                        columns[index] = cell.getColumnIndex();
+                    }
+                }
             }
         }
-        // Cột cuối là mã chi nhánh tùy chọn để đối chiếu với kỳ công đang nhập.
-        int branchColumn = headers.size() - 1;
-        Cell branchHeader = header.getCell(branchColumn);
-        boolean hasBranchCode = branchHeader != null && branchHeader.getCellType() == CellType.STRING
-                && headers.get(branchColumn).equalsIgnoreCase(branchHeader.getStringCellValue().trim());
+        List<String> missing = new ArrayList<>();
+        for (int index = 0; index < headers.size() - 1; index++) {
+            if (columns[index] < 0) missing.add(labels.get(index));
+        }
+        if (!missing.isEmpty()) throw invalid("Thiếu cột: " + String.join(", ", missing) + ". Hãy tải mẫu Excel để đối chiếu.");
         if (sheet.getLastRowNum() > MAX_ROWS) {
             throw invalid("Mỗi tệp được nhập tối đa 2.000 dòng công.");
         }
         List<SourceRow> rows = new ArrayList<>();
         for (Row row : sheet) {
-            if (row.getRowNum() > 0 && hasData(row, headers.size())) {
-                rows.add(readRow(row, mode, hasBranchCode ? branchColumn : -1));
+            if (row.getRowNum() > 0 && hasData(row, columns)) {
+                rows.add(readRow(row, mode, columns));
             }
         }
         if (rows.isEmpty()) {
@@ -117,36 +130,37 @@ class AttendanceWorkbook {
      *
      * @param row dòng dữ liệu cần đọc hoặc đối chiếu
      * @param mode chế độ chấm công theo giờ hoặc theo buổi
-     * @param branchColumn chỉ số cột chứa mã chi nhánh
+     * @param columns vị trí các cột đã đối chiếu theo tên
      * @return dòng chấm công đọc từ Excel sau khi xử lý
      */
-    private SourceRow readRow(Row row, AttendanceMode mode, int branchColumn) {
+    private SourceRow readRow(Row row, AttendanceMode mode, int[] columns) {
         int number = row.getRowNum() + 1;
         String employee = null;
         String shift = null;
         try {
-            employee = code(row.getCell(0));
-            shift = code(row.getCell(2));
+            employee = code(row.getCell(columns[0]));
+            shift = code(row.getCell(columns[2]));
             if (employee.isBlank() || shift.isBlank()) {
                 throw new IllegalArgumentException("Cần mã nhân viên và mã ca.");
             }
+            int branchColumn = columns[columns.length - 1];
             String branchCode = branchColumn < 0 ? "" : code(row.getCell(branchColumn));
-            LocalDate workDate = date(row.getCell(1));
+            LocalDate workDate = date(row.getCell(columns[1]));
             if (mode == AttendanceMode.SESSION) {
-                String symbolCode = code(row.getCell(3));
+                String symbolCode = code(row.getCell(columns[3]));
                 if (symbolCode.isBlank() || symbolCode.length() > 20) {
                     throw new IllegalArgumentException("Ký hiệu chấm công phải có từ 1 đến 20 ký tự.");
                 }
                 return new SourceRow(number, employee, shift, branchCode, workDate, null, null, 0,
                         AttendanceEntryStatus.WORKED, symbolCode, null);
             }
-            String status = text(row.getCell(6)).toUpperCase(Locale.ROOT);
-            if (!status.isEmpty() && !status.equals("WORKED") && !status.equals("ABSENT")) {
-                throw new IllegalArgumentException("Trạng thái phải là WORKED hoặc ABSENT.");
+            String status = normalizeLabel(text(row.getCell(columns[6])));
+            if (!List.of("", "worked", "colam", "absent", "vang").contains(status)) {
+                throw new IllegalArgumentException("Trạng thái phải là Có làm hoặc Vắng. Có thể để trống nếu có làm.");
             }
             return new SourceRow(number, employee, shift, branchCode, workDate,
-                    time(row.getCell(3), "Giờ vào"), time(row.getCell(4), "Giờ ra"), breakMinutes(row.getCell(5)),
-                    status.equals("ABSENT") ? AttendanceEntryStatus.ABSENT : AttendanceEntryStatus.WORKED, null, null);
+                    time(row.getCell(columns[3]), "Giờ vào"), time(row.getCell(columns[4]), "Giờ ra"), breakMinutes(row.getCell(columns[5])),
+                    List.of("absent", "vang").contains(status) ? AttendanceEntryStatus.ABSENT : AttendanceEntryStatus.WORKED, null, null);
         } catch (IllegalArgumentException ex) {
             return new SourceRow(number, employee, shift, null, null, null, null, 0, null, null, ex.getMessage());
         }
@@ -156,12 +170,13 @@ class AttendanceWorkbook {
      * Kiểm tra dòng Excel có chứa dữ liệu trong vùng cột được đọc.
      *
      * @param row dòng dữ liệu cần đọc hoặc đối chiếu
-     * @param columns số cột trong vùng kiểm tra
+     * @param columns vị trí các cột đã đối chiếu theo tên
      * @return {@code true} nếu điều kiện kiểm tra được đáp ứng
      */
-    private static boolean hasData(Row row, int columns) {
-        for (int index = 0; index < columns; index++) {
-            Cell cell = row.getCell(index);
+    private static boolean hasData(Row row, int[] columns) {
+        for (int column : columns) {
+            if (column < 0) continue;
+            Cell cell = row.getCell(column);
             if (cell != null && cell.getCellType() != CellType.BLANK
                     && (cell.getCellType() != CellType.STRING || !cell.getStringCellValue().isBlank())) {
                 return true;
@@ -280,6 +295,11 @@ class AttendanceWorkbook {
      */
     static String normalizeCode(String value) {
         return value.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private static String normalizeLabel(String value) {
+        return Normalizer.normalize(value.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").replace('đ', 'd').replaceAll("[^a-z0-9]", "");
     }
 
     /**

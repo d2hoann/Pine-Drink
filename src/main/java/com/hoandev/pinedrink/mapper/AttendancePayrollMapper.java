@@ -216,7 +216,7 @@ public class AttendancePayrollMapper {
     private PayrollLineResponse toPayrollLineResponse(PayrollLine line) {
         return new PayrollLineResponse(line.getId(), line.getEmployee().getId(), line.getEmployeeName(),
                 line.getEmployeeCode(), line.getWorkMinutes(), line.getHourlyRate(), line.getWorkAmount(),
-                line.getAllowance(), line.getWorkAmount().add(line.getOvertimeAmount()).add(line.getAllowance()),
+                line.getAllowance(), line.total(),
                 line.getPaidMinutes(), line.getOvertimeMinutes(), line.getOvertimeAmount());
     }
 

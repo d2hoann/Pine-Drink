@@ -4,6 +4,7 @@ import com.hoandev.pinedrink.configuration.JacksonConfig;
 import com.hoandev.pinedrink.controller.AttendancePayrollController;
 import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendanceImportResponse;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.CreateAttendancePeriodRequest;
+import com.hoandev.pinedrink.entity.dto.request.Attendance.RecordPayrollPaymentRequest;
 import com.hoandev.pinedrink.entity.dto.response.Attendance.PayrollLineResponse;
 import com.hoandev.pinedrink.entity.dto.response.Attendance.PayrollResponse;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceEmployeeRequest;
@@ -14,6 +15,7 @@ import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceSymbolR
 import com.hoandev.pinedrink.entity.enums.AttendanceEntryStatus;
 import com.hoandev.pinedrink.entity.enums.AttendanceMode;
 import com.hoandev.pinedrink.entity.enums.AttendanceEntrySource;
+import com.hoandev.pinedrink.entity.enums.PayrollPaymentMethod;
 import com.hoandev.pinedrink.mapper.AttendancePayrollMapper;
 import com.hoandev.pinedrink.repository.AccountRepository;
 import com.hoandev.pinedrink.service.AttendancePayrollService;
@@ -50,6 +52,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -117,9 +120,11 @@ class AttendanceWorkflowTest {
                 System.getenv("PINE_ATTENDANCE_MYSQL_USER"),
                 System.getenv("PINE_ATTENDANCE_MYSQL_PASSWORD"));
         jdbc = JdbcClient.create(source);
-        Flyway.configure().dataSource(source).target("17").load().migrate();
+        Flyway.configure().dataSource(source).locations("classpath:db/migration/legacy").target("17").load().migrate();
         insertLegacyAttendance();
-        Flyway.configure().dataSource(source).locations("classpath:db/migration", "classpath:db/dev").load().migrate();
+        Flyway.configure().dataSource(source).locations("classpath:db/migration", "classpath:db/dev")
+                .placeholders(Map.of("minioPublicUrl", "http://localhost:19000", "minioEndpoint", "http://localhost:19000"))
+                .load().migrate();
         context = new AnnotationConfigApplicationContext();
         context.registerBean(DataSource.class, () -> source);
         context.register(Transactions.class, AccessScopeServiceImpl.class, AttendancePayrollMapper.class,
@@ -248,6 +253,11 @@ class AttendanceWorkflowTest {
         assertThat(line.getWorkAmount()).isEqualByComparingTo("218750");
         service.setAllowance(admin, payroll.getId(), line.getId(), BigDecimal.valueOf(100000));
         assertThat(service.generate(admin, period).getId()).isEqualTo(payroll.getId());
+        LocalDate paidOn = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        var partialPayment = new RecordPayrollPaymentRequest(UUID.randomUUID(), paidOn, PayrollPaymentMethod.CASH, "Phiếu 01",
+                List.of(new RecordPayrollPaymentRequest.Line(line.getId(), new BigDecimal("100000"))));
+        assertThatThrownBy(() -> service.recordPayrollPayment(admin, payroll.getId(), partialPayment))
+                .hasMessageContaining("Cần xác nhận");
         service.confirmPayroll(admin, payroll.getId());
         assertThatThrownBy(() -> service.setAllowance(admin, payroll.getId(), line.getId(), BigDecimal.ZERO))
                 .hasMessageContaining("đã xác nhận");
@@ -260,9 +270,36 @@ class AttendanceWorkflowTest {
         assertThat(result.getEntries()).hasSize(3);
         assertThat(service.month(employeeAccount, branch, "2026-11").getPayroll()).isNull();
         assertThat(service.setup(employeeAccount, branch).getRates()).isEmpty();
+        assertThatThrownBy(() -> service.payrollPayments(employeeAccount, payroll.getId())).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.recordPayrollPayment(employeeAccount, payroll.getId(), partialPayment))
+                .isInstanceOf(AccessDeniedException.class);
 
         try {
             authenticate(admin, "PERM_ATTENDANCE_MANAGE", "PERM_PAYROLL_MANAGE");
+            String paymentUrl = "/api/v1/attendance-payroll/payroll/{payrollId}/payments";
+            String partialBody = """
+                    {"batchId":"%s","paidOn":"%s","method":"CASH","note":"Phiếu 01",
+                     "lines":[{"lineId":"%s","amount":100000}]}
+                    """.formatted(partialPayment.batchId(), paidOn, line.getId());
+            for (int attempt = 0; attempt < 2; attempt++) {
+                mvc.perform(post(paymentUrl, payroll.getId()).contentType(MediaType.APPLICATION_JSON).content(partialBody))
+                        .andExpect(status().isOk());
+            }
+            mvc.perform(get(paymentUrl, payroll.getId()))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1))
+                    .andExpect(jsonPath("$.data[0].amount").value(100000))
+                    .andExpect(jsonPath("$.data[0].recordedBy").value("Payroll Admin"));
+            mvc.perform(post(paymentUrl, payroll.getId()).contentType(MediaType.APPLICATION_JSON)
+                            .content(partialBody.replace("100000", "50000")))
+                    .andExpect(status().isConflict());
+            String excessBody = partialBody.replace(partialPayment.batchId().toString(), id()).replace("100000", "218751");
+            mvc.perform(post(paymentUrl, payroll.getId()).contentType(MediaType.APPLICATION_JSON).content(excessBody))
+                    .andExpect(status().isConflict());
+            String finalBody = excessBody.replace("218751", "218750").replace("\"CASH\"", "\"BANK_TRANSFER\"");
+            mvc.perform(post(paymentUrl, payroll.getId()).contentType(MediaType.APPLICATION_JSON).content(finalBody))
+                    .andExpect(status().isOk());
+            assertThat(service.payrollPayments(admin, payroll.getId())).hasSize(2)
+                    .extracting(payment -> payment.amount().longValueExact()).containsExactlyInAnyOrder(100000L, 218750L);
             mvc.perform(get("/api/v1/attendance-payroll/month").param("branchId", branch).param("month", "2026-11")
                             .accept(MediaType.APPLICATION_JSON))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.data.payroll.total").value(318750));

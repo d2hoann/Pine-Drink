@@ -1,6 +1,9 @@
 package com.hoandev.pinedrink.repository.custom;
 
+import com.hoandev.pinedrink.entity.dto.response.Product.ProductSummaryResponse;
 import com.hoandev.pinedrink.repository.result.ProductCatalogResult;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -8,6 +11,8 @@ import java.util.List;
 
 /** Truy vấn mở rộng cho sản phẩm. */
 public interface ProductRepositoryCustom {
+    Page<ProductSummaryResponse> searchProductPicker(String query, String categoryId, String status, Pageable pageable);
+
     /**
      * Lấy danh sách sản phẩm dùng cho báo cáo danh mục sản phẩm.
      * Kết quả gồm thông tin sản phẩm, danh mục và danh sách biến thể đã gộp thành chuỗi.

@@ -1,6 +1,7 @@
 package com.hoandev.pinedrink.entity.dto.request.Branch;
 
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 
@@ -40,4 +41,7 @@ public class UpdateBranchRequest {
     private Boolean supportsDelivery;
 
     private Integer averagePreparationMinutes;
+
+    @Pattern(regexp = "ACTIVE|INACTIVE", message = "Status must be ACTIVE or INACTIVE")
+    private String status;
 }

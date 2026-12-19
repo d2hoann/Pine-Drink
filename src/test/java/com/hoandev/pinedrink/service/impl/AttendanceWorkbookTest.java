@@ -19,6 +19,43 @@ import static org.assertj.core.api.Assertions.*;
 
 /** Kiểm tra bộ đọc Excel và khả năng dùng tệp mẫu được đóng gói để nhập chấm công. */
 class AttendanceWorkbookTest {
+    @Test
+    void readsVietnameseHeadersInAnyOrderAndFriendlyStatuses() throws Exception {
+        var headers = List.of("Trạng thái", "Mã ca *", "Giờ ra", "Ngày làm *", "Mã nhân viên *", "Giờ vào", "Phút nghỉ", "Ghi chú thêm");
+        var rows = new AttendanceWorkbook().read(spreadsheet(headers, List.of(
+                new Object[]{"Có làm", "SANG", "12:00", "01/12/2026", "001", "08:00", 15, "Ca sáng"},
+                new Object[]{"Vắng", "SANG", "", "02/12/2026", "001", "", "", "Nghỉ"}
+        )), AttendanceMode.HOUR);
+        assertThat(rows).hasSize(2).allSatisfy(row -> assertThat(row.error()).isNull());
+        assertThat(rows.get(0).employeeCode()).isEqualTo("001");
+        assertThat(rows.get(0).in()).isEqualTo(LocalTime.of(8, 0));
+        assertThat(rows.get(0).out()).isEqualTo(LocalTime.NOON);
+        assertThat(rows.get(0).breakMinutes()).isEqualTo(15);
+        assertThat(rows.get(0).branchCode()).isEmpty();
+        assertThat(rows.get(1).status()).isEqualTo(AttendanceEntryStatus.ABSENT);
+    }
+
+    @Test
+    void readsVietnameseSessionTemplateAndReportsMissingOrDuplicateColumns() throws Exception {
+        var reader = new AttendanceWorkbook();
+        var rows = reader.read(spreadsheet(List.of("Ký hiệu công *", "Ngày làm", "Mã ca", "Mã nhân viên", "Mã chi nhánh"),
+                List.<Object[]>of(new Object[]{"LC", "01/12/2026", "SANG", "001", "CN01"})), AttendanceMode.SESSION);
+        assertThat(rows.get(0).symbolCode()).isEqualTo("LC");
+        assertThat(rows.get(0).branchCode()).isEqualTo("CN01");
+        assertThat(rows.get(0).error()).isNull();
+        assertThatThrownBy(() -> reader.read(spreadsheet(List.of("Mã nhân viên"), List.of()), AttendanceMode.HOUR))
+                .isInstanceOf(BaseException.class).hasMessageContaining("Thiếu cột: Ngày làm, Mã ca");
+        assertThatThrownBy(() -> reader.read(spreadsheet(List.of("Mã nhân viên", "employee_code"), List.of()), AttendanceMode.HOUR))
+                .isInstanceOf(BaseException.class).hasMessageContaining("Mã nhân viên bị trùng");
+    }
+
+    @Test
+    void reportsTheOriginalRowForAnInvalidFriendlyStatus() throws Exception {
+        var rows = new AttendanceWorkbook().read(spreadsheet(AttendanceWorkbook.HOUR_LABELS,
+                List.<Object[]>of(new Object[]{"001", "01/12/2026", "SANG", "08:00", "12:00", 0, "Có thể"})), AttendanceMode.HOUR);
+        assertThat(rows.get(0).number()).isEqualTo(2);
+        assertThat(rows.get(0).error()).contains("Có làm hoặc Vắng");
+    }
     /**
      * Kiểm tra đọc ô ngày, giờ và mã dạng văn bản từ Excel.
      *
@@ -64,6 +101,11 @@ class AttendanceWorkbookTest {
             var sheet = workbook.getSheetAt(0);
             assertThat(sheet.getSheetName()).isEqualTo(hourly ? "Theo giờ" : "Theo buổi");
             assertThat(workbook.getSheet("Hướng dẫn")).isNotNull();
+            var example = workbook.getSheet("Ví dụ");
+            assertThat(example).isNotNull();
+            assertThat(example.getRow(1).getCell(1).getLocalDateTimeCellValue().toLocalDate()).isEqualTo(LocalDate.of(2026, 12, 1));
+            assertThat(example.getRow(1).getCell(0).getStringCellValue()).isEqualTo("001");
+            assertThat(sheet.getRow(0).getCell(0).getStringCellValue()).isEqualTo("Mã nhân viên *");
             assertThat(sheet.getPaneInformation().isFreezePane()).isTrue();
             var row = sheet.getRow(1);
             assertThat(row.getCell(0).getCellStyle().getDataFormatString()).isEqualTo("@");
@@ -78,7 +120,8 @@ class AttendanceWorkbookTest {
             row.getCell(1).setCellValue(LocalDate.of(2026, 11, 5));
             if (hourly) {
                 assertThat(row.getCell(3).getCellStyle().getDataFormatString()).isEqualTo("hh:mm");
-                assertThat(sheet.getDataValidations()).hasSize(1);
+                assertThat(sheet.getDataValidations()).anySatisfy(validation ->
+                        assertThat(validation.getValidationConstraint().getExplicitListValues()).containsExactly("Có làm", "Vắng"));
                 row.getCell(3).setCellValue(8.0 / 24);
                 row.getCell(4).setCellValue(12.0 / 24);
                 row.getCell(5).setCellValue(0);

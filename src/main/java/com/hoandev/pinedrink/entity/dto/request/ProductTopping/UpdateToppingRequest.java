@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.entity.dto.request.ProductTopping;
 
+import com.hoandev.pinedrink.entity.enums.ToppingStatus;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -31,4 +32,6 @@ public class UpdateToppingRequest {
 
     @Size(max = 100, message = "Group name must be at most 100 characters")
     private String groupName;
+
+    private ToppingStatus status;
 }

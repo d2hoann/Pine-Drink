@@ -106,5 +106,8 @@ public class ProductMapper {
         if (request.getAvailableSugarLevels() != null) {
             product.setAvailableSugarLevels(request.getAvailableSugarLevels());
         }
+        if (request.getStatus() != null) {
+            product.setStatus(request.getStatus().getValue());
+        }
     }
 }

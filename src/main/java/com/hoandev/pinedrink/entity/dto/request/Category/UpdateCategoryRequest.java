@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.entity.dto.request.Category;
 
+import com.hoandev.pinedrink.entity.enums.CategoryStatus;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -29,4 +30,6 @@ public class UpdateCategoryRequest {
 
     @Min(value = 0, message = "Display order must be greater than or equal to 0")
     private Integer displayOrder;
+
+    private CategoryStatus status;
 }

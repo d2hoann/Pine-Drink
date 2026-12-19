@@ -113,5 +113,8 @@ public class ProductToppingMapper {
         if (request.getMaxQuantity() != null) {
             productTopping.setMaxQuantity(request.getMaxQuantity());
         }
+        if (request.getStatus() != null) {
+            productTopping.setStatus(request.getStatus().getValue());
+        }
     }
 }

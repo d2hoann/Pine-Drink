@@ -13,14 +13,14 @@
               bottomMargin="20"
               whenNoDataType="AllSectionsNoDetail">
 
-    <style name="Base" fontName="DejaVu Sans" fontSize="10"/>
+    <style name="Base" isDefault="true" fontName="Liberation Serif" fontSize="10"/>
 
-    <style name="TitleStyle" style="Base" fontSize="20" isBold="true" forecolor="#1F2937"/>
+    <style name="TitleStyle" style="Base" fontSize="16" isBold="true" forecolor="#1F2937"/>
 
     <style name="SubHeaderStyle" style="Base" fontSize="10" forecolor="#4B5563"/>
 
     <style name="TableHeaderStyle" style="Base" fontSize="10" isBold="true" forecolor="#FFFFFF">
-        <box>
+        <box leftPadding="4" rightPadding="4">
             <topPen lineWidth="0.0"/>
             <leftPen lineWidth="0.0"/>
             <bottomPen lineWidth="0.0"/>
@@ -28,7 +28,7 @@
         </box>
     </style>
 
-    <style name="CellStyle" style="Base" fontSize="9.5" forecolor="#1F2937">
+    <style name="CellStyle" style="Base" fontSize="10" forecolor="#1F2937">
         <box leftPadding="6" rightPadding="6" topPadding="4" bottomPadding="4">
             <bottomPen lineWidth="0.5" lineColor="#E5E7EB"/>
         </box>
@@ -38,8 +38,8 @@
 
     <style name="BadgeYes" style="Base" fontSize="9" isBold="true" forecolor="#15803D" hTextAlign="Center"/>
     <style name="BadgeNo" style="Base" fontSize="9" forecolor="#9CA3AF" hTextAlign="Center"/>
-    <style name="StatusActive" style="Base" fontSize="9.5" isBold="true" forecolor="#15803D"/>
-    <style name="StatusInactive" style="Base" fontSize="9.5" isBold="true" forecolor="#B91C1C"/>
+    <style name="StatusActive" style="Base" fontSize="10" isBold="true" forecolor="#15803D"/>
+    <style name="StatusInactive" style="Base" fontSize="10" isBold="true" forecolor="#B91C1C"/>
 
     <parameter name="title" class="java.lang.String">
         <defaultValueExpression><![CDATA["DANH SÁCH SẢN PHẨM"]]></defaultValueExpression>
@@ -75,7 +75,7 @@
 
             <textField>
                 <reportElement x="0" y="16" width="802" height="30" style="TitleStyle"/>
-                <textElement textAlignment="Center"><font size="20" isBold="true"/></textElement>
+                <textElement textAlignment="Center"><font size="16" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$P{title}]]></textFieldExpression>
             </textField>
 
@@ -100,7 +100,7 @@
 
             <textField>
                 <reportElement x="0" y="82" width="802" height="16" style="SubHeaderStyle"/>
-                <textElement textAlignment="Right"><font size="8.5" isItalic="true"/></textElement>
+                <textElement textAlignment="Right"><font size="10" isItalic="true"/></textElement>
                 <textFieldExpression><![CDATA["Tạo lúc: " + $P{generatedAt}]]></textFieldExpression>
             </textField>
         </band>
@@ -148,12 +148,14 @@
             <staticText>
                 <reportElement x="555" y="0" width="42" height="30" style="TableHeaderStyle"/>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="10" isBold="true"/></textElement>
-                <text><![CDATA[Nổi bật]]></text>
+                <text><![CDATA[Nổi
+bật]]></text>
             </staticText>
             <staticText>
                 <reportElement x="602" y="0" width="42" height="30" style="TableHeaderStyle"/>
                 <textElement textAlignment="Center" verticalAlignment="Middle"><font size="10" isBold="true"/></textElement>
-                <text><![CDATA[Bán chạy]]></text>
+                <text><![CDATA[Bán
+chạy]]></text>
             </staticText>
             <staticText>
                 <reportElement x="644" y="0" width="158" height="30" style="TableHeaderStyle"/>
@@ -165,11 +167,11 @@
 
     <!-- ================= DETAIL (dòng dữ liệu, có màu xen kẽ) ================= -->
     <detail>
-        <band height="30">
+        <band height="30" splitType="Stretch">
             <printWhenExpression><![CDATA[Boolean.TRUE]]></printWhenExpression>
 
             <frame>
-                <reportElement x="0" y="0" width="802" height="30" mode="Opaque"
+                <reportElement stretchType="ContainerHeight" x="0" y="0" width="802" height="30" mode="Opaque"
                                backcolor="#F9FAFB">
                     <printWhenExpression><![CDATA[$V{rowCount} % 2 == 0]]></printWhenExpression>
                 </reportElement>
@@ -181,62 +183,62 @@
                 </box>
             </frame>
 
-            <textField>
-                <reportElement x="0" y="0" width="115" height="30" style="CellStyle"/>
-                <textElement verticalAlignment="Middle"><font size="8.5"/></textElement>
+            <textField textAdjust="StretchHeight">
+                <reportElement stretchType="ContainerHeight" x="0" y="0" width="115" height="30" style="CellStyle"/>
+                <textElement verticalAlignment="Middle"><font size="10"/></textElement>
                 <textFieldExpression><![CDATA[$F{productCode}]]></textFieldExpression>
             </textField>
 
-            <textField isStretchWithOverflow="true">
-                <reportElement x="115" y="0" width="150" height="30" style="CellStyle"/>
-                <textElement verticalAlignment="Middle"><font size="9.5" isBold="true"/></textElement>
+            <textField textAdjust="StretchHeight">
+                <reportElement stretchType="ContainerHeight" x="115" y="0" width="150" height="30" style="CellStyle"/>
+                <textElement verticalAlignment="Middle"><font size="10" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$F{productName}]]></textFieldExpression>
             </textField>
 
-            <textField>
-                <reportElement x="265" y="0" width="90" height="30" style="CellStyle"/>
-                <textElement verticalAlignment="Middle"><font size="9.5"/></textElement>
+            <textField textAdjust="StretchHeight">
+                <reportElement stretchType="ContainerHeight" x="265" y="0" width="90" height="30" style="CellStyle"/>
+                <textElement verticalAlignment="Middle"><font size="10"/></textElement>
                 <textFieldExpression><![CDATA[$F{categoryName}]]></textFieldExpression>
             </textField>
 
-            <textField pattern="#,##0">
-                <reportElement x="355" y="0" width="85" height="30" style="CellStyle"/>
-                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="9.5" isBold="true"/></textElement>
+            <textField textAdjust="StretchHeight" pattern="#,##0">
+                <reportElement stretchType="ContainerHeight" x="355" y="0" width="85" height="30" style="CellStyle"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="10" isBold="true"/></textElement>
                 <textFieldExpression><![CDATA[$F{basePrice} + " đ"]]></textFieldExpression>
             </textField>
 
-            <textField>
-                <reportElement x="440" y="0" width="70" height="30" style="CellStyle"/>
+            <textField textAdjust="StretchHeight">
+                <reportElement stretchType="ContainerHeight" x="440" y="0" width="70" height="30" style="CellStyle"/>
                 <textElement textAlignment="Center" verticalAlignment="Middle">
-                    <font size="9.5" isBold="true"/>
+                    <font size="10" isBold="true"/>
                 </textElement>
                 <textFieldExpression><![CDATA[$F{status}.equalsIgnoreCase("ACTIVE") ? "Hoạt động" : "Ngừng bán"]]></textFieldExpression>
             </textField>
 
-            <textField>
-                <reportElement x="510" y="0" width="45" height="30" style="CellStyle"/>
-                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="9.5"/></textElement>
+            <textField textAdjust="StretchHeight">
+                <reportElement stretchType="ContainerHeight" x="510" y="0" width="45" height="30" style="CellStyle"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="10"/></textElement>
                 <textFieldExpression><![CDATA[$F{preparationMinutes}]]></textFieldExpression>
             </textField>
 
-            <textField>
-                <reportElement x="555" y="0" width="42" height="30" style="CellStyle"/>
+            <textField textAdjust="StretchHeight">
+                <reportElement stretchType="ContainerHeight" x="555" y="0" width="42" height="30" style="CellStyle"/>
                 <textElement textAlignment="Center" verticalAlignment="Middle">
                     <font size="9" isBold="true"/>
                 </textElement>
-                <textFieldExpression><![CDATA[$F{featured}.equalsIgnoreCase("YES") ? "✓" : "–"]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{featured}.equalsIgnoreCase("YES") ? "Có" : "Không"]]></textFieldExpression>
             </textField>
 
-            <textField>
-                <reportElement x="602" y="0" width="42" height="30" style="CellStyle"/>
+            <textField textAdjust="StretchHeight">
+                <reportElement stretchType="ContainerHeight" x="602" y="0" width="42" height="30" style="CellStyle"/>
                 <textElement textAlignment="Center" verticalAlignment="Middle">
                     <font size="9" isBold="true"/>
                 </textElement>
-                <textFieldExpression><![CDATA[$F{bestSeller}.equalsIgnoreCase("YES") ? "✓" : "–"]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{bestSeller}.equalsIgnoreCase("YES") ? "Có" : "Không"]]></textFieldExpression>
             </textField>
 
-            <textField isStretchWithOverflow="true">
-                <reportElement x="644" y="0" width="158" height="30" style="CellStyle"/>
+            <textField textAdjust="StretchHeight">
+                <reportElement stretchType="ContainerHeight" x="644" y="0" width="158" height="30" style="CellStyle"/>
                 <textElement verticalAlignment="Middle"><font size="9"/></textElement>
                 <textFieldExpression><![CDATA[$F{variants}]]></textFieldExpression>
             </textField>
@@ -251,13 +253,18 @@
             </line>
             <textField>
                 <reportElement x="0" y="3" width="400" height="15" style="Base" forecolor="#9CA3AF"/>
-                <textElement><font size="8" isItalic="true"/></textElement>
+                <textElement><font size="9" isItalic="true"/></textElement>
                 <textFieldExpression><![CDATA["Báo cáo danh sách sản phẩm"]]></textFieldExpression>
             </textField>
+            <textField>
+                <reportElement x="652" y="3" width="112" height="15" style="Base" forecolor="#6B7280"/>
+                <textElement textAlignment="Right"><font size="9"/></textElement>
+                <textFieldExpression><![CDATA["Trang " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
             <textField evaluationTime="Report">
-                <reportElement x="402" y="3" width="400" height="15" style="Base" forecolor="#6B7280"/>
-                <textElement textAlignment="Right"><font size="8"/></textElement>
-                <textFieldExpression><![CDATA["Trang " + $V{PAGE_NUMBER} + " / " + $V{PAGE_COUNT}]]></textFieldExpression>
+                <reportElement x="764" y="3" width="38" height="15" style="Base" forecolor="#6B7280"/>
+                <textElement><font size="9"/></textElement>
+                <textFieldExpression><![CDATA[" / " + $V{PAGE_NUMBER}]]></textFieldExpression>
             </textField>
         </band>
     </pageFooter>
@@ -270,7 +277,7 @@
             </line>
             <textField>
                 <reportElement x="0" y="6" width="400" height="20" style="Base"/>
-                <textElement verticalAlignment="Middle"><font size="9.5" isBold="true" isItalic="true"/></textElement>
+                <textElement verticalAlignment="Middle"><font size="10" isBold="true" isItalic="true"/></textElement>
                 <textFieldExpression><![CDATA["Tổng số dòng hiển thị: " + $V{rowCount}]]></textFieldExpression>
             </textField>
         </band>

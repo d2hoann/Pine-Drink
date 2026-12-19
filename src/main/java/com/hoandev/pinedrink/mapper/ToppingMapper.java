@@ -99,5 +99,8 @@ public class ToppingMapper {
         if (request.getGroupName() != null) {
             topping.setGroupName(request.getGroupName());
         }
+        if (request.getStatus() != null) {
+            topping.setStatus(request.getStatus().getValue());
+        }
     }
 }
