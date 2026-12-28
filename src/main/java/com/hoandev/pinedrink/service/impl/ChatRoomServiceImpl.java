@@ -23,7 +23,7 @@ import com.hoandev.pinedrink.service.AccessScopeService;
 import com.hoandev.pinedrink.service.ChatAccessService;
 import com.hoandev.pinedrink.service.ChatRoomService;
 import com.hoandev.pinedrink.utils.CodeGenerator;
-import lombok.NoArgsConstructor;
+import com.hoandev.pinedrink.utils.Constants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -80,7 +80,7 @@ public class ChatRoomServiceImpl implements ChatRoomService {
     @Transactional
     public ChatRoomResponse create(CreateChatRoomRequest request, String customerAccountId) {
         Branch branch = resolveConversationBranch(request);
-        return chatRoomRepository.findByCustomerAccountIdAndBranchIdAndStatus(customerAccountId, branch.getId(), "ACTIVE")
+        return chatRoomRepository.findByCustomerAccountIdAndBranchIdAndStatus(customerAccountId, branch.getId(), Constants.STATUS_ACTIVE)
                 .map(existingRoom -> chatMapper.toRoomResponse(refreshConversationMetadata(existingRoom, request)))
                 .orElseGet(() -> chatMapper.toRoomResponse(createNewRoom(request, customerAccountId, branch)));
     }
@@ -99,7 +99,7 @@ public class ChatRoomServiceImpl implements ChatRoomService {
     @Transactional(readOnly = true)
     public PageResponse<ChatRoomResponse> getMyRooms(String accountId, Pageable pageable) {
         Page<ChatRoom> rooms = chatRoomRepository
-                .findByCustomerAccountIdAndStatusOrderByLastMessageAtDescCreatedAtDesc(accountId, "ACTIVE", pageable);
+                .findByCustomerAccountIdAndStatusOrderByLastMessageAtDescCreatedAtDesc(accountId, Constants.STATUS_ACTIVE, pageable);
         List<ChatRoomResponse> content = rooms.getContent().stream()
                 .map(chatMapper::toRoomResponse)
                 .toList();
@@ -114,12 +114,12 @@ public class ChatRoomServiceImpl implements ChatRoomService {
         Page<ChatRoom> rooms;
         if (branchId != null && !branchId.isBlank()) {
             accessScopeService.assertCanAccessBranch(branchId);
-            rooms = chatRoomRepository.findByBranchIdAndStatusOrderByLastMessageAtDescCreatedAtDesc(branchId, "ACTIVE", pageable);
+            rooms = chatRoomRepository.findByBranchIdAndStatusOrderByLastMessageAtDescCreatedAtDesc(branchId, Constants.STATUS_ACTIVE, pageable);
         } else if (scope.fullAccess()) {
-            rooms = chatRoomRepository.findByStatusOrderByLastMessageAtDescCreatedAtDesc("ACTIVE", pageable);
+            rooms = chatRoomRepository.findByStatusOrderByLastMessageAtDescCreatedAtDesc(Constants.STATUS_ACTIVE, pageable);
         } else if (!scope.branchIds().isEmpty()) {
             String firstBranchId = scope.branchIds().iterator().next();
-            rooms = chatRoomRepository.findByBranchIdAndStatusOrderByLastMessageAtDescCreatedAtDesc(firstBranchId, "ACTIVE", pageable);
+            rooms = chatRoomRepository.findByBranchIdAndStatusOrderByLastMessageAtDescCreatedAtDesc(firstBranchId, Constants.STATUS_ACTIVE, pageable);
         } else {
             throw new BaseException(ErrorCode.AUTH_007);
         }
@@ -148,8 +148,7 @@ public class ChatRoomServiceImpl implements ChatRoomService {
         room.setTitle(request.title());
 
         if (request.orderId() != null && !request.orderId().isBlank()) {
-            Order order = orderRepository.findById(request.orderId())
-                    .orElseThrow(() -> new BaseException(ErrorCode.COM_005, "Order not found"));
+            Order order = getViewableOrder(request.orderId());
             room.setOrder(order);
         }
 
@@ -170,8 +169,7 @@ public class ChatRoomServiceImpl implements ChatRoomService {
                     .orElseThrow(() -> new BaseException(ErrorCode.BRANCH_001));
         }
         if (request.orderId() != null && !request.orderId().isBlank()) {
-            Order order = orderRepository.findById(request.orderId())
-                    .orElseThrow(() -> new BaseException(ErrorCode.COM_005, "Order not found"));
+            Order order = getViewableOrder(request.orderId());
             return order.getBranch();
         }
         throw new BaseException(ErrorCode.COM_004, "Branch or order is required to start a chat conversation");
@@ -191,8 +189,7 @@ public class ChatRoomServiceImpl implements ChatRoomService {
             changed = true;
         }
         if (room.getOrder() == null && request.orderId() != null && !request.orderId().isBlank()) {
-            Order order = orderRepository.findById(request.orderId())
-                    .orElseThrow(() -> new BaseException(ErrorCode.COM_005, "Order not found"));
+            Order order = getViewableOrder(request.orderId());
             room.setOrder(order);
             changed = true;
         }
@@ -219,6 +216,19 @@ public class ChatRoomServiceImpl implements ChatRoomService {
                 response
         );
         realtimePublishService.publishBranchChatRoomEvent(room.getBranch().getId(), event);
+    }
+
+    /**
+     * Lấy đơn hàng gắn với cuộc trò chuyện, chỉ nhận đơn người tạo được phép xem.
+     *
+     * @param orderId định danh đơn hàng
+     * @return đơn hàng đã kiểm tra quyền
+     */
+    private Order getViewableOrder(String orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new BaseException(ErrorCode.COM_005, "Order not found"));
+        accessScopeService.assertCanViewOrder(order);
+        return order;
     }
 
     /**

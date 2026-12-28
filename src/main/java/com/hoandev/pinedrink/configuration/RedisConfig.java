@@ -48,7 +48,7 @@ public class RedisConfig {
     /** Khởi tạo cấu hình Redis và chuẩn bị tham số kết nối. */
     @PostConstruct
     public void init() {
-        log.info("Redis password resolved: '{}' (blank={})", redisPassword, redisPassword == null || redisPassword.isBlank());
+        log.info("Redis password configured: {}", redisPassword != null && !redisPassword.isBlank());
     }
 
     /**

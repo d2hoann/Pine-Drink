@@ -1,5 +1,7 @@
 package com.hoandev.pinedrink.service.impl;
 
+import java.time.LocalDateTime;
+import com.hoandev.pinedrink.repository.RefreshTokenRepository;
 import com.hoandev.pinedrink.entity.Account;
 import com.hoandev.pinedrink.entity.CustomerProfile;
 import com.hoandev.pinedrink.entity.dto.request.Profile.ChangePasswordRequest;
@@ -37,6 +39,7 @@ public class ProfileServiceImpl implements ProfileService {
     private final PasswordEncoder passwordEncoder;
     private final FileStorageService fileStorageService;
     private final AuthMapper authMapper;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     /**
      * Khởi tạo thành phần xử lý hồ sơ cá nhân với các phụ thuộc cần dùng.
@@ -46,13 +49,15 @@ public class ProfileServiceImpl implements ProfileService {
      * @param passwordEncoder bộ băm và đối chiếu mật khẩu
      * @param fileStorageService dịch vụ lưu trữ tệp được sử dụng
      * @param authMapper bộ ánh xạ dữ liệu xác thực
+     * @param refreshTokenRepository repository truy cập refresh token
      */
-    public ProfileServiceImpl(AccountRepository accountRepository, CustomerProfileRepository customerProfileRepository, PasswordEncoder passwordEncoder, FileStorageService fileStorageService, AuthMapper authMapper) {
+    public ProfileServiceImpl(AccountRepository accountRepository, CustomerProfileRepository customerProfileRepository, PasswordEncoder passwordEncoder, FileStorageService fileStorageService, AuthMapper authMapper, RefreshTokenRepository refreshTokenRepository) {
         this.accountRepository = accountRepository;
         this.customerProfileRepository = customerProfileRepository;
         this.passwordEncoder = passwordEncoder;
         this.fileStorageService = fileStorageService;
         this.authMapper = authMapper;
+        this.refreshTokenRepository = refreshTokenRepository;
     }
 
     /**
@@ -85,10 +90,6 @@ public class ProfileServiceImpl implements ProfileService {
                 throw new BaseException(ErrorCode.AUTH_015);
             }
             account.setPhone(phone);
-        }
-
-        if (request.getAvatarUrl() != null) {
-            account.setAvatarUrl(request.getAvatarUrl().trim());
         }
 
         Account updatedAccount = accountRepository.save(account);
@@ -145,8 +146,12 @@ public class ProfileServiceImpl implements ProfileService {
         }
 
         // Update password
-        account.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        account.changePassword(passwordEncoder.encode(request.getNewPassword()));
         accountRepository.save(account);
+
+        // Đăng xuất các thiết bị khác, giữ lại phiên đang đổi mật khẩu.
+        String currentToken = request.getRefreshToken() == null ? "" : AuthServiceImpl.hashToken(request.getRefreshToken());
+        refreshTokenRepository.revokeOthers(account.getId(), currentToken, LocalDateTime.now());
 
         log.info("Password changed successfully for account: {}", account.getUsername());
     }
@@ -191,7 +196,7 @@ public class ProfileServiceImpl implements ProfileService {
         accountRepository.save(account);
 
         // Delete old avatar if exists
-        if (oldAvatarUrl != null && !oldAvatarUrl.isEmpty()) {
+        if (isOwnUploadedAvatar(oldAvatarUrl, newAvatarUrl, account.getId())) {
             fileStorageService.deleteFile(oldAvatarUrl);
         }
 
@@ -203,6 +208,20 @@ public class ProfileServiceImpl implements ProfileService {
                 .fileSize(file.getSize())
                 .contentType(file.getContentType())
                 .build();
+    }
+
+    /**
+     * Chỉ cho xóa tệp nằm trong thư mục avatar và không có tài khoản nào khác đang dùng.
+     *
+     * @param oldUrl đường dẫn avatar cũ
+     * @param newUrl đường dẫn avatar vừa tải lên, dùng để biết thư mục avatar
+     * @param accountId định danh tài khoản
+     * @return {@code true} nếu được phép xóa tệp cũ
+     */
+    private boolean isOwnUploadedAvatar(String oldUrl, String newUrl, String accountId) {
+        String folder = newUrl.substring(0, newUrl.lastIndexOf('/') + 1);
+        return oldUrl != null && oldUrl.startsWith(folder) && oldUrl.indexOf('/', folder.length()) < 0
+                && !accountRepository.existsByAvatarUrlAndIdNot(oldUrl, accountId);
     }
 
     /**

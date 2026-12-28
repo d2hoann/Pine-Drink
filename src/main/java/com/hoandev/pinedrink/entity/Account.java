@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.entity;
 
+import java.time.temporal.ChronoUnit;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -43,4 +44,17 @@ public class Account extends BaseEntity {
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
 
+    /** Token phát hành trước thời điểm này không còn hiệu lực. */
+    @Column(name = "password_changed_at")
+    private LocalDateTime passwordChangedAt;
+
+    /**
+     * Đổi mật khẩu và làm mất hiệu lực các token đã phát hành.
+     *
+     * @param encodedPassword mật khẩu đã mã hóa
+     */
+    public void changePassword(String encodedPassword) {
+        this.password = encodedPassword;
+        this.passwordChangedAt = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
+    }
 }

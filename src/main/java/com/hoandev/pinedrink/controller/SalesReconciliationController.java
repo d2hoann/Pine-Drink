@@ -6,7 +6,6 @@ import com.hoandev.pinedrink.entity.dto.request.Report.SubmitClosingRequest;
 import com.hoandev.pinedrink.entity.dto.response.BaseResponse;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.dto.response.Report.ReconciliationResponse;
-import com.hoandev.pinedrink.entity.enums.ReportFileFormat;
 import com.hoandev.pinedrink.entity.enums.ReportType;
 import com.hoandev.pinedrink.repository.result.ReconciliationPayment;
 import com.hoandev.pinedrink.security.UserPrincipal;
@@ -16,8 +15,6 @@ import com.hoandev.pinedrink.service.SalesReconciliationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -99,12 +96,7 @@ public class SalesReconciliationController {
             @AuthenticationPrincipal UserPrincipal user, @Valid @RequestBody CashClosingExportRequest request) {
         var plan = reportService.planExport(user.getId(), request);
         if (plan.file() != null) {
-            var file = plan.file();
-            MediaType type = file.format() == ReportFileFormat.PDF ? MediaType.APPLICATION_PDF
-                    : MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-            return ResponseEntity.ok().contentType(type)
-                    .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(file.filename()).build().toString())
-                    .body(file.content());
+            return ReportFileResponse.of(plan.file());
         }
         var job = new CreateReportJobRequest();
         job.setBranchId(request.branchId());

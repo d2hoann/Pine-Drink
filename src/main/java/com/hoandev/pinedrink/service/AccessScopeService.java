@@ -54,6 +54,13 @@ public interface AccessScopeService {
      */
     void assertCanViewOrder(Order order);
     /**
+     * Đảm bảo tài khoản được chỉ định có thể xem đơn hàng.
+     *
+     * @param order đơn hàng được kiểm tra
+     * @param accountId định danh tài khoản cần kiểm tra
+     */
+    void assertCanViewOrder(Order order, String accountId);
+    /**
      * Đảm bảo tài khoản hiện tại có thể quản lý (tạo/cập nhật/xóa) dữ liệu trong chi nhánh được chỉ định.
      *
      * @param branchId định danh chi nhánh

@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.repository;
 
+import org.springframework.data.jpa.repository.Modifying;
 import com.hoandev.pinedrink.entity.Voucher;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
@@ -75,4 +76,13 @@ public interface VoucherRepository extends JpaRepository<Voucher, String> {
                          @Param("branchId") String branchId,
                          @Param("activeAt") java.time.LocalDateTime activeAt,
                          Pageable pageable);
+
+    /**
+     * Trả lại một lượt dùng voucher.
+     *
+     * @param voucherId định danh voucher
+     */
+    @Modifying
+    @Query("UPDATE Voucher v SET v.usedCount = v.usedCount - 1 WHERE v.id = :voucherId AND v.usedCount > 0")
+    void decreaseUsedCount(@Param("voucherId") String voucherId);
 }

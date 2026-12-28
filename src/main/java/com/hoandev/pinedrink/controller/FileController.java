@@ -4,6 +4,7 @@ import com.hoandev.pinedrink.entity.enums.FileVisibility;
 import com.hoandev.pinedrink.exception.BaseException;
 import com.hoandev.pinedrink.exception.ErrorCode;
 import com.hoandev.pinedrink.service.FileStorageService;
+import com.hoandev.pinedrink.utils.Constants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
@@ -85,7 +86,7 @@ public class FileController {
             case "gif" -> "image/gif";
             case "webp" -> "image/webp";
             case "pdf" -> "application/pdf";
-            case "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            case "xlsx" -> Constants.XLSX_CONTENT_TYPE;
             case "xls" -> "application/vnd.ms-excel";
             case "csv" -> "text/csv";
             case "txt" -> "text/plain";

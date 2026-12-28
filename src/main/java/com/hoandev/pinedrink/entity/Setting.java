@@ -1,5 +1,7 @@
 package com.hoandev.pinedrink.entity;
 
+import com.hoandev.pinedrink.utils.Constants;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -12,7 +14,7 @@ import lombok.Setter;
 public class Setting extends BaseEntity {
 
     @Column(name = "scope_type", nullable = false)
-    private String scopeType = "SYSTEM";
+    private String scopeType = Constants.SCOPE_SYSTEM;
 
     @Column(name = "config_key", nullable = false)
     private String configKey;

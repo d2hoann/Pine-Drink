@@ -14,6 +14,18 @@ public class OrderListItemResponse {
     private String orderCode;
     private String status;
     private String customerName;
+
+    /** Số điện thoại người nhận. */
+    private String customerPhone;
+
+    /** Định danh chi nhánh. */
+    private String branchId;
+
+    /** Tên chi nhánh. */
+    private String branchName;
+
+    /** Phương thức thanh toán. */
+    private String paymentMethod;
     private String orderType;
     private String paymentStatus;
     private BigDecimal totalAmount;

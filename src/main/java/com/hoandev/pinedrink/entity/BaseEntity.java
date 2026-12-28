@@ -1,5 +1,7 @@
 package com.hoandev.pinedrink.entity;
 
+import com.hoandev.pinedrink.utils.Constants;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
@@ -24,7 +26,7 @@ public abstract class BaseEntity {
     private String id;
 
     @Column(name = "status", nullable = false, columnDefinition = "VARCHAR(30)")
-    private String status = "ACTIVE";
+    private String status = Constants.STATUS_ACTIVE;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

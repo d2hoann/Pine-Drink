@@ -1,5 +1,16 @@
 package com.hoandev.pinedrink.service.impl;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Page;
+import com.hoandev.pinedrink.entity.enums.PayrollPaymentStatus;
+import com.hoandev.pinedrink.entity.enums.PeriodListType;
+import com.hoandev.pinedrink.entity.dto.response.PageResponse;
+import com.hoandev.pinedrink.entity.dto.request.Attendance.PeriodListRequest;
+import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendancePeriodOverviewResponse.PayrollTotals;
+import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendancePeriodOverviewResponse.AttendanceTotals;
+import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendancePeriodOverviewResponse;
+import java.util.function.Predicate;
 import com.hoandev.pinedrink.entity.Account;
 import com.hoandev.pinedrink.entity.AttendanceEmployee;
 import com.hoandev.pinedrink.entity.AttendanceEmployeeRate;
@@ -81,15 +92,16 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import static com.hoandev.pinedrink.utils.Constants.ATTENDANCE_MANAGE;
+import static com.hoandev.pinedrink.utils.Constants.ATTENDANCE_VIEW;
+import static com.hoandev.pinedrink.utils.Constants.PAYROLL_MANAGE;
+import static com.hoandev.pinedrink.utils.Constants.PAYROLL_VIEW;
+
 /** Lưu công và sinh lương trong giao dịch, dùng khóa kỳ công để tuần tự hóa thao tác ghi. */
 @Service
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class AttendancePayrollServiceImpl implements AttendancePayrollService {
 
-    private static final String ATTENDANCE_VIEW = "ATTENDANCE_VIEW";
-    private static final String ATTENDANCE_MANAGE = "ATTENDANCE_MANAGE";
-    private static final String PAYROLL_VIEW = "PAYROLL_VIEW";
-    private static final String PAYROLL_MANAGE = "PAYROLL_MANAGE";
     private static final List<String> PERMISSIONS = List.of(ATTENDANCE_VIEW, ATTENDANCE_MANAGE, PAYROLL_VIEW, PAYROLL_MANAGE);
 
     private final AccessScopeService accessScopeService;
@@ -192,6 +204,123 @@ public class AttendancePayrollServiceImpl implements AttendancePayrollService {
                 ? symbolRepository.findByBranchIdOrderByCode(branchId).stream().map(mapper::toSymbolResponse).toList()
                 : List.of();
         return new AttendanceSetupResponse(employees, shifts, accounts, rates, symbols);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<AttendancePeriodOverviewResponse> periods(String actor, PeriodListRequest request) {
+        String branchId = isBlank(request.branchId()) ? null : request.branchId();
+        Map<String, List<String>> permissions = accessScopeService.resolveBranchPermissions(actor, branchId, PERMISSIONS);
+        List<String> branchIds = permissions.entrySet().stream()
+                .filter(entry -> request.type() == PeriodListType.ATTENDANCE
+                        ? canViewAttendance(entry.getValue()) : canViewPayroll(entry.getValue()))
+                .map(Map.Entry::getKey).toList();
+        if (branchId != null && branchIds.isEmpty()) {
+            throw new AccessDeniedException("Không có quyền tại chi nhánh.");
+        }
+        LocalDate from = isBlank(request.from()) ? LocalDate.of(1900, 1, 1) : parseMonth(request.from());
+        LocalDate to = isBlank(request.to()) ? LocalDate.of(9999, 12, 1) : parseMonth(request.to());
+        if (from.isAfter(to)) {
+            throw invalid("Tháng bắt đầu phải trước hoặc cùng tháng kết thúc.");
+        }
+        Page<AttendancePeriod> periods = findPeriods(request, branchIds, from, to);
+        // Chỉ đọc số liệu của phần công hoặc phần lương mà người xem có quyền tại chi nhánh.
+        Map<String, AttendanceTotals> attendance = attendanceTotals(periodIds(periods.getContent(),
+                period -> canViewAttendance(permissions.get(period.getBranch().getId()))));
+        Map<String, PayrollTotals> payrolls = payrollTotals(periodIds(periods.getContent(),
+                period -> canViewPayroll(permissions.get(period.getBranch().getId()))));
+        return PageResponse.from(periods.map(period -> {
+            boolean attendanceVisible = canViewAttendance(permissions.get(period.getBranch().getId()));
+            return mapper.toPeriodOverview(period,
+                    attendanceVisible ? attendance.getOrDefault(period.getId(), AttendanceTotals.EMPTY) : null,
+                    payrolls.get(period.getId()));
+        }));
+    }
+
+    /**
+     * Đọc một trang danh sách kỳ công ứng với loại danh sách.
+     *
+     * @param request loại danh sách, trạng thái và trang cần đọc
+     * @param branchIds các chi nhánh được phép xem
+     * @param from tháng đầu
+     * @param to tháng cuối
+     * @return trang danh sách kỳ công
+     */
+    private Page<AttendancePeriod> findPeriods(PeriodListRequest request, List<String> branchIds, LocalDate from, LocalDate to) {
+        Pageable pageable = PageRequest.of(request.page(), request.size());
+        if (branchIds.isEmpty()) {
+            return Page.empty(pageable);
+        }
+        return switch (request.type()) {
+            case ATTENDANCE -> periodRepository.findAttendancePage(branchIds, from, to,
+                    parseStatus(AttendancePeriodStatus.class, request.status()), pageable);
+            case PAYROLL -> periodRepository.findPayrollPage(branchIds, from, to,
+                    parseStatus(PayrollStatus.class, request.status()), pageable);
+            case PAYMENT -> {
+                PayrollPaymentStatus status = parseStatus(PayrollPaymentStatus.class, request.status());
+                yield periodRepository.findPaymentPage(branchIds, from, to, status == null ? null : status.name(), pageable);
+            }
+            case PAYROLL_PENDING -> periodRepository.findPendingPayrollPage(branchIds, from, to, pageable);
+        };
+    }
+
+    private static <T extends Enum<T>> T parseStatus(Class<T> type, String status) {
+        if (isBlank(status)) {
+            return null;
+        }
+        try {
+            return Enum.valueOf(type, status);
+        } catch (IllegalArgumentException ex) {
+            throw invalid("Trạng thái cần lọc không hợp lệ.");
+        }
+    }
+
+    private static List<String> periodIds(List<AttendancePeriod> periods, Predicate<AttendancePeriod> visible) {
+        return periods.stream().filter(visible).map(AttendancePeriod::getId).toList();
+    }
+
+    /**
+     * Đọc số liệu công cộng dồn của các kỳ.
+     *
+     * @param periodIds định danh các kỳ công
+     * @return số liệu công theo định danh kỳ
+     */
+    private Map<String, AttendanceTotals> attendanceTotals(List<String> periodIds) {
+        if (periodIds.isEmpty()) {
+            return Map.of();
+        }
+        return entryRepository.sumByPeriodIds(periodIds).stream().collect(Collectors.toMap(
+                AttendanceEntryRepository.PeriodTotals::getPeriodId,
+                row -> new AttendanceTotals(row.getEmployees(), row.getShifts(), row.getAbsentShifts(),
+                        row.getWorkMinutes(), row.getPaidMinutes(), row.getOvertimeMinutes())));
+    }
+
+    /**
+     * Đọc bảng lương của các kỳ cùng số tiền phải trả và đã trả.
+     *
+     * @param periodIds định danh các kỳ công
+     * @return bảng lương theo định danh kỳ
+     */
+    private Map<String, PayrollTotals> payrollTotals(List<String> periodIds) {
+        List<Payroll> payrolls = periodIds.isEmpty() ? List.of() : payrollRepository.findByPeriodIds(periodIds);
+        if (payrolls.isEmpty()) {
+            return Map.of();
+        }
+        List<String> payrollIds = payrolls.stream().map(Payroll::getId).toList();
+        Map<String, PayrollLineRepository.PayrollTotal> totals = payrollLineRepository.sumByPayrollIds(payrollIds).stream()
+                .collect(Collectors.toMap(PayrollLineRepository.PayrollTotal::getPayrollId, Function.identity()));
+        Map<String, BigDecimal> paid = payrollPaymentRepository.sumByPayrollIds(payrollIds).stream().collect(Collectors.toMap(
+                PayrollPaymentRepository.PayrollPaid::getPayrollId, PayrollPaymentRepository.PayrollPaid::getAmount));
+        return payrolls.stream().collect(Collectors.toMap(payroll -> payroll.getPeriod().getId(), payroll -> {
+            PayrollLineRepository.PayrollTotal total = totals.get(payroll.getId());
+            return mapper.toPayrollTotals(payroll, total == null ? 0 : total.getEmployees(),
+                    total == null ? BigDecimal.ZERO : total.getTotal(), paid.getOrDefault(payroll.getId(), BigDecimal.ZERO));
+        }));
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     /** {@inheritDoc} */

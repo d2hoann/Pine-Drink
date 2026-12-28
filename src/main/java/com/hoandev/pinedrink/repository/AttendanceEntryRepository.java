@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.repository;
 
+import java.util.Collection;
 import com.hoandev.pinedrink.entity.AttendanceEntry;
 import com.hoandev.pinedrink.repository.result.AttendanceSummaryResult;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -58,6 +59,34 @@ public interface AttendanceEntryRepository extends JpaRepository<AttendanceEntry
      * @return {@code true} nếu có bản ghi thỏa điều kiện
      */
     boolean existsByPeriodId(String periodId);
+
+    /**
+     * Cộng dồn số liệu công theo từng kỳ.
+     *
+     * @param periodIds định danh các kỳ công
+     * @return số liệu của những kỳ đã có dòng công
+     */
+    @Query("""
+            select e.period.id as periodId, count(distinct e.employee.id) as employees, count(e.id) as shifts,
+                   sum(case when e.status = com.hoandev.pinedrink.entity.enums.AttendanceEntryStatus.ABSENT then 1 else 0 end) as absentShifts,
+                   sum(e.workMinutes) as workMinutes, sum(e.paidMinutes) as paidMinutes,
+                   sum(e.overtimeMinutes) as overtimeMinutes
+            from AttendanceEntry e
+            where e.period.id in :periodIds
+            group by e.period.id
+            """)
+    List<PeriodTotals> sumByPeriodIds(Collection<String> periodIds);
+
+    /** Số liệu công cộng dồn của một kỳ. */
+    interface PeriodTotals {
+        String getPeriodId();
+        long getEmployees();
+        long getShifts();
+        long getAbsentShifts();
+        long getWorkMinutes();
+        long getPaidMinutes();
+        long getOvertimeMinutes();
+    }
 
     /**
      * Tổng hợp chỉ số công, phút hưởng lương và tăng ca theo từng nhân viên trong kỳ.

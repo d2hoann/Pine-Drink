@@ -106,10 +106,16 @@ public class AccessScopeServiceImpl implements AccessScopeService {
 
     /** {@inheritDoc} */
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, noRollbackFor = BaseException.class)
     public void assertCanViewOrder(Order order) {
-        UserPrincipal principal = getCurrentPrincipal();
-        AccessScopeContext scope = resolveScopeByAccountId(principal.getId());
+        assertCanViewOrder(order, getCurrentPrincipal().getId());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(readOnly = true, noRollbackFor = BaseException.class)
+    public void assertCanViewOrder(Order order, String accountId) {
+        AccessScopeContext scope = resolveScopeByAccountId(accountId);
 
         if (scope.fullAccess()) {
             return;
@@ -121,7 +127,7 @@ public class AccessScopeServiceImpl implements AccessScopeService {
             return;
         }
 
-        if (isOwnOrder(order, principal)) {
+        if (isOwnOrder(order, accountId)) {
             return;
         }
 
@@ -208,11 +214,11 @@ public class AccessScopeServiceImpl implements AccessScopeService {
      * Kiểm tra điều kiện Own đơn hàng.
      *
      * @param order đơn hàng
-     * @param principal danh tính đã xác thực của người thao tác
+     * @param accountId định danh tài khoản
      * @return {@code true} nếu điều kiện kiểm tra được đáp ứng
      */
-    private boolean isOwnOrder(Order order, UserPrincipal principal) {
-        return customerProfileRepository.findByAccountId(principal.getId())
+    private boolean isOwnOrder(Order order, String accountId) {
+        return customerProfileRepository.findByAccountId(accountId)
                 .map(CustomerProfile::getId)
                 .filter(customerId -> order.getCustomer() != null && customerId.equals(order.getCustomer().getId()))
                 .isPresent();
@@ -225,8 +231,11 @@ public class AccessScopeServiceImpl implements AccessScopeService {
      * @return ngữ cảnh phân quyền sau khi xử lý
      */
     private AccessScopeContext resolveAccessScope(String accountId) {
-        List<AccountRoleAssignment> assignments = assignmentRepository.findActiveAssignmentsByAccountId(
-                accountId, LocalDateTime.now());
+        // Khách hàng được gán phạm vi SYSTEM khi đăng ký nhưng không có quyền nhân sự ở chi nhánh nào.
+        List<AccountRoleAssignment> assignments = assignmentRepository
+                .findActiveAssignmentsByAccountId(accountId, LocalDateTime.now()).stream()
+                .filter(assignment -> !Constants.ROLE_CUSTOMER.equals(assignment.getRole().getCode()))
+                .toList();
 
         boolean fullAccess = assignments.stream().anyMatch(assignment ->
                 Constants.SCOPE_SYSTEM.equals(assignment.getScope().getScopeType())

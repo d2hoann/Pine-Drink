@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.service.impl;
 
+import com.hoandev.pinedrink.repository.result.SalesDetailReportResult;
 import com.hoandev.pinedrink.entity.dto.report.ProductCatalogReportDto;
 import com.hoandev.pinedrink.entity.dto.report.SalesDetailReportDto;
 import com.hoandev.pinedrink.entity.dto.report.CashClosingReportDto;
@@ -58,6 +59,12 @@ public class JasperReportServiceImpl implements JasperReportService {
         params.put("generatedAt", data.getGeneratedAt());
         params.put("totalRows", data.getTotalRows());
         params.put("reportTotal", data.getReportTotal());
+        if (!data.getItems().isEmpty()) {
+            SalesDetailReportResult totals = data.getItems().get(0);
+            params.put("discountTotal", totals.getDiscountTotal());
+            params.put("deliveryTotal", totals.getDeliveryTotal());
+            params.put("netTotal", totals.getNetTotal());
+        }
         return generateTable("reports/sales-detail.jrxml", params, data.getItems(), format);
     }
 
@@ -69,7 +76,9 @@ public class JasperReportServiceImpl implements JasperReportService {
         return generateTable("reports/cash-closing.jrxml", params, data.rows(), format);
     }
 
-    private byte[] generateTable(String template, Map<String, Object> params, Collection<?> rows, ReportFileFormat format) {
+    /** {@inheritDoc} */
+    @Override
+    public byte[] generateTable(String template, Map<String, Object> params, Collection<?> rows, ReportFileFormat format) {
         params.put(JRParameter.IS_IGNORE_PAGINATION, format == ReportFileFormat.XLSX);
         JasperPrint print = fill(template, params, rows);
         return switch (format) {

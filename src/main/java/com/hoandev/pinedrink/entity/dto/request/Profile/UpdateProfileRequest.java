@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.entity.dto.request.Profile;
 
+import com.hoandev.pinedrink.utils.Constants;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -22,11 +23,8 @@ public class UpdateProfileRequest {
     @Size(min = 2, max = 150, message = "Full name must be between 2 and 150 characters")
     private String fullName;
 
-    @Pattern(regexp = "^[0-9]{10,20}$", message = "Phone must be between 10 and 20 digits")
+    @Pattern(regexp = Constants.PHONE_PATTERN, message = Constants.PHONE_MESSAGE)
     private String phone;
-
-    @Size(max = 500, message = "Avatar URL must not exceed 500 characters")
-    private String avatarUrl;
 
     @Past(message = "Date of birth must be in the past")
     private LocalDate dateOfBirth;

@@ -19,4 +19,13 @@ public record AccessScopeContext(
         boolean fullAccess,
         Set<String> branchIds
 ) {
+
+    /**
+     * Cho biết tài khoản không có phạm vi nhân sự nào, ví dụ khách hàng.
+     *
+     * @return {@code true} nếu tài khoản không quản lý chi nhánh nào
+     */
+    public boolean hasNoStaffScope() {
+        return !fullAccess && branchIds.isEmpty();
+    }
 }

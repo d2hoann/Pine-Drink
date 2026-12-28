@@ -1,5 +1,9 @@
 package com.hoandev.pinedrink.service;
 
+import com.hoandev.pinedrink.entity.dto.report.GeneratedReportFile;
+import com.hoandev.pinedrink.entity.dto.request.Report.ProductReportRequest;
+import java.util.Optional;
+
 /**
  * Service chịu trách nhiệm thực thi các job xuất báo cáo.
  * <p>
@@ -19,4 +23,12 @@ public interface ReportExportService {
      * @param jobId mã định danh của job xuất báo cáo
      */
     void export(String jobId);
+
+    /**
+     * Xuất báo cáo sản phẩm ngay khi số dòng dưới ngưỡng chạy nền.
+     *
+     * @param request bộ lọc báo cáo
+     * @return tệp PDF, hoặc rỗng khi cần chuyển sang chạy nền
+     */
+    Optional<GeneratedReportFile> exportProductCatalogIfSmall(ProductReportRequest request);
 }

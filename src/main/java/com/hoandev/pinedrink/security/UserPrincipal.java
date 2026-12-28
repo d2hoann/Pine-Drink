@@ -1,7 +1,7 @@
 package com.hoandev.pinedrink.security;
 
+import com.hoandev.pinedrink.utils.Constants;
 import lombok.Getter;
-import lombok.Setter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
@@ -104,6 +104,6 @@ public class UserPrincipal implements UserDetails {
     /** {@inheritDoc} */
     @Override
     public boolean isEnabled() {
-        return "ACTIVE".equals(status);
+        return Constants.STATUS_ACTIVE.equals(status);
     }
 }

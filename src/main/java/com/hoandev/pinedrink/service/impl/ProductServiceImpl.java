@@ -106,13 +106,20 @@ public class ProductServiceImpl implements ProductService {
         accessScopeService.assertSystemAccess();
         Product product = getProductOrThrow(id);
         String oldImageUrl = product.getImageUrl();
+        String oldStatus = product.getStatus();
         if (request.getCategoryId() != null) {
             Category category = categoryRepository.findById(request.getCategoryId())
                     .orElseThrow(() -> new BaseException(ErrorCode.PRODUCT_004));
             validateActiveCategory(category);
+            if (!category.getId().equals(product.getCategory().getId())) {
+                product.setDisabledByCategory(false);
+            }
             product.setCategory(category);
         }
         productMapper.updateEntity(product, request);
+        if (!oldStatus.equals(product.getStatus())) {
+            product.setDisabledByCategory(false);
+        }
         if (request.getStatus() != null && ProductStatus.ACTIVE == request.getStatus()) {
             validateActiveCategory(product.getCategory());
         }

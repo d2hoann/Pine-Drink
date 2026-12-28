@@ -11,6 +11,7 @@ import com.hoandev.pinedrink.entity.enums.ReportFileFormat;
 import com.hoandev.pinedrink.entity.enums.ReportType;
 import com.hoandev.pinedrink.security.UserPrincipal;
 import com.hoandev.pinedrink.service.ReportJobService;
+import com.hoandev.pinedrink.utils.Constants;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Pageable;
@@ -38,8 +39,7 @@ import java.time.LocalDate;
 @RestController
 @RequestMapping("/api/v1/reports/jobs")
 public class ReportJobController {
-    private static final MediaType XLSX_MEDIA_TYPE = MediaType.parseMediaType(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    private static final MediaType XLSX_MEDIA_TYPE = MediaType.parseMediaType(Constants.XLSX_CONTENT_TYPE);
 
     private final ReportJobService reportJobService;
 

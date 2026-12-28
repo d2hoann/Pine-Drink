@@ -2,6 +2,7 @@ package com.hoandev.pinedrink.controller;
 
 import com.hoandev.pinedrink.entity.CustomerProfile;
 import com.hoandev.pinedrink.entity.dto.request.CartItem.AddCartItemRequest;
+import com.hoandev.pinedrink.entity.dto.request.CartItem.UpdateCartItemRequest;
 import com.hoandev.pinedrink.entity.dto.response.BaseResponse;
 import com.hoandev.pinedrink.entity.dto.response.CartItem.CartResponse;
 import com.hoandev.pinedrink.exception.BaseException;
@@ -17,6 +18,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -81,6 +83,24 @@ public class CartController {
         CartResponse response = cartService.addItemToCart(customer.getId(), request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(BaseResponse.success(response, "Cart item added successfully"));
+    }
+
+    /**
+     * Đổi số lượng một mặt hàng trong giỏ.
+     *
+     * @param principal danh tính đã xác thực của người thao tác
+     * @param itemId định danh mặt hàng trong giỏ
+     * @param request số lượng mới
+     * @return phản hồi HTTP chứa giỏ hàng sau khi cập nhật
+     */
+    @PatchMapping("/items/{itemId}")
+    public ResponseEntity<BaseResponse<CartResponse>> updateItemQuantity(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable String itemId,
+            @Valid @RequestBody UpdateCartItemRequest request) {
+        CustomerProfile customer = getCurrentCustomer(principal);
+        CartResponse response = cartService.updateItemQuantity(customer.getId(), itemId, request.getQuantity());
+        return ResponseEntity.ok(BaseResponse.success(response, "Cart item updated successfully"));
     }
 
     /**

@@ -1,5 +1,7 @@
 package com.hoandev.pinedrink.exception;
 
+import java.util.Set;
+import java.util.EnumSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -24,6 +26,10 @@ import java.util.List;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    /** Các mã có thông điệp viết riêng cho người dùng, được trả nguyên văn để họ biết cần sửa gì. */
+    private static final Set<ErrorCode> DETAILED_CODES = EnumSet.of(
+            ErrorCode.ATTENDANCE_400, ErrorCode.ATTENDANCE_404, ErrorCode.ATTENDANCE_409, ErrorCode.ORDER_005,
+            ErrorCode.RECONCILIATION_400, ErrorCode.RECONCILIATION_404, ErrorCode.RECONCILIATION_409);
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
@@ -76,9 +82,7 @@ public class GlobalExceptionHandler {
     ResponseEntity<ErrorResponse> handleBaseException(BaseException ex) {
         ErrorCode errorCode = ex.getErrorCode();
         HttpStatus status = resolveHttpStatus(errorCode);
-        // Attendance services use validated business messages so the user can correct the entry.
-        String message = errorCode == ErrorCode.ATTENDANCE_400 || errorCode == ErrorCode.ATTENDANCE_404
-                || errorCode == ErrorCode.ATTENDANCE_409 ? ex.getMessage() : errorCode.getMessage();
+        String message = DETAILED_CODES.contains(errorCode) ? ex.getMessage() : errorCode.getMessage();
         return build(status, errorCode, message, null, null);
     }
 
@@ -129,8 +133,9 @@ public class GlobalExceptionHandler {
      */
     private HttpStatus resolveHttpStatus(ErrorCode errorCode) {
         if (errorCode == null) return HttpStatus.BAD_REQUEST;
-        if (errorCode == ErrorCode.ATTENDANCE_404) return HttpStatus.NOT_FOUND;
-        if (errorCode == ErrorCode.ATTENDANCE_409 || errorCode == ErrorCode.COM_006) return HttpStatus.CONFLICT;
+        if (errorCode == ErrorCode.ATTENDANCE_404 || errorCode == ErrorCode.RECONCILIATION_404) return HttpStatus.NOT_FOUND;
+        if (errorCode == ErrorCode.ATTENDANCE_409 || errorCode == ErrorCode.RECONCILIATION_409
+                || errorCode == ErrorCode.COM_006) return HttpStatus.CONFLICT;
         String code = errorCode.getCode();
         if (code.startsWith("AUTH_")) {
             if (code.equals("AUTH_GOOGLE_004")) return HttpStatus.CONFLICT;

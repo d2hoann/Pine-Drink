@@ -95,7 +95,7 @@ public class SalesReconciliationServiceImpl implements SalesReconciliationServic
         checkEditable(closing, request.version());
         var totals = reconciliationQuery.findTotals(branchId, date);
         if (!basisToken(totals).equals(request.basisToken())) {
-            throw new BaseException(ErrorCode.COM_006, STALE);
+            throw new BaseException(ErrorCode.RECONCILIATION_409, STALE);
         }
 
         var byChannel = totals.stream().collect(Collectors.toMap(ReconciliationTotal::channel, total -> total));
@@ -108,7 +108,7 @@ public class SalesReconciliationServiceImpl implements SalesReconciliationServic
                 continue;
             }
             if (actual == null) {
-                throw new BaseException(ErrorCode.COM_003, "Vui lòng nhập số thực nhận cho kênh " + channel.getLabel());
+                throw new BaseException(ErrorCode.RECONCILIATION_400, "Vui lòng nhập số thực nhận cho kênh " + channel.getLabel());
             }
             BigDecimal paid = total == null ? BigDecimal.ZERO : total.paidAmount();
             BigDecimal expected = channel == CASH ? paid.add(request.openingCash()) : paid;
@@ -117,7 +117,7 @@ public class SalesReconciliationServiceImpl implements SalesReconciliationServic
         }
         String note = request.note() == null ? "" : request.note().strip();
         if (note.isEmpty() && amounts.stream().anyMatch(row -> row.difference().signum() != 0)) {
-            throw new BaseException(ErrorCode.COM_003, "Vui lòng ghi lý do chênh lệch trước khi gửi duyệt.");
+            throw new BaseException(ErrorCode.RECONCILIATION_400, "Vui lòng ghi lý do chênh lệch trước khi gửi duyệt.");
         }
 
         if (closing.getId() == null) {
@@ -142,10 +142,10 @@ public class SalesReconciliationServiceImpl implements SalesReconciliationServic
         requirePermission(actor, branchId, RECONCILIATION_APPROVE);
         validateDate(date);
         var closing = closingRepository.findByBranchIdAndBusinessDate(branchId, date)
-                .orElseThrow(() -> new BaseException(ErrorCode.COM_005, "Chưa có phiếu chốt quỹ để duyệt."));
+                .orElseThrow(() -> new BaseException(ErrorCode.RECONCILIATION_404, "Chưa có phiếu chốt quỹ để duyệt."));
         checkEditable(closing, version);
         if (!sameTransactions(closing, reconciliationQuery.findTotals(branchId, date))) {
-            throw new BaseException(ErrorCode.COM_006, "Giao dịch trong ngày đã thay đổi. Cần cập nhật và gửi duyệt lại.");
+            throw new BaseException(ErrorCode.RECONCILIATION_409, "Giao dịch trong ngày đã thay đổi. Cần cập nhật và gửi duyệt lại.");
         }
         closing.setStatus(APPROVED);
         closing.setApprovedAt(LocalDateTime.now());
@@ -166,7 +166,7 @@ public class SalesReconciliationServiceImpl implements SalesReconciliationServic
     @Override
     public void requirePermission(String actor, String branchId, String permission) {
         if (branchId == null || branchId.isBlank()) {
-            throw new BaseException(ErrorCode.COM_003, "Vui lòng chọn chi nhánh.");
+            throw new BaseException(ErrorCode.RECONCILIATION_400, "Vui lòng chọn chi nhánh.");
         }
         var permissions = accessScopeService.resolveBranchPermissions(actor, branchId, PERMISSIONS)
                 .getOrDefault(branchId, List.of());
@@ -178,13 +178,13 @@ public class SalesReconciliationServiceImpl implements SalesReconciliationServic
     static void validateRange(LocalDate from, LocalDate to) {
         validateDate(to);
         if (from == null || from.isAfter(to) || from.plusDays(365).isBefore(to)) {
-            throw new BaseException(ErrorCode.COM_003, "Chọn khoảng ngày hợp lệ, tối đa 366 ngày.");
+            throw new BaseException(ErrorCode.RECONCILIATION_400, "Chọn khoảng ngày hợp lệ, tối đa 366 ngày.");
         }
     }
 
     private static void validateDate(LocalDate date) {
         if (date == null || date.isAfter(LocalDate.now())) {
-            throw new BaseException(ErrorCode.COM_003, "Ngày đối soát phải từ hôm nay trở về trước.");
+            throw new BaseException(ErrorCode.RECONCILIATION_400, "Ngày đối soát phải từ hôm nay trở về trước.");
         }
     }
 
@@ -197,10 +197,10 @@ public class SalesReconciliationServiceImpl implements SalesReconciliationServic
 
     private void checkEditable(CashClosing closing, Long version) {
         if (APPROVED.equals(closing.getStatus())) {
-            throw new BaseException(ErrorCode.COM_006, "Phiếu đã duyệt và đã khóa số liệu.");
+            throw new BaseException(ErrorCode.RECONCILIATION_409, "Phiếu đã duyệt và đã khóa số liệu.");
         }
         if (!Objects.equals(closing.getVersion(), version)) {
-            throw new BaseException(ErrorCode.COM_006, STALE);
+            throw new BaseException(ErrorCode.RECONCILIATION_409, STALE);
         }
     }
 
@@ -209,10 +209,10 @@ public class SalesReconciliationServiceImpl implements SalesReconciliationServic
         try {
             return closingRepository.saveAndFlush(closing);
         } catch (OptimisticLockingFailureException e) {
-            throw new BaseException(ErrorCode.COM_006, STALE);
+            throw new BaseException(ErrorCode.RECONCILIATION_409, STALE);
         } catch (DataIntegrityViolationException e) {
             if (creating && e.getMostSpecificCause() instanceof java.sql.SQLException sql && sql.getErrorCode() == 1062) {
-                throw new BaseException(ErrorCode.COM_006, STALE);
+                throw new BaseException(ErrorCode.RECONCILIATION_409, STALE);
             }
             throw e;
         }

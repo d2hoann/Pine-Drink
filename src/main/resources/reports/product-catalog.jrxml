@@ -204,7 +204,7 @@ chạy]]></text>
             <textField textAdjust="StretchHeight" pattern="#,##0">
                 <reportElement stretchType="ContainerHeight" x="355" y="0" width="85" height="30" style="CellStyle"/>
                 <textElement textAlignment="Right" verticalAlignment="Middle"><font size="10" isBold="true"/></textElement>
-                <textFieldExpression><![CDATA[$F{basePrice} + " đ"]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{basePrice}]]></textFieldExpression>
             </textField>
 
             <textField textAdjust="StretchHeight">
@@ -212,7 +212,7 @@ chạy]]></text>
                 <textElement textAlignment="Center" verticalAlignment="Middle">
                     <font size="10" isBold="true"/>
                 </textElement>
-                <textFieldExpression><![CDATA[$F{status}.equalsIgnoreCase("ACTIVE") ? "Hoạt động" : "Ngừng bán"]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{status}]]></textFieldExpression>
             </textField>
 
             <textField textAdjust="StretchHeight">
@@ -226,7 +226,7 @@ chạy]]></text>
                 <textElement textAlignment="Center" verticalAlignment="Middle">
                     <font size="9" isBold="true"/>
                 </textElement>
-                <textFieldExpression><![CDATA[$F{featured}.equalsIgnoreCase("YES") ? "Có" : "Không"]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{featured}]]></textFieldExpression>
             </textField>
 
             <textField textAdjust="StretchHeight">
@@ -234,7 +234,7 @@ chạy]]></text>
                 <textElement textAlignment="Center" verticalAlignment="Middle">
                     <font size="9" isBold="true"/>
                 </textElement>
-                <textFieldExpression><![CDATA[$F{bestSeller}.equalsIgnoreCase("YES") ? "Có" : "Không"]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{bestSeller}]]></textFieldExpression>
             </textField>
 
             <textField textAdjust="StretchHeight">

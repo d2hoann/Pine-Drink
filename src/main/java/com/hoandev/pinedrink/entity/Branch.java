@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.entity;
 
+import com.hoandev.pinedrink.utils.Constants;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -32,7 +33,7 @@ public class Branch extends BaseEntity {
     private BigDecimal longitude;
 
     @Column(nullable = false)
-    private String timezone = "Asia/Ho_Chi_Minh";
+    private String timezone = Constants.DEFAULT_TIMEZONE;
 
     @Column(name = "supports_pickup", nullable = false)
     private boolean supportsPickup = true;

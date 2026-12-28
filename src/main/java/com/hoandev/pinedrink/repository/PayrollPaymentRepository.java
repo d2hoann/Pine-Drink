@@ -28,6 +28,18 @@ public interface PayrollPaymentRepository extends JpaRepository<PayrollPayment, 
             """)
     List<PaidAmount> sumByLineIds(Collection<String> lineIds);
 
+    @Query("""
+            select p.payrollLine.payroll.id as payrollId, sum(p.amount) as amount
+            from PayrollPayment p where p.payrollLine.payroll.id in :payrollIds
+            group by p.payrollLine.payroll.id
+            """)
+    List<PayrollPaid> sumByPayrollIds(Collection<String> payrollIds);
+
+    interface PayrollPaid {
+        String getPayrollId();
+        BigDecimal getAmount();
+    }
+
     interface PaidAmount {
         String getLineId();
         BigDecimal getAmount();

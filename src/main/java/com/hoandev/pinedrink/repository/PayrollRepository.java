@@ -1,5 +1,7 @@
 package com.hoandev.pinedrink.repository;
 
+import java.util.List;
+import java.util.Collection;
 import com.hoandev.pinedrink.entity.Payroll;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,6 +27,19 @@ public interface PayrollRepository extends JpaRepository<Payroll, String> {
             where p.period.id = :periodId
             """)
     Optional<Payroll> findByPeriodWithDetails(String periodId);
+
+    /**
+     * Đọc bảng lương của nhiều kỳ công kèm người xác nhận.
+     *
+     * @param periodIds định danh các kỳ công
+     * @return những bảng lương đã được lập
+     */
+    @Query("""
+            select p from Payroll p
+            left join fetch p.confirmedByAccount
+            where p.period.id in :periodIds
+            """)
+    List<Payroll> findByPeriodIds(Collection<String> periodIds);
 
     /**
      * Đọc định danh chi nhánh từ bảng lương được chỉ định.

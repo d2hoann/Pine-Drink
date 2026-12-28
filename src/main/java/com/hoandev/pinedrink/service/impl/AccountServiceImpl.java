@@ -243,7 +243,7 @@ import com.hoandev.pinedrink.utils.Constants;
         public void adminResetPassword(String id, AdminResetPasswordRequest request) {
             Account account = getAccountOrThrow(id);
             accessScopeService.assertCanAccessAccount(account.getId());
-            account.setPassword(passwordEncoder.encode(request.getNewPassword()));
+            account.changePassword(passwordEncoder.encode(request.getNewPassword()));
             accountRepository.save(account);
             refreshTokenRepository.deleteByAccountId(account.getId());
             log.info("Account password reset by admin: id={}", account.getId());
@@ -337,7 +337,10 @@ import com.hoandev.pinedrink.utils.Constants;
                 throw new BaseException(ErrorCode.COM_004, "An active assignment with the same role and scope already exists");
             }
     
-            AccountRoleAssignment assignment = new AccountRoleAssignment();
+            // Mỗi bộ tài khoản, vai trò, phạm vi chỉ có một dòng nên gán lại thì dùng lại dòng cũ.
+            AccountRoleAssignment assignment = assignmentRepository
+                    .findByAccountIdAndRoleIdAndScopeId(account.getId(), role.getId(), scope.getId())
+                    .orElseGet(AccountRoleAssignment::new);
             assignment.setAccount(account);
             assignment.setRole(role);
             assignment.setScope(scope);

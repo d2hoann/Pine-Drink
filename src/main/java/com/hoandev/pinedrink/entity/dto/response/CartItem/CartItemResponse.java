@@ -33,4 +33,10 @@ public class CartItemResponse {
     private BigDecimal totalPrice;
     @Builder.Default
     private List<CartItemToppingResponse> toppings = new ArrayList<>();
+
+    /** Cho biết chi nhánh còn bán mặt hàng này hay không. */
+    private boolean available;
+
+    /** Lý do không còn bán, rỗng nếu vẫn bán. */
+    private String unavailableReason;
 }

@@ -220,7 +220,7 @@ public class AuthServiceImpl implements AuthService {
         Role customerRole = roleRepository.findByCode(Constants.ROLE_CUSTOMER)
                 .orElseThrow(() -> new BaseException(ErrorCode.ROLE_NOT_FOUND));
 
-        Scope systemScope = scopeRepository.findByScopeTypeAndBranchId("SYSTEM", null)
+        Scope systemScope = scopeRepository.findByScopeTypeAndBranchId(Constants.SCOPE_SYSTEM, null)
                 .orElseThrow(() -> new BaseException(ErrorCode.SCOPE_NOT_FOUND));
 
         AccountRoleAssignment assignment = new AccountRoleAssignment();
@@ -647,7 +647,7 @@ public class AuthServiceImpl implements AuthService {
      */
     private void validateAccountStatus(Account account) {
         String status = account.getStatus();
-        if ("LOCKED".equals(status)) {
+        if (Constants.STATUS_LOCKED.equals(status)) {
             throw new BaseException(ErrorCode.AUTH_005, "Account is locked");
         }
         if (!Constants.STATUS_ACTIVE.equals(status)) {
@@ -675,7 +675,7 @@ public class AuthServiceImpl implements AuthService {
      * @param token token cần chuyển sang giá trị băm
      * @return mã băm của token để lưu và đối chiếu
      */
-    private String hashToken(String token) {
+    static String hashToken(String token) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(token.getBytes(StandardCharsets.UTF_8));
@@ -718,12 +718,12 @@ public class AuthServiceImpl implements AuthService {
         Account account = accountOpt.get();
 
         // Check account status - also return silently to prevent enumeration
-        if ("LOCKED".equals(account.getStatus())) {
+        if (Constants.STATUS_LOCKED.equals(account.getStatus())) {
             log.info("Forgot password requested for locked account: {}", normalizedEmail);
             return;
         }
 
-        if ("INACTIVE".equals(account.getStatus())) {
+        if (Constants.STATUS_INACTIVE.equals(account.getStatus())) {
             log.info("Forgot password requested for inactive account: {}", normalizedEmail);
             return;
         }
@@ -781,11 +781,11 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new BaseException(ErrorCode.AUTH_012));
 
         // Check account status
-        if ("LOCKED".equals(account.getStatus())) {
+        if (Constants.STATUS_LOCKED.equals(account.getStatus())) {
             throw new BaseException(ErrorCode.AUTH_005);
         }
 
-        if ("INACTIVE".equals(account.getStatus())) {
+        if (Constants.STATUS_INACTIVE.equals(account.getStatus())) {
             throw new BaseException(ErrorCode.AUTH_006);
         }
 
@@ -850,12 +850,12 @@ public class AuthServiceImpl implements AuthService {
                 .orElseThrow(() -> new BaseException(ErrorCode.AUTH_012));
 
         // Check account status
-        if ("LOCKED".equals(account.getStatus())) {
+        if (Constants.STATUS_LOCKED.equals(account.getStatus())) {
             throw new BaseException(ErrorCode.AUTH_005);
         }
 
         // Update password
-        account.setPassword(passwordEncoder.encode(newPassword));
+        account.changePassword(passwordEncoder.encode(newPassword));
         accountRepository.save(account);
 
         // Revoke all refresh tokens for this account (invalidate all sessions)

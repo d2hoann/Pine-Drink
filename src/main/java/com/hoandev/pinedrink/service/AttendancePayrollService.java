@@ -1,5 +1,8 @@
 package com.hoandev.pinedrink.service;
 
+import com.hoandev.pinedrink.entity.dto.response.PageResponse;
+import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendancePeriodOverviewResponse;
+import com.hoandev.pinedrink.entity.dto.request.Attendance.PeriodListRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.CreateAttendancePeriodRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.RecordPayrollPaymentRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceEmployeeRequest;
@@ -40,6 +43,15 @@ public interface AttendancePayrollService {
      * @return thiết lập chấm công và lương của chi nhánh sau khi xử lý
      */
     AttendanceSetupResponse setup(String actor, String branchId);
+
+    /**
+     * Đọc một trang danh sách bảng theo tháng cùng số liệu công và lương theo quyền tại chi nhánh.
+     *
+     * @param actor định danh tài khoản thực hiện yêu cầu
+     * @param request loại danh sách, bộ lọc và trang cần đọc
+     * @return trang danh sách, mới nhất trước
+     */
+    PageResponse<AttendancePeriodOverviewResponse> periods(String actor, PeriodListRequest request);
 
     /**
      * Lấy kỳ công, bảng công và bảng lương được phép xem trong tháng của chi nhánh.

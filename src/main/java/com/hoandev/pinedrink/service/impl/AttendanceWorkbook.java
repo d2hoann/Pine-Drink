@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /** Đọc tệp Excel chấm công theo chế độ đã chọn, giữ mã dạng văn bản và ghi nhận lỗi theo số dòng. */
 @Component
@@ -33,6 +34,8 @@ class AttendanceWorkbook {
     static final List<String> HOUR_LABELS = List.of(
             "Mã nhân viên", "Ngày làm", "Mã ca", "Giờ vào", "Giờ ra", "Phút nghỉ", "Trạng thái", "Mã chi nhánh");
     static final List<String> SESSION_LABELS = List.of("Mã nhân viên", "Ngày làm", "Mã ca", "Ký hiệu công", "Mã chi nhánh");
+    /** Mã nhân viên của các dòng ví dụ có sẵn trong tệp mẫu, không phải dữ liệu thật. */
+    private static final Set<String> SAMPLE_EMPLOYEE_CODES = Set.of("NV-MAU-01", "NV-MAU-02", "NV-MAU-03");
     private static final int MAX_ROWS = 2_000;
     private static final long MAX_BYTES = 3L * 1024 * 1024;
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
@@ -110,17 +113,25 @@ class AttendanceWorkbook {
             if (columns[index] < 0) missing.add(labels.get(index));
         }
         if (!missing.isEmpty()) throw invalid("Thiếu cột: " + String.join(", ", missing) + ". Hãy tải mẫu Excel để đối chiếu.");
-        if (sheet.getLastRowNum() > MAX_ROWS) {
-            throw invalid("Mỗi tệp được nhập tối đa 2.000 dòng công.");
-        }
         List<SourceRow> rows = new ArrayList<>();
+        boolean hasSample = false;
         for (Row row : sheet) {
-            if (row.getRowNum() > 0 && hasData(row, columns)) {
-                rows.add(readRow(row, mode, columns));
+            if (row.getRowNum() == 0 || !hasData(row, columns)) {
+                continue;
             }
+            if (isSample(row.getCell(columns[0]))) {
+                hasSample = true;
+                continue;
+            }
+            if (rows.size() == MAX_ROWS) {
+                throw invalid("Mỗi tệp được nhập tối đa 2.000 dòng công.");
+            }
+            rows.add(readRow(row, mode, columns));
         }
         if (rows.isEmpty()) {
-            throw invalid("Tệp chưa có dòng chấm công.");
+            throw invalid(hasSample
+                    ? "Tệp mới chỉ có các dòng ví dụ. Hãy điền dữ liệu chấm công từ dòng trống bên dưới rồi chọn lại tệp."
+                    : "Tệp chưa có dòng chấm công.");
         }
         return rows;
     }
@@ -183,6 +194,17 @@ class AttendanceWorkbook {
             }
         }
         return false;
+    }
+
+    /**
+     * Nhận biết dòng ví dụ của tệp mẫu để không đưa vào dữ liệu chấm công.
+     *
+     * @param employeeCell ô mã nhân viên
+     * @return {@code true} nếu là dòng ví dụ
+     */
+    private static boolean isSample(Cell employeeCell) {
+        return employeeCell != null && employeeCell.getCellType() == CellType.STRING
+                && SAMPLE_EMPLOYEE_CODES.contains(normalizeCode(employeeCell.getStringCellValue()));
     }
 
     /**

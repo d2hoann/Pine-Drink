@@ -76,4 +76,13 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
             limit 1
             """)
     Optional<PaymentTransaction> findLatestByOrder(@Param("orderId") String orderId);
+
+    /**
+     * Tìm giao dịch thanh toán gần nhất của đơn theo trạng thái.
+     *
+     * @param orderId định danh đơn hàng
+     * @param status trạng thái giao dịch
+     * @return giao dịch tìm được, hoặc rỗng nếu không có
+     */
+    Optional<PaymentTransaction> findFirstByOrderIdAndStatusOrderByPaidAtDesc(String orderId, String status);
 }

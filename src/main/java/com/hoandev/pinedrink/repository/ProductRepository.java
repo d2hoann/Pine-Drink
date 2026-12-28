@@ -81,23 +81,30 @@ public interface ProductRepository extends JpaRepository<Product, String>, Produ
     );
 
     /**
-     * Đổi trạng thái hàng loạt cho sản phẩm của danh mục khi khớp trạng thái nguồn.
+     * Tắt các sản phẩm đang bán của danh mục và đánh dấu để có thể bật lại.
      *
-     * @param categoryId định danh danh mục sản phẩm
-     * @param currentStatus trạng thái hiện tại
-     * @param productStatus trạng thái sản phẩm
-     * @return số dòng bị tác động
+     * @param categoryId định danh danh mục
+     * @return số sản phẩm được cập nhật
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             UPDATE Product p
-            SET p.status = :productStatus
-            WHERE p.category.id = :categoryId
-              AND p.status = :currentStatus
+            SET p.status = 'INACTIVE', p.disabledByCategory = true
+            WHERE p.category.id = :categoryId AND p.status = 'ACTIVE'
             """)
-    int updateStatusByCategoryIdAndStatus(
-            @Param("categoryId") String categoryId,
-            @Param("currentStatus") String currentStatus,
-            @Param("productStatus") String productStatus
-    );
+    int disableByCategory(@Param("categoryId") String categoryId);
+
+    /**
+     * Bật lại đúng các sản phẩm đã bị tắt theo danh mục.
+     *
+     * @param categoryId định danh danh mục
+     * @return số sản phẩm được cập nhật
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE Product p
+            SET p.status = 'ACTIVE', p.disabledByCategory = false
+            WHERE p.category.id = :categoryId AND p.disabledByCategory = true
+            """)
+    int restoreByCategory(@Param("categoryId") String categoryId);
 }

@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.repository;
 
+import java.util.Collection;
 import com.hoandev.pinedrink.entity.BranchToppingAvailability;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -43,4 +44,13 @@ public interface BranchToppingAvailabilityRepository extends JpaRepository<Branc
      * @return {@code true} nếu có bản ghi thỏa điều kiện
      */
     boolean existsByBranchIdAndToppingIdAndIdNot(String branchId, String toppingId, String id);
+
+    /**
+     * Tìm cấu hình bán của nhiều topping tại chi nhánh.
+     *
+     * @param branchId định danh chi nhánh
+     * @param toppingIds các định danh topping
+     * @return cấu hình bán tìm được
+     */
+    List<BranchToppingAvailability> findByBranchIdAndToppingIdIn(String branchId, Collection<String> toppingIds);
 }

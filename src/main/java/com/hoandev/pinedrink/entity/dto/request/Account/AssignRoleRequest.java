@@ -1,5 +1,7 @@
 package com.hoandev.pinedrink.entity.dto.request.Account;
 
+import com.hoandev.pinedrink.utils.Constants;
+
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -19,7 +21,7 @@ public class AssignRoleRequest {
     private String roleCode;
 
     @Builder.Default
-    private String scopeType = "SYSTEM";
+    private String scopeType = Constants.SCOPE_SYSTEM;
 
 
     private String branchId;

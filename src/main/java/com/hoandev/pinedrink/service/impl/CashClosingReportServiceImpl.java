@@ -14,13 +14,13 @@ import com.hoandev.pinedrink.repository.CashClosingRepository;
 import com.hoandev.pinedrink.service.CashClosingReportService;
 import com.hoandev.pinedrink.service.JasperReportService;
 import com.hoandev.pinedrink.service.SalesReconciliationService;
+import com.hoandev.pinedrink.utils.Constants;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 import static com.hoandev.pinedrink.service.impl.SalesReconciliationServiceImpl.APPROVED;
@@ -30,8 +30,6 @@ import static com.hoandev.pinedrink.utils.Constants.RECONCILIATION_VIEW;
 @Service
 @Transactional(readOnly = true)
 public class CashClosingReportServiceImpl implements CashClosingReportService {
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final CashClosingRepository closingRepository;
     private final SalesReconciliationService reconciliationService;
@@ -87,15 +85,15 @@ public class CashClosingReportServiceImpl implements CashClosingReportService {
         var branch = closings.get(0).getBranch();
         var rows = closings.stream().flatMap(closing -> closing.getChannels().stream()
                 .map(channel -> new CashClosingReportDto.Row(
-                        closing.getBusinessDate().format(DATE), channel.channel().getLabel(),
+                        closing.getBusinessDate().format(Constants.DATE_FORMAT), channel.channel().getLabel(),
                         channel.channel() == ReconciliationChannel.CASH ? closing.getOpeningCash() : BigDecimal.ZERO,
                         channel.paidAmount(), channel.expectedAmount(), channel.actualAmount(), channel.difference(),
                         closing.getSubmittedByName(), closing.getApprovedByName(),
-                        closing.getApprovedAt().format(DATE_TIME), closing.getNote())))
+                        closing.getApprovedAt().format(Constants.DATE_TIME_FORMAT), closing.getNote())))
                 .toList();
-        String range = filters.fromDate().format(DATE);
+        String range = filters.fromDate().format(Constants.DATE_FORMAT);
         if (!filters.fromDate().equals(filters.toDate())) {
-            range += " – " + filters.toDate().format(DATE);
+            range += " – " + filters.toDate().format(Constants.DATE_FORMAT);
         }
         var data = new CashClosingReportDto(branch.getCode() + " - " + branch.getName(), range, rows);
         return new GeneratedReportFile(jasperReportService.generateCashClosing(data, format),
@@ -121,6 +119,6 @@ public class CashClosingReportServiceImpl implements CashClosingReportService {
     }
 
     private BaseException noApprovedClosing() {
-        return new BaseException(ErrorCode.COM_005, "Khoảng ngày đã chọn chưa có phiếu được duyệt.");
+        return new BaseException(ErrorCode.RECONCILIATION_404, "Khoảng ngày đã chọn chưa có phiếu được duyệt.");
     }
 }

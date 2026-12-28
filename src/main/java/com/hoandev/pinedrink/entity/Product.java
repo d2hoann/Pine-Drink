@@ -51,6 +51,10 @@ public class Product extends BaseEntity {
     @Column(name = "is_best_seller", nullable = false)
     private boolean isBestSeller = false;
 
+    /** Sản phẩm bị tắt do danh mục bị tắt, sẽ được bật lại cùng danh mục. */
+    @Column(name = "disabled_by_category", nullable = false)
+    private boolean disabledByCategory = false;
+
     @Column(name = "available_ice_levels", nullable = false)
     private String availableIceLevels = "0,30,50,70,100";
 

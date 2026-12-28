@@ -24,6 +24,16 @@ public interface CartService {
     CartResponse addItemToCart(String customerId, AddCartItemRequest request);
 
     /**
+     * Đổi số lượng một mặt hàng trong giỏ. Số lượng bằng 0 sẽ xóa mặt hàng.
+     *
+     * @param customerId định danh khách hàng
+     * @param itemId định danh mặt hàng trong giỏ
+     * @param quantity số lượng mới
+     * @return giỏ hàng sau khi cập nhật
+     */
+    CartResponse updateItemQuantity(String customerId, String itemId, int quantity);
+
+    /**
      * Xóa mặt hàng khỏi giỏ của khách và trả giỏ đã cập nhật.
      *
      * @param customerId định danh khách hàng

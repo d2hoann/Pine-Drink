@@ -31,6 +31,9 @@
     <parameter name="generatedAt" class="java.lang.String"/>
     <parameter name="totalRows" class="java.lang.Long"/>
     <parameter name="reportTotal" class="java.math.BigDecimal"/>
+    <parameter name="discountTotal" class="java.math.BigDecimal"/>
+    <parameter name="deliveryTotal" class="java.math.BigDecimal"/>
+    <parameter name="netTotal" class="java.math.BigDecimal"/>
 
     <field name="orderCode" class="java.lang.String"/>
     <field name="completedAtValue" class="java.sql.Timestamp"/>
@@ -120,9 +123,15 @@
     </pageFooter>
 
     <summary>
-        <band height="36">
+        <band height="108">
             <staticText><reportElement x="440" y="6" width="105" height="24" style="Header"/><textElement textAlignment="Right" verticalAlignment="Middle"/><text><![CDATA[Tổng tiền hàng]]></text></staticText>
             <textField pattern="#,##0"><reportElement x="545" y="6" width="75" height="24" style="Cell"/><textElement textAlignment="Right" verticalAlignment="Middle"><font fontName="Liberation Serif" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{reportTotal}]]></textFieldExpression></textField>
+            <staticText><reportElement x="440" y="30" width="105" height="24" style="Header" isRemoveLineWhenBlank="true"><printWhenExpression><![CDATA[$P{netTotal} != null]]></printWhenExpression></reportElement><textElement textAlignment="Right" verticalAlignment="Middle"/><text><![CDATA[Giảm giá]]></text></staticText>
+            <textField pattern="#,##0"><reportElement x="545" y="30" width="75" height="24" style="Cell" isRemoveLineWhenBlank="true"><printWhenExpression><![CDATA[$P{netTotal} != null]]></printWhenExpression></reportElement><textElement textAlignment="Right" verticalAlignment="Middle"><font fontName="Liberation Serif" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{discountTotal}]]></textFieldExpression></textField>
+            <staticText><reportElement x="440" y="54" width="105" height="24" style="Header" isRemoveLineWhenBlank="true"><printWhenExpression><![CDATA[$P{netTotal} != null]]></printWhenExpression></reportElement><textElement textAlignment="Right" verticalAlignment="Middle"/><text><![CDATA[Phí giao hàng]]></text></staticText>
+            <textField pattern="#,##0"><reportElement x="545" y="54" width="75" height="24" style="Cell" isRemoveLineWhenBlank="true"><printWhenExpression><![CDATA[$P{netTotal} != null]]></printWhenExpression></reportElement><textElement textAlignment="Right" verticalAlignment="Middle"><font fontName="Liberation Serif" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{deliveryTotal}]]></textFieldExpression></textField>
+            <staticText><reportElement x="440" y="78" width="105" height="24" style="Header" isRemoveLineWhenBlank="true"><printWhenExpression><![CDATA[$P{netTotal} != null]]></printWhenExpression></reportElement><textElement textAlignment="Right" verticalAlignment="Middle"/><text><![CDATA[Thực thu]]></text></staticText>
+            <textField pattern="#,##0"><reportElement x="545" y="78" width="75" height="24" style="Cell" isRemoveLineWhenBlank="true"><printWhenExpression><![CDATA[$P{netTotal} != null]]></printWhenExpression></reportElement><textElement textAlignment="Right" verticalAlignment="Middle"><font fontName="Liberation Serif" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{netTotal}]]></textFieldExpression></textField>
         </band>
     </summary>
 </jasperReport>

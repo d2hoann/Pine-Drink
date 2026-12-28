@@ -11,7 +11,7 @@ spring:
     redis:
       host: ${TEST_REDIS_HOST:${REDIS_HOST:localhost}}
       port: ${TEST_REDIS_PORT:${REDIS_PORT:6379}}
-      password: ${TEST_REDIS_PASSWORD:${REDIS_PASSWORD:redis123}}
+      password: ${TEST_REDIS_PASSWORD:${REDIS_PASSWORD:}}
   rabbitmq:
     host: ${TEST_RABBITMQ_HOST:${RABBITMQ_HOST:localhost}}
     port: ${TEST_RABBITMQ_PORT:${RABBITMQ_PORT:5672}}

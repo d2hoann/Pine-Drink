@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.mapper;
 
+import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendancePeriodOverviewResponse;
 import com.hoandev.pinedrink.entity.Account;
 import com.hoandev.pinedrink.entity.AttendanceEmployee;
 import com.hoandev.pinedrink.entity.AttendanceEmployeeRate;
@@ -112,6 +113,37 @@ public class AttendancePayrollMapper {
     public AttendancePeriodResponse toPeriodResponse(AttendancePeriod period) {
         return new AttendancePeriodResponse(period.getId(), period.getBranch().getId(), period.getPeriodMonth(),
                 period.getStatus(), period.getClosedAt(), nameOf(period.getClosedByAccount()));
+    }
+
+    /**
+     * Ánh xạ kỳ công thành một dòng trong danh sách.
+     *
+     * @param period kỳ chấm công
+     * @param attendance số liệu công, rỗng nếu không được xem
+     * @param payroll bảng lương của kỳ, rỗng nếu chưa có hoặc không được xem
+     * @return dòng danh sách kỳ công
+     */
+    public AttendancePeriodOverviewResponse toPeriodOverview(
+            AttendancePeriod period, AttendancePeriodOverviewResponse.AttendanceTotals attendance,
+            AttendancePeriodOverviewResponse.PayrollTotals payroll) {
+        return new AttendancePeriodOverviewResponse(period.getId(), period.getBranch().getId(), period.getBranch().getCode(),
+                period.getBranch().getName(), period.getPeriodMonth(), period.getStatus(), period.getClosedAt(),
+                nameOf(period.getClosedByAccount()), attendance, payroll);
+    }
+
+    /**
+     * Ánh xạ bảng lương cùng số tiền phải trả và đã trả.
+     *
+     * @param payroll bảng lương
+     * @param employees số nhân viên trong bảng lương
+     * @param total tổng tiền phải trả
+     * @param paid tổng tiền đã trả
+     * @return số liệu bảng lương của kỳ
+     */
+    public AttendancePeriodOverviewResponse.PayrollTotals toPayrollTotals(
+            Payroll payroll, long employees, BigDecimal total, BigDecimal paid) {
+        return new AttendancePeriodOverviewResponse.PayrollTotals(payroll.getId(), payroll.getStatus(), payroll.getConfirmedAt(),
+                nameOf(payroll.getConfirmedByAccount()), employees, total, paid);
     }
 
     /**

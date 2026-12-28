@@ -1,5 +1,7 @@
 package com.hoandev.pinedrink.service.impl;
 
+import java.util.Set;
+import java.time.LocalDate;
 import com.hoandev.pinedrink.configuration.OrderProperties;
 import com.hoandev.pinedrink.configuration.RabbitMqProperties;
 import com.hoandev.pinedrink.entity.*;
@@ -12,6 +14,8 @@ import com.hoandev.pinedrink.entity.dto.response.Order.OrderListItemResponse;
 import com.hoandev.pinedrink.entity.dto.response.Order.OrderResponse;
 import com.hoandev.pinedrink.entity.enums.DiscountType;
 import com.hoandev.pinedrink.entity.enums.OrderStatus;
+import com.hoandev.pinedrink.entity.enums.OrderType;
+import com.hoandev.pinedrink.entity.enums.PaymentStatus;
 import com.hoandev.pinedrink.exception.BaseException;
 import com.hoandev.pinedrink.exception.ErrorCode;
 import com.hoandev.pinedrink.mapper.OrderMapper;
@@ -20,12 +24,15 @@ import com.hoandev.pinedrink.realtime.RealtimeEventType;
 import com.hoandev.pinedrink.realtime.RealtimePublishService;
 import com.hoandev.pinedrink.realtime.payload.OrderCreatedPayload;
 import com.hoandev.pinedrink.realtime.payload.OrderStatusChangedPayload;
+import com.hoandev.pinedrink.security.scope.AccessScopeContext;
 import com.hoandev.pinedrink.repository.*;
+import com.hoandev.pinedrink.service.AccessScopeService;
 import com.hoandev.pinedrink.service.BranchVariantDailyStockService;
 import com.hoandev.pinedrink.service.DeliveryFeeService;
 import com.hoandev.pinedrink.service.OrderService;
 import com.hoandev.pinedrink.service.PaymentService;
 import com.hoandev.pinedrink.entity.dto.request.Payment.RecordOfflinePaymentRequest;
+import com.hoandev.pinedrink.utils.Constants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.data.domain.Page;
@@ -38,7 +45,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -76,6 +82,9 @@ public class OrderServiceImpl implements OrderService {
     private final RealtimeEventFactory realtimeEventFactory;
     private final PaymentService paymentService;
     private final BranchHoursRepository branchHoursRepository;
+    private final AccessScopeService accessScopeService;
+    private final CartEvaluator cartEvaluator;
+    private final OrderReleaseHandler orderReleaseHandler;
 
     /**
      * Khởi tạo thành phần xử lý đơn hàng với các phụ thuộc cần dùng.
@@ -104,8 +113,11 @@ public class OrderServiceImpl implements OrderService {
      * @param realtimeEventFactory bộ đóng gói sự kiện thời gian thực
      * @param paymentService dịch vụ thanh toán được sử dụng
      * @param branchHoursRepository repository truy cập lịch mở cửa của chi nhánh
+     * @param accessScopeService dịch vụ kiểm tra phạm vi truy cập
+     * @param cartEvaluator bộ đối chiếu giá và khả năng bán tại chi nhánh
+     * @param orderReleaseHandler bộ hoàn hạn mức, voucher và ghi yêu cầu hoàn tiền
      */
-    public OrderServiceImpl(OrderRepository orderRepository, OrderItemRepository orderItemRepository, OrderItemToppingRepository orderItemToppingRepository, CartRepository cartRepository, CartItemRepository cartItemRepository, CartItemToppingRepository cartItemToppingRepository, CustomerProfileRepository customerProfileRepository, CustomerAddressRepository customerAddressRepository, BranchRepository branchRepository, OrderDeliveryRepository orderDeliveryRepository, OrderStatusHistoryRepository orderStatusHistoryRepository, VoucherRepository voucherRepository, VoucherUsageRepository voucherUsageRepository, VoucherBranchRepository voucherBranchRepository, BranchVariantDailyStockService dailyStockService, DeliveryFeeService deliveryFeeService, OrderMapper orderMapper, OrderProperties orderProperties, RabbitTemplate rabbitTemplate, RabbitMqProperties rabbitMqProperties, RealtimePublishService realtimePublishService, RealtimeEventFactory realtimeEventFactory, PaymentService paymentService, BranchHoursRepository branchHoursRepository) {
+    public OrderServiceImpl(OrderRepository orderRepository, OrderItemRepository orderItemRepository, OrderItemToppingRepository orderItemToppingRepository, CartRepository cartRepository, CartItemRepository cartItemRepository, CartItemToppingRepository cartItemToppingRepository, CustomerProfileRepository customerProfileRepository, CustomerAddressRepository customerAddressRepository, BranchRepository branchRepository, OrderDeliveryRepository orderDeliveryRepository, OrderStatusHistoryRepository orderStatusHistoryRepository, VoucherRepository voucherRepository, VoucherUsageRepository voucherUsageRepository, VoucherBranchRepository voucherBranchRepository, BranchVariantDailyStockService dailyStockService, DeliveryFeeService deliveryFeeService, OrderMapper orderMapper, OrderProperties orderProperties, RabbitTemplate rabbitTemplate, RabbitMqProperties rabbitMqProperties, RealtimePublishService realtimePublishService, RealtimeEventFactory realtimeEventFactory, PaymentService paymentService, BranchHoursRepository branchHoursRepository, AccessScopeService accessScopeService, CartEvaluator cartEvaluator, OrderReleaseHandler orderReleaseHandler) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
         this.orderItemToppingRepository = orderItemToppingRepository;
@@ -130,6 +142,9 @@ public class OrderServiceImpl implements OrderService {
         this.realtimeEventFactory = realtimeEventFactory;
         this.paymentService = paymentService;
         this.branchHoursRepository = branchHoursRepository;
+        this.accessScopeService = accessScopeService;
+        this.cartEvaluator = cartEvaluator;
+        this.orderReleaseHandler = orderReleaseHandler;
     }
 
     /** {@inheritDoc} */
@@ -149,15 +164,19 @@ public class OrderServiceImpl implements OrderService {
         validateBranchOpen(branch.getId(), request.getPickupTime());
 
         // Lấy giỏ hàng đang hoạt động với khóa pessimistic để tránh race condition
-        Cart cart = cartRepository.findByCustomerIdAndBranchIdAndStatusForUpdate(customerId, request.getBranchId(), "ACTIVE")
-                .orElseThrow(() -> new BaseException(ErrorCode.COM_005));
+        Cart cart = cartRepository.findByCustomerIdAndBranchIdAndStatusForUpdate(customerId, request.getBranchId(), Constants.STATUS_ACTIVE)
+                .orElseThrow(() -> new BaseException(ErrorCode.ORDER_005, "Giỏ hàng đang trống. Vui lòng chọn món trước khi đặt."));
 
         // Lấy các mục trong giỏ hàng
         List<CartItem> cartItems = cartItemRepository.findByCartId(cart.getId());
         if (cartItems.isEmpty()) {
-            throw new BaseException(ErrorCode.COM_005);
+            throw new BaseException(ErrorCode.ORDER_005, "Giỏ hàng đang trống. Vui lòng chọn món trước khi đặt.");
         }
-        validateOrderableCartItems(cartItems);
+
+        // Tải tất cả topping của mục giỏ hàng trong một truy vấn (khắc phục N+1)
+        List<String> cartItemIds = cartItems.stream().map(CartItem::getId).collect(Collectors.toList());
+        List<CartItemTopping> allCartToppings = cartItemToppingRepository.findByCartItemIdIn(cartItemIds);
+        validateOrderableCartItems(branch.getId(), cartItems, allCartToppings);
 
         // Tạo đơn hàng
         Order order = new Order();
@@ -169,7 +188,7 @@ public class OrderServiceImpl implements OrderService {
         order.setCustomerEmail(customer.getEmail());
         order.setOrderType(request.getOrderType());
         order.setPaymentMethod(request.getPaymentMethod());
-        order.setPaymentStatus("UNPAID");
+        order.setPaymentStatus(PaymentStatus.UNPAID.getValue());
         order.setPickupTime(request.getPickupTime());
         order.setNote(request.getNote());
 
@@ -183,7 +202,7 @@ public class OrderServiceImpl implements OrderService {
         order.setDeliveryFee(BigDecimal.ZERO);
 
         // Xử lý địa chỉ giao hàng và phí cho đơn DELIVERY
-        if ("DELIVERY".equals(request.getOrderType())) {
+        if (OrderType.DELIVERY.getValue().equals(request.getOrderType())) {
             CustomerAddress address = hasText(request.getDeliveryAddressId())
                     ? customerAddressRepository.findByIdAndCustomerId(request.getDeliveryAddressId(), customerId)
                     .orElseThrow(() -> new BaseException(ErrorCode.CUSTOMER_002))
@@ -221,10 +240,6 @@ public class OrderServiceImpl implements OrderService {
         saveStatusHistory(order, null, OrderStatus.PENDING.getValue(), "Order created");
         saveVoucherUsage(request.getVoucherCode(), order, customer, discountAmount);
         saveDelivery(request, order);
-
-        // Tải tất cả topping của mục giỏ hàng trong một truy vấn (khắc phục N+1)
-        List<String> cartItemIds = cartItems.stream().map(CartItem::getId).collect(Collectors.toList());
-        List<CartItemTopping> allCartToppings = cartItemToppingRepository.findByCartItemIdIn(cartItemIds);
 
         // Gom nhóm topping theo id mục giỏ hàng để tra cứu nhanh
         var toppingsByCartItemId = allCartToppings.stream()
@@ -276,7 +291,7 @@ public class OrderServiceImpl implements OrderService {
                 dailyStockService.reserve(
                         branch.getId(),
                         variant.getId(),
-                        LocalDate.now(),
+                        OrderReleaseHandler.stockDate(order),
                         cartItem.getQuantity(),
                         order.getId()
                 );
@@ -290,7 +305,7 @@ public class OrderServiceImpl implements OrderService {
 
         cartItemToppingRepository.deleteAll(allCartToppings);
         cartItemRepository.deleteAll(cartItems);
-        cart.setStatus("INACTIVE");
+        cart.setStatus(Constants.STATUS_INACTIVE);
         cartRepository.save(cart);
 
         log.info("Order created successfully: orderId={}, orderCode={}", order.getId(), order.getOrderCode());
@@ -319,17 +334,18 @@ public class OrderServiceImpl implements OrderService {
     /**
      * Kiểm tra mặt hàng trong giỏ có thể đặt tại chi nhánh trước khi tạo đơn.
      *
+     * @param branchId định danh chi nhánh
      * @param cartItems giỏ hàng các mặt hàng
+     * @param toppings topping của các mặt hàng
      */
-    private void validateOrderableCartItems(List<CartItem> cartItems) {
-        for (CartItem cartItem : cartItems) {
-            Product product = cartItem.getProduct();
-            if (product == null || !"ACTIVE".equals(product.getStatus())) {
-                throw new BaseException(ErrorCode.PRODUCT_002);
-            }
-            if (product.getCategory() == null || !"ACTIVE".equals(product.getCategory().getStatus())) {
-                throw new BaseException(ErrorCode.PRODUCT_002);
-            }
+    private void validateOrderableCartItems(String branchId, List<CartItem> cartItems, List<CartItemTopping> toppings) {
+        CartEvaluator.Evaluation evaluation = cartEvaluator.evaluate(branchId, cartItems, toppings);
+        if (!evaluation.problems().isEmpty()) {
+            throw new BaseException(evaluation.problems().values().iterator().next());
+        }
+        // Khách phải thấy giá mới trước khi đặt.
+        if (evaluation.priceChanged()) {
+            throw new BaseException(ErrorCode.ORDER_004);
         }
     }
 
@@ -340,10 +356,7 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new BaseException(ErrorCode.ORDER_001));
 
-        // Kiểm tra quyền sở hữu nếu customerId được cung cấp (cho vai trò khách hàng)
-        if (customerId != null && !isCustomerOrder(order, customerId)) {
-            throw new BaseException(ErrorCode.AUTH_007); // Insufficient permissions
-        }
+        assertCanView(order, customerId);
 
         return toOrderResponse(order);
     }
@@ -355,10 +368,7 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findByOrderCode(orderCode)
                 .orElseThrow(() -> new BaseException(ErrorCode.ORDER_001));
 
-        // Kiểm tra quyền sở hữu nếu customerId được cung cấp (cho vai trò khách hàng)
-        if (customerId != null && !isCustomerOrder(order, customerId)) {
-            throw new BaseException(ErrorCode.AUTH_007); // Insufficient permissions
-        }
+        assertCanView(order, customerId);
 
         return toOrderResponse(order);
     }
@@ -385,6 +395,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public Page<OrderResponse> getBranchOrders(String branchId, String status, Pageable pageable) {
+        accessScopeService.assertCanAccessBranch(branchId);
         Page<Order> ordersPage;
         if (status != null && !status.isEmpty()) {
             ordersPage = orderRepository.findByBranchIdAndStatusOrderByCreatedAtDesc(branchId, status, pageable);
@@ -400,6 +411,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public Page<OrderListItemResponse> getBranchOrderSummaries(String branchId, String status, Pageable pageable) {
+        accessScopeService.assertCanAccessBranch(branchId);
         Page<Order> ordersPage;
         if (status != null && !status.isEmpty()) {
             ordersPage = orderRepository.findByBranchIdAndStatusOrderByCreatedAtDesc(branchId, status, pageable);
@@ -415,12 +427,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public Page<OrderResponse> getAllOrders(String status, Pageable pageable) {
-        Page<Order> ordersPage;
-        if (status != null && !status.isEmpty()) {
-            ordersPage = orderRepository.findByStatusOrderByCreatedAtDesc(status, pageable);
-        } else {
-            ordersPage = orderRepository.findAllByOrderByCreatedAtDesc(pageable);
-        }
+        Page<Order> ordersPage = searchOrdersInScope(status, null, null, pageable);
 
         List<OrderResponse> responses = toOrderResponseList(ordersPage.getContent());
         return new PageImpl<>(responses, pageable, ordersPage.getTotalElements());
@@ -429,16 +436,18 @@ public class OrderServiceImpl implements OrderService {
     /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
-    public Page<OrderListItemResponse> getAllOrderSummaries(String status, Pageable pageable) {
-        Page<Order> ordersPage;
-        if (status != null && !status.isEmpty()) {
-            ordersPage = orderRepository.findByStatusOrderByCreatedAtDesc(status, pageable);
-        } else {
-            ordersPage = orderRepository.findAllByOrderByCreatedAtDesc(pageable);
-        }
+    public Page<OrderListItemResponse> getAllOrderSummaries(String status, String keyword, LocalDate orderDate, Pageable pageable) {
+        Page<Order> ordersPage = searchOrdersInScope(status, keyword, orderDate, pageable);
 
         List<OrderListItemResponse> responses = toOrderListItemResponses(ordersPage.getContent());
         return new PageImpl<>(responses, pageable, ordersPage.getTotalElements());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, Long> countOrdersByStatus(String keyword, LocalDate orderDate) {
+        return orderRepository.countOrdersByStatus(currentBranchScope(), keyword, orderDate);
     }
 
     /** {@inheritDoc} */
@@ -447,18 +456,19 @@ public class OrderServiceImpl implements OrderService {
     public OrderResponse updateOrderStatus(String orderId, UpdateOrderStatusRequest request) {
         Order order = orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new BaseException(ErrorCode.ORDER_001));
+        accessScopeService.assertCanManageBranch(getBranchId(order));
 
         String currentStatus = order.getStatus();
         String newStatus = request.getStatus();
 
         // Xác thực chuyển trạng thái
         if (!isValidStatusTransition(currentStatus, newStatus)) {
-            throw new BaseException(ErrorCode.COM_004); // Invalid status transition
+            throw new BaseException(ErrorCode.ORDER_005, "Đơn hàng đang ở trạng thái không cho phép bước này. Vui lòng tải lại đơn.");
         }
 
         if (List.of("CONFIRMED", "PREPARING", "READY", "DELIVERING", "DELIVERED").contains(newStatus)
-                && !"COD".equals(order.getPaymentMethod()) && !"PAID".equals(order.getPaymentStatus())) {
-            throw new BaseException(ErrorCode.COM_004, "Đơn trả trước cần được xác nhận thanh toán trước khi xử lý.");
+                && !Constants.PAYMENT_METHOD_COD.equals(order.getPaymentMethod()) && !PaymentStatus.PAID.getValue().equals(order.getPaymentStatus())) {
+            throw new BaseException(ErrorCode.ORDER_005, "Đơn trả trước cần được xác nhận thanh toán trước khi xử lý.");
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -488,12 +498,12 @@ public class OrderServiceImpl implements OrderService {
             case "CANCELLED":
                 order.setCancelledAt(now);
                 order.setCancelReason(request.getReason());
-                releaseStock(order);
+                orderReleaseHandler.release(order, request.getReason());
                 break;
             case "REJECTED":
                 order.setRejectedAt(now);
                 order.setCancelReason(request.getReason());
-                releaseStock(order);
+                orderReleaseHandler.release(order, request.getReason());
                 break;
         }
 
@@ -518,6 +528,39 @@ public class OrderServiceImpl implements OrderService {
         );
 
         return toOrderResponse(order);
+    }
+
+    /**
+     * Khách chỉ xem đơn của mình, nhân sự xem đơn thuộc chi nhánh trong phạm vi.
+     *
+     * @param order đơn hàng
+     * @param customerId định danh khách hàng, rỗng khi người gọi là nhân sự
+     */
+    private void assertCanView(Order order, String customerId) {
+        if (customerId == null) {
+            accessScopeService.assertCanViewOrder(order);
+        } else if (!isCustomerOrder(order, customerId)) {
+            throw new BaseException(ErrorCode.AUTH_007);
+        }
+    }
+
+    /**
+     * Tìm đơn trong các chi nhánh mà tài khoản hiện tại được cấp.
+     *
+     * @param status trạng thái cần lọc, có thể rỗng
+     * @param keyword mã đơn, khách hàng, số điện thoại hoặc chi nhánh, có thể rỗng
+     * @param orderDate ngày đặt, có thể rỗng
+     * @param pageable thông tin phân trang
+     * @return trang đơn hàng trong phạm vi
+     */
+    private Page<Order> searchOrdersInScope(String status, String keyword, LocalDate orderDate, Pageable pageable) {
+        return orderRepository.searchOrders(currentBranchScope(), status, keyword, orderDate, pageable);
+    }
+
+    /** Chi nhánh được xem của tài khoản hiện tại, null nghĩa là tất cả. */
+    private Set<String> currentBranchScope() {
+        AccessScopeContext scope = accessScopeService.resolveCurrentScope();
+        return scope.fullAccess() ? null : scope.branchIds();
     }
 
     /**
@@ -561,13 +604,13 @@ public class OrderServiceImpl implements OrderService {
      * @param request dữ liệu để cập nhật trạng thái đơn hàng
      */
     private void recordPaymentIfRequired(Order order, UpdateOrderStatusRequest request) {
-        if ("PAID".equals(order.getPaymentStatus())) {
+        if (PaymentStatus.PAID.getValue().equals(order.getPaymentStatus())) {
             return;
         }
 
         String paymentMethod = request.getPaymentMethod();
         if (paymentMethod == null || paymentMethod.isBlank()) {
-            throw new BaseException(ErrorCode.COM_004);
+            throw new BaseException(ErrorCode.ORDER_005, "Vui lòng chọn hình thức thanh toán đã thu trước khi hoàn tất đơn.");
         }
 
         paymentService.recordOfflinePayment(RecordOfflinePaymentRequest.builder()
@@ -580,7 +623,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public OrderResponse cancelOrder(String orderId, String customerId, CancelOrderRequest request) {
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findByIdForUpdate(orderId)
                 .orElseThrow(() -> new BaseException(ErrorCode.ORDER_001));
 
         // Xác minh quyền sở hữu
@@ -591,23 +634,23 @@ public class OrderServiceImpl implements OrderService {
         String currentStatus = order.getStatus();
         OrderProperties.Cancel cancelProperties = orderProperties.getCancel();
         if (!cancelProperties.getAllowedStatuses().contains(currentStatus)) {
-            throw new BaseException(ErrorCode.COM_004);
+            throw new BaseException(ErrorCode.ORDER_005, "Đơn hàng đã được xử lý nên không thể hủy.");
         }
 
         Integer timeoutMinutes = cancelProperties.getTimeoutMinutes();
         if (timeoutMinutes != null && timeoutMinutes > 0
                 && order.getCreatedAt().plusMinutes(timeoutMinutes).isBefore(LocalDateTime.now())) {
-            throw new BaseException(ErrorCode.COM_004);
+            throw new BaseException(ErrorCode.ORDER_005, "Đã quá thời gian cho phép hủy đơn hàng.");
         }
 
-        order.setStatus("CANCELLED");
+        order.setStatus(OrderStatus.CANCELLED.getValue());
         order.setCancelledAt(LocalDateTime.now());
         order.setCancelReason(request.getReason());
         order = orderRepository.save(order);
-        saveStatusHistory(order, currentStatus, "CANCELLED", request.getReason());
+        saveStatusHistory(order, currentStatus, OrderStatus.CANCELLED.getValue(), request.getReason());
 
-        // Giải phóng tồn kho
-        releaseStock(order);
+        // Hoàn hạn mức, lượt voucher và ghi yêu cầu hoàn tiền nếu đã thanh toán
+        orderReleaseHandler.release(order, request.getReason());
 
         log.info("Order cancelled: orderId={}, reason={}", orderId, request.getReason());
 
@@ -619,7 +662,7 @@ public class OrderServiceImpl implements OrderService {
                 new TransactionSynchronization() {
                     @Override
                     public void afterCommit() {
-                        publishOrderStatusChangedEvent(orderId, orderCode, currentStatus, "CANCELLED",
+                        publishOrderStatusChangedEvent(orderId, orderCode, currentStatus, OrderStatus.CANCELLED.getValue(),
                                 request.getReason(), branchId, customerAccountId);
                     }
                 }
@@ -691,28 +734,6 @@ public class OrderServiceImpl implements OrderService {
     }
 
     /**
-     * Hoàn lại phần hạn mức đã giữ cho các mặt hàng của đơn.
-     *
-     * @param order đơn hàng
-     */
-    private void releaseStock(Order order) {
-        List<OrderItem> items = orderItemRepository.findByOrderIdWithVariant(order.getId());
-        String branchId = getBranchId(order);
-        for (OrderItem item : items) {
-            ProductVariant variant = item.getVariant();
-            if (variant != null) {
-                dailyStockService.release(
-                        branchId,
-                        variant.getId(),
-                        LocalDate.now(),
-                        item.getQuantity(),
-                        order.getId()
-                );
-            }
-        }
-    }
-
-    /**
      * Chuyển lượng giữ chỗ thành lượng đã bán khi đơn hoàn tất.
      *
      * @param order đơn hàng
@@ -726,7 +747,7 @@ public class OrderServiceImpl implements OrderService {
                 dailyStockService.confirmSold(
                         branchId,
                         variant.getId(),
-                        LocalDate.now(),
+                        OrderReleaseHandler.stockDate(order),
                         item.getQuantity(),
                         order.getId()
                 );
@@ -768,7 +789,7 @@ public class OrderServiceImpl implements OrderService {
         Voucher voucher = voucherRepository.findByCodeForUpdate(voucherCode.trim().toUpperCase())
                 .orElseThrow(() -> new BaseException(ErrorCode.VOUCHER_001));
         LocalDateTime now = LocalDateTime.now();
-        if (!"ACTIVE".equals(voucher.getStatus()) || voucher.getStartAt().isAfter(now) || voucher.getEndAt().isBefore(now)) {
+        if (!Constants.STATUS_ACTIVE.equals(voucher.getStatus()) || voucher.getStartAt().isAfter(now) || voucher.getEndAt().isBefore(now)) {
             throw new BaseException(ErrorCode.VOUCHER_006);
         }
         if (voucher.getMinOrderAmount() != null && subtotal.compareTo(voucher.getMinOrderAmount()) < 0) {
@@ -778,7 +799,8 @@ public class OrderServiceImpl implements OrderService {
             throw new BaseException(ErrorCode.VOUCHER_006);
         }
         if (voucher.getUsageLimitPerCustomer() != null
-                && voucherUsageRepository.countByVoucherIdAndCustomerId(voucher.getId(), customerId) >= voucher.getUsageLimitPerCustomer()) {
+                && voucherUsageRepository.countByVoucherIdAndCustomerIdAndStatus(
+                        voucher.getId(), customerId, OrderReleaseHandler.USAGE_ACTIVE) >= voucher.getUsageLimitPerCustomer()) {
             throw new BaseException(ErrorCode.VOUCHER_006);
         }
         if (voucherBranchRepository.existsByVoucherId(voucher.getId())
@@ -828,7 +850,7 @@ public class OrderServiceImpl implements OrderService {
      * @param order đơn hàng
      */
     private void saveDelivery(CreateOrderRequest request, Order order) {
-        if (!"DELIVERY".equals(order.getOrderType())) {
+        if (!OrderType.DELIVERY.getValue().equals(order.getOrderType())) {
             return;
         }
 
@@ -971,7 +993,11 @@ public class OrderServiceImpl implements OrderService {
                 .orderCode(order.getOrderCode())
                 .status(order.getStatus())
                 .customerName(order.getCustomerName())
+                .customerPhone(order.getCustomerPhone())
+                .branchId(order.getBranch().getId())
+                .branchName(order.getBranch().getName())
                 .orderType(order.getOrderType())
+                .paymentMethod(order.getPaymentMethod())
                 .paymentStatus(order.getPaymentStatus())
                 .totalAmount(order.getTotalAmount())
                 .createdAt(order.getCreatedAt())

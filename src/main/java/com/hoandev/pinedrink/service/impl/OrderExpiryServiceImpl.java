@@ -4,20 +4,18 @@ import com.hoandev.pinedrink.configuration.OrderProperties;
 import com.hoandev.pinedrink.entity.Order;
 import com.hoandev.pinedrink.entity.OrderStatusHistory;
 import com.hoandev.pinedrink.entity.enums.OrderStatus;
+import com.hoandev.pinedrink.entity.enums.PaymentStatus;
 import com.hoandev.pinedrink.realtime.RealtimeEventFactory;
 import com.hoandev.pinedrink.realtime.RealtimeEventType;
 import com.hoandev.pinedrink.realtime.RealtimePublishService;
 import com.hoandev.pinedrink.realtime.payload.OrderStatusChangedPayload;
-import com.hoandev.pinedrink.repository.OrderItemRepository;
 import com.hoandev.pinedrink.repository.OrderRepository;
 import com.hoandev.pinedrink.repository.OrderStatusHistoryRepository;
-import com.hoandev.pinedrink.service.BranchVariantDailyStockService;
 import com.hoandev.pinedrink.service.OrderExpiryService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 
 /** Triển khai nghiệp vụ hết hạn đơn hàng theo hợp đồng của dịch vụ. */
 @Service
@@ -28,9 +26,8 @@ public class OrderExpiryServiceImpl implements OrderExpiryService {
             "Order expired - not confirmed within %d minutes";
 
     private final OrderRepository orderRepository;
-    private final OrderItemRepository orderItemRepository;
     private final OrderStatusHistoryRepository orderStatusHistoryRepository;
-    private final BranchVariantDailyStockService dailyStockService;
+    private final OrderReleaseHandler orderReleaseHandler;
     private final OrderProperties orderProperties;
     private final RealtimePublishService realtimePublishService;
     private final RealtimeEventFactory realtimeEventFactory;
@@ -39,18 +36,16 @@ public class OrderExpiryServiceImpl implements OrderExpiryService {
      * Khởi tạo thành phần xử lý hết hạn đơn hàng với các phụ thuộc cần dùng.
      *
      * @param orderRepository repository truy cập đơn hàng
-     * @param orderItemRepository repository truy cập mặt hàng trong đơn
      * @param orderStatusHistoryRepository repository truy cập lịch sử trạng thái đơn hàng
-     * @param dailyStockService dịch vụ hạn mức bán theo ngày của biến thể tại chi nhánh được sử dụng
+     * @param orderReleaseHandler bộ hoàn hạn mức và lượt voucher
      * @param orderProperties cấu hình nghiệp vụ đơn hàng
      * @param realtimePublishService dịch vụ sự kiện thời gian thực Publish được sử dụng
      * @param realtimeEventFactory bộ đóng gói sự kiện thời gian thực
      */
-    public OrderExpiryServiceImpl(OrderRepository orderRepository, OrderItemRepository orderItemRepository, OrderStatusHistoryRepository orderStatusHistoryRepository, BranchVariantDailyStockService dailyStockService, OrderProperties orderProperties, RealtimePublishService realtimePublishService, RealtimeEventFactory realtimeEventFactory) {
+    public OrderExpiryServiceImpl(OrderRepository orderRepository, OrderStatusHistoryRepository orderStatusHistoryRepository, OrderReleaseHandler orderReleaseHandler, OrderProperties orderProperties, RealtimePublishService realtimePublishService, RealtimeEventFactory realtimeEventFactory) {
         this.orderRepository = orderRepository;
-        this.orderItemRepository = orderItemRepository;
         this.orderStatusHistoryRepository = orderStatusHistoryRepository;
-        this.dailyStockService = dailyStockService;
+        this.orderReleaseHandler = orderReleaseHandler;
         this.orderProperties = orderProperties;
         this.realtimePublishService = realtimePublishService;
         this.realtimeEventFactory = realtimeEventFactory;
@@ -75,6 +70,11 @@ public class OrderExpiryServiceImpl implements OrderExpiryService {
             return;
         }
 
+        if (PaymentStatus.PAID.getValue().equals(order.getPaymentStatus())) {
+            log.info("Order {} is paid and stays pending for staff confirmation", orderId);
+            return;
+        }
+
         Integer timeoutMinutes = orderProperties.getExpire().getTimeoutMinutes();
         String reason = EXPIRED_REASON_TEMPLATE.formatted(timeoutMinutes);
 
@@ -82,7 +82,7 @@ public class OrderExpiryServiceImpl implements OrderExpiryService {
         order.setRejectedAt(java.time.LocalDateTime.now());
         order.setCancelReason(reason);
 
-        releaseStock(order);
+        orderReleaseHandler.release(order, reason);
         saveStatusHistory(order, OrderStatus.PENDING, OrderStatus.REJECTED, reason);
 
         log.info("Order auto-rejected: orderId={}, orderCode={}, createdAt={}",
@@ -121,28 +121,6 @@ public class OrderExpiryServiceImpl implements OrderExpiryService {
             log.debug("Published ORDER_STATUS_CHANGED event for expired order: orderId={}", order.getId());
         } catch (Exception e) {
             log.error("Failed to publish ORDER_STATUS_CHANGED event for expired order: orderId={}", order.getId(), e);
-        }
-    }
-
-    /**
-     * Hoàn lại phần hạn mức đã giữ cho các mặt hàng của đơn.
-     *
-     * @param order đơn hàng
-     */
-    private void releaseStock(Order order) {
-        LocalDate stockDate = order.getCreatedAt().toLocalDate();
-
-        var items = orderItemRepository.findByOrderIdWithVariant(order.getId());
-        for (var item : items) {
-            if (item.getVariant() != null) {
-                dailyStockService.release(
-                        order.getBranch().getId(),
-                        item.getVariant().getId(),
-                        stockDate,
-                        item.getQuantity(),
-                        order.getId()
-                );
-            }
         }
     }
 

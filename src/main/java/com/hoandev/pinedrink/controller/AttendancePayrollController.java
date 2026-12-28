@@ -1,5 +1,9 @@
 package com.hoandev.pinedrink.controller;
 
+import com.hoandev.pinedrink.entity.dto.response.PageResponse;
+import com.hoandev.pinedrink.entity.dto.response.Attendance.AttendancePeriodOverviewResponse;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import com.hoandev.pinedrink.entity.dto.request.Attendance.PeriodListRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.CreateAttendancePeriodRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.RecordPayrollPaymentRequest;
 import com.hoandev.pinedrink.entity.dto.request.Attendance.SaveAttendanceEmployeeRequest;
@@ -19,6 +23,7 @@ import com.hoandev.pinedrink.entity.dto.response.BaseResponse;
 import com.hoandev.pinedrink.entity.enums.AttendanceMode;
 import com.hoandev.pinedrink.security.UserPrincipal;
 import com.hoandev.pinedrink.service.AttendancePayrollService;
+import com.hoandev.pinedrink.utils.Constants;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -47,8 +52,7 @@ public class AttendancePayrollController {
     private static final String ATTENDANCE = "hasAuthority('PERM_ATTENDANCE_MANAGE')";
     private static final String PAYROLL = "hasAuthority('PERM_PAYROLL_MANAGE')";
     private static final String PAYROLL_READ = "hasAnyAuthority('PERM_PAYROLL_VIEW', 'PERM_PAYROLL_MANAGE')";
-    private static final MediaType XLSX = MediaType.parseMediaType(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    private static final MediaType XLSX = MediaType.parseMediaType(Constants.XLSX_CONTENT_TYPE);
 
     private final AttendancePayrollService attendancePayrollService;
 
@@ -87,6 +91,21 @@ public class AttendancePayrollController {
             @AuthenticationPrincipal UserPrincipal user,
             @RequestParam String branchId) {
         return ResponseEntity.ok(BaseResponse.success(attendancePayrollService.setup(user.getId(), branchId)));
+    }
+
+    /**
+     * Đọc một trang danh sách bảng theo tháng cùng số liệu công và lương được phép xem.
+     *
+     * @param user người dùng
+     * @param request loại danh sách, bộ lọc và trang cần đọc
+     * @return phản hồi HTTP chứa trang danh sách, mới nhất trước
+     */
+    @GetMapping("/periods")
+    @PreAuthorize(VIEW)
+    public ResponseEntity<BaseResponse<PageResponse<AttendancePeriodOverviewResponse>>> periods(
+            @AuthenticationPrincipal UserPrincipal user,
+            @Valid @ModelAttribute PeriodListRequest request) {
+        return ResponseEntity.ok(BaseResponse.success(attendancePayrollService.periods(user.getId(), request)));
     }
 
     /**

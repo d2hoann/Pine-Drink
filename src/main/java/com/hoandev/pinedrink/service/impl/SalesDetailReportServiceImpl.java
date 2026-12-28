@@ -16,6 +16,7 @@ import com.hoandev.pinedrink.repository.result.SalesDetailReportResult;
 import com.hoandev.pinedrink.service.AccessScopeService;
 import com.hoandev.pinedrink.service.JasperReportService;
 import com.hoandev.pinedrink.service.SalesDetailReportService;
+import com.hoandev.pinedrink.utils.Constants;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -24,10 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
@@ -36,9 +34,6 @@ import java.util.Optional;
 public class SalesDetailReportServiceImpl implements SalesDetailReportService {
     private static final int MAX_PREVIEW_SIZE = 100;
     private static final int MAX_ASYNC_ROWS = Integer.MAX_VALUE;
-    private static final long MAX_REPORT_RANGE_DAYS = 366;
-    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final OrderRepository orderRepository;
     private final BranchRepository branchRepository;
@@ -118,8 +113,8 @@ public class SalesDetailReportServiceImpl implements SalesDetailReportService {
         SalesDetailReportDto data = SalesDetailReportDto.builder()
                 .title("BẢNG KÊ CHI TIẾT BÁN HÀNG")
                 .branchName(branch.getCode() + " - " + branch.getName())
-                .dateRange(request.getFromDate().format(DATE_FORMAT) + " - " + request.getToDate().format(DATE_FORMAT))
-                .generatedAt(LocalDateTime.now().format(DATE_TIME_FORMAT))
+                .dateRange(ReportDateRange.format(request.getFromDate(), request.getToDate()))
+                .generatedAt(LocalDateTime.now().format(Constants.DATE_TIME_FORMAT))
                 .totalRows(totalRows)
                 .reportTotal(reportTotal)
                 .items(rows)
@@ -143,18 +138,7 @@ public class SalesDetailReportServiceImpl implements SalesDetailReportService {
                 && request.getFileFormat() != ReportFileFormat.XLSX) {
             throw new BaseException(ErrorCode.REPORT_001);
         }
-        if (request.getFromDate().isAfter(request.getToDate())) {
-            throw new BaseException(ErrorCode.REPORT_004);
-        }
-        if (request.getFromDate().isAfter(LocalDate.now())) {
-            throw new BaseException(ErrorCode.REPORT_005);
-        }
-        if (request.getToDate().isAfter(LocalDate.now())) {
-            throw new BaseException(ErrorCode.REPORT_006);
-        }
-        if (ChronoUnit.DAYS.between(request.getFromDate(), request.getToDate()) > MAX_REPORT_RANGE_DAYS) {
-            throw new BaseException(ErrorCode.REPORT_007);
-        }
+        ReportDateRange.validate(request.getFromDate(), request.getToDate());
         if (checkAccess) {
             accessScopeService.assertCanAccessBranch(request.getBranchId());
         }

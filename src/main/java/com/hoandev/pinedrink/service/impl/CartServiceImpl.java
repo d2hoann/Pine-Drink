@@ -17,7 +17,6 @@ import com.hoandev.pinedrink.exception.BaseException;
 import com.hoandev.pinedrink.exception.ErrorCode;
 import com.hoandev.pinedrink.mapper.CartMapper;
 import com.hoandev.pinedrink.repository.BranchRepository;
-import com.hoandev.pinedrink.repository.BranchProductAvailabilityRepository;
 import com.hoandev.pinedrink.repository.CartItemRepository;
 import com.hoandev.pinedrink.repository.CartItemToppingRepository;
 import com.hoandev.pinedrink.repository.CartRepository;
@@ -27,6 +26,7 @@ import com.hoandev.pinedrink.repository.ProductVariantRepository;
 import com.hoandev.pinedrink.repository.ToppingRepository;
 import com.hoandev.pinedrink.service.BranchVariantDailyStockService;
 import com.hoandev.pinedrink.service.CartService;
+import com.hoandev.pinedrink.utils.Constants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,7 +42,6 @@ import java.util.stream.Collectors;
 @Slf4j
 public class CartServiceImpl implements CartService {
 
-    private static final String ACTIVE = "ACTIVE";
     private static final String NORMAL = "NORMAL";
 
     private final CartRepository cartRepository;
@@ -50,7 +49,7 @@ public class CartServiceImpl implements CartService {
     private final CartItemToppingRepository cartItemToppingRepository;
     private final CustomerProfileRepository customerProfileRepository;
     private final BranchRepository branchRepository;
-    private final BranchProductAvailabilityRepository branchProductAvailabilityRepository;
+    private final CartEvaluator cartEvaluator;
     private final ProductRepository productRepository;
     private final ProductVariantRepository productVariantRepository;
     private final ToppingRepository toppingRepository;
@@ -65,20 +64,20 @@ public class CartServiceImpl implements CartService {
      * @param cartItemToppingRepository repository truy cập topping của mặt hàng trong giỏ
      * @param customerProfileRepository repository truy cập hồ sơ khách hàng
      * @param branchRepository repository truy cập chi nhánh
-     * @param branchProductAvailabilityRepository repository truy cập tình trạng bán sản phẩm tại chi nhánh
+     * @param cartEvaluator bộ đối chiếu giá và khả năng bán tại chi nhánh
      * @param productRepository repository truy cập sản phẩm
      * @param productVariantRepository repository truy cập biến thể sản phẩm
      * @param toppingRepository repository truy cập topping
      * @param dailyStockService dịch vụ hạn mức bán theo ngày của biến thể tại chi nhánh được sử dụng
      * @param cartMapper bộ ánh xạ dữ liệu giỏ hàng
      */
-    public CartServiceImpl(CartRepository cartRepository, CartItemRepository cartItemRepository, CartItemToppingRepository cartItemToppingRepository, CustomerProfileRepository customerProfileRepository, BranchRepository branchRepository, BranchProductAvailabilityRepository branchProductAvailabilityRepository, ProductRepository productRepository, ProductVariantRepository productVariantRepository, ToppingRepository toppingRepository, BranchVariantDailyStockService dailyStockService, CartMapper cartMapper) {
+    public CartServiceImpl(CartRepository cartRepository, CartItemRepository cartItemRepository, CartItemToppingRepository cartItemToppingRepository, CustomerProfileRepository customerProfileRepository, BranchRepository branchRepository, CartEvaluator cartEvaluator, ProductRepository productRepository, ProductVariantRepository productVariantRepository, ToppingRepository toppingRepository, BranchVariantDailyStockService dailyStockService, CartMapper cartMapper) {
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
         this.cartItemToppingRepository = cartItemToppingRepository;
         this.customerProfileRepository = customerProfileRepository;
         this.branchRepository = branchRepository;
-        this.branchProductAvailabilityRepository = branchProductAvailabilityRepository;
+        this.cartEvaluator = cartEvaluator;
         this.productRepository = productRepository;
         this.productVariantRepository = productVariantRepository;
         this.toppingRepository = toppingRepository;
@@ -88,9 +87,9 @@ public class CartServiceImpl implements CartService {
 
     /** {@inheritDoc} */
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public CartResponse getActiveCart(String customerId, String branchId) {
-        return cartRepository.findByCustomerIdAndBranchIdAndStatus(customerId, branchId, ACTIVE)
+        return cartRepository.findByCustomerIdAndBranchIdAndStatus(customerId, branchId, Constants.STATUS_ACTIVE)
                 .map(this::toCartResponse)
                 .orElseGet(() -> cartMapper.toEmptyResponse(customerId, branchId));
     }
@@ -108,23 +107,20 @@ public class CartServiceImpl implements CartService {
         Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new BaseException(ErrorCode.PRODUCT_001));
 
-        if (!ACTIVE.equals(product.getStatus())) {
-            throw new BaseException(ErrorCode.PRODUCT_002);
+        if (!Constants.STATUS_ACTIVE.equals(product.getStatus())) {
+            throw new BaseException(ErrorCode.PRODUCT_005);
         }
-        if (product.getCategory() == null || !ACTIVE.equals(product.getCategory().getStatus())) {
-            throw new BaseException(ErrorCode.PRODUCT_002);
+        if (product.getCategory() == null || !Constants.STATUS_ACTIVE.equals(product.getCategory().getStatus())) {
+            throw new BaseException(ErrorCode.PRODUCT_005);
         }
 
         ProductVariant variant = getVariant(request.getVariantId(), product.getId());
 
-        int availableQuantity = dailyStockService.getAvailableQuantity(branch.getId(), variant.getId(), LocalDate.now());
-        if (availableQuantity < request.getQuantity()) {
-            throw new BaseException(ErrorCode.DAILY_STOCK_003);
-        }
 
         Cart cart = cartRepository
-                .findByCustomerIdAndBranchIdAndStatus(customerId, request.getBranchId(), ACTIVE)
+                .findByCustomerIdAndBranchIdAndStatus(customerId, request.getBranchId(), Constants.STATUS_ACTIVE)
                 .orElseGet(() -> createCart(customer, branch));
+        assertEnoughStock(cart, variant, null, request.getQuantity());
 
         String sugarLevel = defaultValue(request.getSugarLevel(), NORMAL);
         String iceLevel = defaultValue(request.getIceLevel(), NORMAL);
@@ -133,19 +129,12 @@ public class CartServiceImpl implements CartService {
         CartItem matchingItem = findMatchingItem(cart, product, variant, sugarLevel, iceLevel, note, request.getToppings());
         if (matchingItem != null) {
             int newQuantity = matchingItem.getQuantity() + request.getQuantity();
-            if (availableQuantity < newQuantity) {
-                throw new BaseException(ErrorCode.DAILY_STOCK_003);
-            }
-
             matchingItem.setQuantity(newQuantity);
-            matchingItem.setTotalPrice(matchingItem.getUnitPrice()
-                    .add(getToppingAmountPerItem(matchingItem))
-                    .multiply(BigDecimal.valueOf(newQuantity)));
             cartItemRepository.save(matchingItem);
 
             log.info("Cart item merged: cartId={}, itemId={}, customerId={}, quantity={}",
                     cart.getId(), matchingItem.getId(), customerId, newQuantity);
-            return toCartResponse(cart);
+            return toCartResponse(cart, matchingItem.getId());
         }
 
         CartItem item = new CartItem();
@@ -157,26 +146,36 @@ public class CartServiceImpl implements CartService {
         item.setIceLevel(iceLevel);
         item.setNote(note);
 
-        BigDecimal unitPrice = product.getBasePrice()
-                .add(variant != null ? variant.getPriceDelta() : BigDecimal.ZERO);
-
-        item.setUnitPrice(unitPrice);
+        // Giá được tính theo chi nhánh khi dựng phản hồi giỏ hàng.
+        item.setUnitPrice(BigDecimal.ZERO);
         item.setTotalPrice(BigDecimal.ZERO);
 
         item = cartItemRepository.save(item);
 
-        BigDecimal toppingAmountPerItem = saveToppings(item, request.getToppings());
-
-        BigDecimal totalPrice = unitPrice
-                .add(toppingAmountPerItem)
-                .multiply(BigDecimal.valueOf(request.getQuantity()));
-
-        item.setTotalPrice(totalPrice);
-        cartItemRepository.save(item);
+        saveToppings(item, request.getToppings());
 
         log.info("Cart item added: cartId={}, itemId={}, customerId={}",
                 cart.getId(), item.getId(), customerId);
 
+        return toCartResponse(cart, item.getId());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional
+    public CartResponse updateItemQuantity(String customerId, String itemId, int quantity) {
+        if (quantity == 0) {
+            return removeCartItem(customerId, itemId);
+        }
+        CartItem item = getOwnedItem(customerId, itemId);
+        Cart cart = item.getCart();
+        // Chỉ kiểm tra hạn mức khi tăng, để khách luôn giảm được món vượt số lượng còn lại.
+        if (quantity > item.getQuantity()) {
+            assertEnoughStock(cart, item.getVariant(), itemId, quantity);
+        }
+        item.setQuantity(quantity);
+        cartItemRepository.save(item);
+        log.info("Cart item updated: cartId={}, itemId={}, quantity={}", cart.getId(), itemId, quantity);
         return toCartResponse(cart);
     }
 
@@ -184,19 +183,53 @@ public class CartServiceImpl implements CartService {
     @Override
     @Transactional
     public CartResponse removeCartItem(String customerId, String itemId) {
-        CartItem item = cartItemRepository.findById(itemId)
-                .orElseThrow(() -> new BaseException(ErrorCode.COM_005));
-
+        CartItem item = getOwnedItem(customerId, itemId);
         Cart cart = item.getCart();
-        if (!cart.getCustomer().getId().equals(customerId)) {
-            throw new BaseException(ErrorCode.AUTH_007);
-        }
 
         cartItemToppingRepository.deleteByCartItemId(itemId);
         cartItemRepository.delete(item);
 
         log.info("Cart item removed: cartId={}, itemId={}, customerId={}", cart.getId(), itemId, customerId);
         return toCartResponse(cart);
+    }
+
+    /**
+     * Lấy mặt hàng thuộc giỏ đang dùng của khách.
+     *
+     * @param customerId định danh khách hàng
+     * @param itemId định danh mặt hàng trong giỏ
+     * @return mặt hàng đã kiểm tra quyền sở hữu
+     */
+    private CartItem getOwnedItem(String customerId, String itemId) {
+        CartItem item = cartItemRepository.findById(itemId)
+                .orElseThrow(() -> new BaseException(ErrorCode.COM_005));
+        if (!item.getCart().getCustomer().getId().equals(customerId)) {
+            throw new BaseException(ErrorCode.AUTH_007);
+        }
+        return item;
+    }
+
+    /**
+     * Kiểm tra hạn mức còn đủ cho tổng số lượng của biến thể trong giỏ.
+     *
+     * @param cart giỏ hàng
+     * @param variant biến thể cần kiểm tra, có thể rỗng khi sản phẩm không chia biến thể
+     * @param excludedItemId mặt hàng đang đổi số lượng, có thể rỗng
+     * @param quantity số lượng cần thêm hoặc số lượng mới của mặt hàng đang đổi
+     */
+    private void assertEnoughStock(Cart cart, ProductVariant variant, String excludedItemId, int quantity) {
+        if (variant == null) {
+            return;
+        }
+        int inCart = cartItemRepository.findByCartId(cart.getId()).stream()
+                .filter(item -> !item.getId().equals(excludedItemId))
+                .filter(item -> item.getVariant() != null && item.getVariant().getId().equals(variant.getId()))
+                .mapToInt(CartItem::getQuantity)
+                .sum();
+        if (dailyStockService.getAvailableQuantity(cart.getBranch().getId(), variant.getId(), LocalDate.now())
+                < inCart + quantity) {
+            throw new BaseException(ErrorCode.DAILY_STOCK_003);
+        }
     }
 
     /**
@@ -210,7 +243,7 @@ public class CartServiceImpl implements CartService {
         Cart cart = new Cart();
         cart.setCustomer(customer);
         cart.setBranch(branch);
-        cart.setStatus(ACTIVE);
+        cart.setStatus(Constants.STATUS_ACTIVE);
         return cartRepository.save(cart);
     }
 
@@ -223,6 +256,9 @@ public class CartServiceImpl implements CartService {
      */
     private ProductVariant getVariant(String variantId, String productId) {
         if (variantId == null || variantId.isBlank()) {
+            if (!productVariantRepository.findByProductIdAndStatusOrderByDisplayOrder(productId, Constants.STATUS_ACTIVE).isEmpty()) {
+                throw new BaseException(ErrorCode.PRODUCT_007);
+            }
             return null;
         }
 
@@ -230,6 +266,9 @@ public class CartServiceImpl implements CartService {
                 .orElseThrow(() -> new BaseException(ErrorCode.PRODUCT_007));
         if (!variant.getProduct().getId().equals(productId)) {
             throw new BaseException(ErrorCode.PRODUCT_010);
+        }
+        if (!Constants.STATUS_ACTIVE.equals(variant.getStatus())) {
+            throw new BaseException(ErrorCode.PRODUCT_009);
         }
         return variant;
     }
@@ -287,18 +326,6 @@ public class CartServiceImpl implements CartService {
     }
 
     /**
-     * Lấy topping số tiền Per mặt hàng.
-     *
-     * @param item mặt hàng
-     * @return topping số tiền Per mặt hàng
-     */
-    private BigDecimal getToppingAmountPerItem(CartItem item) {
-        return cartItemToppingRepository.findByCartItemId(item.getId()).stream()
-                .map(CartItemTopping::getTotalPrice)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    /**
      * Chuẩn hóa Note trước khi sử dụng.
      *
      * @param note nội dung ghi chú
@@ -313,17 +340,18 @@ public class CartServiceImpl implements CartService {
      *
      * @param item mặt hàng
      * @param requests danh sách yêu cầu cần xử lý
-     * @return giá trị số tiền dùng trong phép tính
      */
-    private BigDecimal saveToppings(CartItem item, List<CartItemToppingRequest> requests) {
+    private void saveToppings(CartItem item, List<CartItemToppingRequest> requests) {
         if (requests == null || requests.isEmpty()) {
-            return BigDecimal.ZERO;
+            return;
         }
 
-        BigDecimal toppingAmount = BigDecimal.ZERO;
         for (CartItemToppingRequest request : requests) {
             Topping topping = toppingRepository.findById(request.getToppingId())
                     .orElseThrow(() -> new BaseException(ErrorCode.TOPPING_001));
+            if (!Constants.STATUS_ACTIVE.equals(topping.getStatus())) {
+                throw new BaseException(ErrorCode.TOPPING_003);
+            }
 
             CartItemTopping itemTopping = new CartItemTopping();
             itemTopping.setCartItem(item);
@@ -332,33 +360,39 @@ public class CartServiceImpl implements CartService {
             itemTopping.setUnitPrice(topping.getPrice());
             itemTopping.setTotalPrice(topping.getPrice().multiply(BigDecimal.valueOf(request.getQuantity())));
             cartItemToppingRepository.save(itemTopping);
-
-            toppingAmount = toppingAmount.add(itemTopping.getTotalPrice());
         }
-        return toppingAmount;
+    }
+
+    private CartResponse toCartResponse(Cart cart) {
+        return toCartResponse(cart, null);
     }
 
     /**
-     * Chuyển dữ liệu giỏ hàng sang kiểu phản hồi của API.
+     * Cập nhật giá theo chi nhánh rồi dựng phản hồi giỏ hàng.
      *
      * @param cart giỏ hàng
-     * @return giỏ hàng sau khi xử lý
+     * @param addedItemId mặt hàng vừa thêm, bị từ chối nếu chi nhánh không bán, có thể rỗng
+     * @return giỏ hàng kèm lý do của các mặt hàng không còn bán
      */
-    private CartResponse toCartResponse(Cart cart) {
+    private CartResponse toCartResponse(Cart cart, String addedItemId) {
         List<CartItem> cartItems = cartItemRepository.findByCartId(cart.getId());
-        if (cartItems.isEmpty()) {
-            return cartMapper.toResponse(cart, List.of());
+        List<CartItemTopping> toppings = cartItems.isEmpty() ? List.of()
+                : cartItemToppingRepository.findByCartItemIdIn(cartItems.stream().map(CartItem::getId).toList());
+        Map<String, ErrorCode> problems = cartEvaluator.evaluate(cart.getBranch().getId(), cartItems, toppings).problems();
+        if (addedItemId != null && problems.containsKey(addedItemId)) {
+            throw new BaseException(problems.get(addedItemId));
         }
 
-        List<String> cartItemIds = cartItems.stream()
-                .map(CartItem::getId)
-                .toList();
-        Map<String, List<CartItemTopping>> toppingsByItemId = cartItemToppingRepository.findByCartItemIdIn(cartItemIds)
-                .stream()
+        Map<String, List<CartItemTopping>> toppingsByItemId = toppings.stream()
                 .collect(Collectors.groupingBy(topping -> topping.getCartItem().getId()));
-
         List<CartItemResponse> items = cartItems.stream()
-                .map(item -> toItemResponse(item, toppingsByItemId.getOrDefault(item.getId(), List.of())))
+                .map(item -> {
+                    CartItemResponse response = toItemResponse(item, toppingsByItemId.getOrDefault(item.getId(), List.of()));
+                    ErrorCode problem = problems.get(item.getId());
+                    response.setAvailable(problem == null);
+                    response.setUnavailableReason(problem == null ? null : problem.getMessage());
+                    return response;
+                })
                 .toList();
         return cartMapper.toResponse(cart, items);
     }

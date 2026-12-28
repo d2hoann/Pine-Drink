@@ -90,7 +90,7 @@ public class ProductRepositoryCustomImpl implements ProductRepositoryCustom {
                     GROUP_CONCAT(
                         CASE
                             WHEN pv.id IS NULL THEN NULL
-                            ELSE CONCAT(pv.variant_name, ' (+', FORMAT(pv.price_delta, 0), ' VND)')
+                            ELSE CONCAT(pv.variant_name, ' (+', FORMAT(pv.price_delta, 0, 'vi_VN'), ' đ)')
                         END
                         ORDER BY pv.display_order ASC, pv.variant_name ASC
                         SEPARATOR ', '

@@ -9,6 +9,7 @@ import com.hoandev.pinedrink.mapper.BranchAvailabilityMapper;
 import com.hoandev.pinedrink.repository.*;
 import com.hoandev.pinedrink.service.AccessScopeService;
 import com.hoandev.pinedrink.service.BranchAvailabilityService;
+import com.hoandev.pinedrink.utils.Constants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +21,6 @@ import java.util.List;
 @Service
 @Slf4j
 public class BranchAvailabilityServiceImpl implements BranchAvailabilityService {
-    private static final String ACTIVE = "ACTIVE";
 
     private final BranchProductAvailabilityRepository branchProductAvailabilityRepository;
     private final BranchToppingAvailabilityRepository branchToppingAvailabilityRepository;
@@ -144,7 +144,7 @@ public class BranchAvailabilityServiceImpl implements BranchAvailabilityService 
     public BranchProductAvailabilityResponse getPublicProductAvailability(String branchId, String id) {
         getBranchOrThrow(branchId);
         BranchProductAvailability availability = branchProductAvailabilityRepository
-                .findPublicByIdAndBranchId(id, branchId, ACTIVE, ACTIVE)
+                .findPublicByIdAndBranchId(id, branchId, Constants.STATUS_ACTIVE, Constants.STATUS_ACTIVE)
                 .orElseThrow(() -> new BaseException(ErrorCode.BRANCH_010));
         return branchAvailabilityMapper.toProductResponse(availability);
     }
@@ -157,7 +157,7 @@ public class BranchAvailabilityServiceImpl implements BranchAvailabilityService 
     @Transactional(readOnly = true)
     public List<BranchProductAvailabilityResponse> getPublicProductAvailabilities(String branchId) {
         getBranchOrThrow(branchId);
-        return branchProductAvailabilityRepository.findPublicByBranchId(branchId, ACTIVE, ACTIVE).stream()
+        return branchProductAvailabilityRepository.findPublicByBranchId(branchId, Constants.STATUS_ACTIVE, Constants.STATUS_ACTIVE).stream()
                 .map(branchAvailabilityMapper::toProductResponse)
                 .toList();
     }
@@ -267,6 +267,7 @@ public class BranchAvailabilityServiceImpl implements BranchAvailabilityService 
                 .toList();
     }
     /*------PRIVATE METHOD-------*/
+
     /**
      * Lấy chi nhánh hoặc báo lỗi nghiệp vụ nếu không tìm thấy.
      *

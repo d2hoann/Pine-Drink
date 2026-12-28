@@ -113,7 +113,6 @@ public class SecurityConfig {
                                 "/api/v1/payments/momo/ipn",
                                 "/api/v1/payments/momo/return",
                                 "/api/v1/vouchers/customer/available",
-                                "/api/v1/files/private/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**",

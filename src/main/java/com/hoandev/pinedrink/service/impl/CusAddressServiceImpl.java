@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.service.impl;
 
+import java.math.BigDecimal;
 import com.hoandev.pinedrink.entity.CustomerAddress;
 import com.hoandev.pinedrink.entity.CustomerProfile;
 import com.hoandev.pinedrink.entity.dto.request.Address.CreateAddressRequest;
@@ -105,7 +106,20 @@ public class CusAddressServiceImpl implements CusAddressService {
             unsetDefaultAddresses(customer.getId());
         }
 
+        String oldFullAddress = buildFullAddress(address);
+        BigDecimal oldLatitude = address.getLatitude();
+        BigDecimal oldLongitude = address.getLongitude();
         customerAddressMapper.updateEntity(address, request);
+
+        // Đổi chữ mà giữ nguyên tọa độ thì vị trí cũ không còn đúng, cần tìm lại tọa độ theo địa chỉ mới.
+        String fullAddress = buildFullAddress(address);
+        boolean samePosition = isSame(oldLatitude, address.getLatitude()) && isSame(oldLongitude, address.getLongitude());
+        if (address.getLatitude() == null || address.getLongitude() == null
+                || (samePosition && !fullAddress.equals(oldFullAddress))) {
+            address.setLatitude(null);
+            address.setLongitude(null);
+            publishGeocodingEventAfterCommit(address.getId(), fullAddress);
+        }
         address = customerAddressRepository.save(address);
 
         log.info("Customer address updated: id={}, customerId={}", address.getId(), customer.getId());
@@ -212,6 +226,17 @@ public class CusAddressServiceImpl implements CusAddressService {
 
         defaultAddresses.forEach(addr -> addr.setDefault(false));
         customerAddressRepository.saveAll(defaultAddresses);
+    }
+
+    /**
+     * So sánh tọa độ theo giá trị, bỏ qua số chữ số thập phân.
+     *
+     * @param first tọa độ thứ nhất
+     * @param second tọa độ thứ hai
+     * @return {@code true} nếu hai tọa độ bằng nhau
+     */
+    private static boolean isSame(BigDecimal first, BigDecimal second) {
+        return first == null || second == null ? first == second : first.compareTo(second) == 0;
     }
 
     /**

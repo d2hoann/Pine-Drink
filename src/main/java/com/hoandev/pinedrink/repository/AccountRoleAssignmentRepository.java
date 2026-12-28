@@ -158,4 +158,14 @@ public interface AccountRoleAssignmentRepository extends JpaRepository<AccountRo
               and (a.expiresAt is null or a.expiresAt > :now)
             """)
     List<String> findActiveAccountIdsByRoleId(String roleId, LocalDateTime now);
+
+    /**
+     * Tìm phân quyền theo tài khoản, vai trò và phạm vi, kể cả phân quyền đã thu hồi.
+     *
+     * @param accountId định danh tài khoản
+     * @param roleId định danh vai trò
+     * @param scopeId định danh phạm vi
+     * @return phân quyền tìm được, hoặc rỗng nếu chưa từng gán
+     */
+    Optional<AccountRoleAssignment> findByAccountIdAndRoleIdAndScopeId(String accountId, String roleId, String scopeId);
 }

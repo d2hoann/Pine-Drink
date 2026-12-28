@@ -1,8 +1,8 @@
 package com.hoandev.pinedrink.entity.dto.request.Branch;
 
+import com.hoandev.pinedrink.utils.Constants;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 
@@ -37,7 +37,7 @@ public class CreateBranchRequest {
 
     @NotBlank(message = "Timezone is required")
     @Size(max = 50, message = "Timezone must be at most 50 characters")
-    private String timezone = "Asia/Ho_Chi_Minh";
+    private String timezone = Constants.DEFAULT_TIMEZONE;
 
     private boolean supportsPickup = true;
 

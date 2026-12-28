@@ -1,5 +1,7 @@
 package com.hoandev.pinedrink.entity;
 
+import com.hoandev.pinedrink.utils.Constants;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -57,7 +59,7 @@ public class OrderDelivery extends BaseEntity {
     @Override
     protected void prePersist() {
         super.prePersist();
-        if (getStatus() == null || "ACTIVE".equals(getStatus())) {
+        if (getStatus() == null || Constants.STATUS_ACTIVE.equals(getStatus())) {
             setStatus("PENDING");
         }
     }

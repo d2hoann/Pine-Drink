@@ -15,6 +15,7 @@ import com.hoandev.pinedrink.entity.dto.response.Auth.RefreshTokenResponse;
 import com.hoandev.pinedrink.entity.dto.response.Auth.RegisterResponse;
 import com.hoandev.pinedrink.entity.dto.response.Auth.ForgotPasswordOtpResponse;
 import com.hoandev.pinedrink.entity.dto.response.BaseResponse;
+import com.hoandev.pinedrink.security.LoginRateLimiter;
 import com.hoandev.pinedrink.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -38,14 +39,17 @@ import java.util.List;
 public class AuthController {
 
     private final AuthService authService;
+    private final LoginRateLimiter loginRateLimiter;
 
     /**
      * Khởi tạo bộ điều khiển với các dịch vụ xử lý yêu cầu xác thực.
      *
      * @param authService dịch vụ xác thực được sử dụng
+     * @param loginRateLimiter bộ giới hạn số lần đăng nhập sai
      */
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, LoginRateLimiter loginRateLimiter) {
         this.authService = authService;
+        this.loginRateLimiter = loginRateLimiter;
     }
 
     /**
@@ -120,10 +124,13 @@ public class AuthController {
      */
     @PostMapping("/login")
     public ResponseEntity<BaseResponse<LoginResponse>> login(
-            @RequestBody @Valid LoginRequest request
+            @RequestBody @Valid LoginRequest request,
+            HttpServletRequest httpRequest
     ) {
         log.debug("Login request received");
+        loginRateLimiter.acquire(httpRequest.getRemoteAddr(), request.getUsername());
         LoginResponse response = authService.login(request);
+        loginRateLimiter.reset(httpRequest.getRemoteAddr(), request.getUsername());
         return ResponseEntity.ok(
                 BaseResponse.success(response, "Login successfully")
         );

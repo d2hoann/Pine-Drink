@@ -1,6 +1,7 @@
 package com.hoandev.pinedrink.entity;
 
 import com.hoandev.pinedrink.repository.result.SalesDetailReportResult;
+import com.hoandev.pinedrink.utils.Constants;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -29,7 +30,10 @@ import java.time.LocalDateTime;
                 @ColumnResult(name = "paymentMethod", type = String.class),
                 @ColumnResult(name = "customerName", type = String.class),
                 @ColumnResult(name = "totalRows", type = Long.class),
-                @ColumnResult(name = "reportTotal", type = BigDecimal.class)
+                @ColumnResult(name = "reportTotal", type = BigDecimal.class),
+                @ColumnResult(name = "discountTotal", type = BigDecimal.class),
+                @ColumnResult(name = "deliveryTotal", type = BigDecimal.class),
+                @ColumnResult(name = "netTotal", type = BigDecimal.class)
         }))
 @Table(name = "od_order")
 public class Order extends BaseEntity {
@@ -115,7 +119,7 @@ public class Order extends BaseEntity {
     @Override
     protected void prePersist() {
         super.prePersist();
-        if (getStatus() == null || "ACTIVE".equals(getStatus())) {
+        if (getStatus() == null || Constants.STATUS_ACTIVE.equals(getStatus())) {
             setStatus("PENDING");
         }
     }

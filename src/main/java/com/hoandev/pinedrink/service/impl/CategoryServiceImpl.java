@@ -9,7 +9,6 @@ import com.hoandev.pinedrink.entity.dto.response.Category.CategorySummaryRespons
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
 import com.hoandev.pinedrink.entity.enums.CategoryStatus;
 import com.hoandev.pinedrink.entity.enums.FileVisibility;
-import com.hoandev.pinedrink.entity.enums.ProductStatus;
 import com.hoandev.pinedrink.exception.BaseException;
 import com.hoandev.pinedrink.utils.HardDelete;
 import com.hoandev.pinedrink.exception.ErrorCode;
@@ -252,29 +251,12 @@ public class CategoryServiceImpl implements CategoryService {
             return 0;
         }
         if (CategoryStatus.INACTIVE.getValue().equals(newStatus)) {
-            return updateProductsByCategory(
-                    category.getId(),
-                    ProductStatus.ACTIVE.getValue(),
-                    ProductStatus.INACTIVE.getValue());
+            return productRepository.disableByCategory(category.getId());
         }
         if (CategoryStatus.ACTIVE.getValue().equals(newStatus)) {
-            return updateProductsByCategory(
-                    category.getId(),
-                    ProductStatus.INACTIVE.getValue(),
-                    ProductStatus.ACTIVE.getValue());
+            return productRepository.restoreByCategory(category.getId());
         }
         return 0;
     }
 
-    /**
-     * Cập nhật Products By danh mục sản phẩm.
-     *
-     * @param categoryId định danh danh mục sản phẩm
-     * @param currentStatus trạng thái hiện tại
-     * @param productStatus trạng thái sản phẩm
-     * @return số dòng bị tác động
-     */
-    private int updateProductsByCategory(String categoryId, String currentStatus, String productStatus) {
-        return productRepository.updateStatusByCategoryIdAndStatus(categoryId, currentStatus, productStatus);
-    }
 }

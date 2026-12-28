@@ -24,6 +24,7 @@ import com.hoandev.pinedrink.repository.PaymentIntentRepository;
 import com.hoandev.pinedrink.repository.PaymentTransactionRepository;
 import com.hoandev.pinedrink.service.AccessScopeService;
 import com.hoandev.pinedrink.service.PaymentService;
+import com.hoandev.pinedrink.utils.Constants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -50,8 +51,7 @@ import java.util.UUID;
 @Slf4j
 public class PaymentServiceImpl implements PaymentService {
 
-    private static final String METHOD_CASH = "CASH";
-    private static final String METHOD_COD = "COD";
+    private static final String METHOD_CASH = PaymentProvider.CASH.getValue();
     private static final String METHOD_BANK_TRANSFER = PaymentProvider.BANK_TRANSFER.getValue();
     private static final String METHOD_MOMO = PaymentProvider.MOMO.getValue();
     private static final String STATUS_PENDING = "PENDING";
@@ -69,6 +69,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final MomoProperties momoProperties;
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
+    private final OrderReleaseHandler orderReleaseHandler;
 
     /**
      * Khởi tạo thành phần xử lý thanh toán với các phụ thuộc cần dùng.
@@ -81,8 +82,9 @@ public class PaymentServiceImpl implements PaymentService {
      * @param momoProperties cấu hình tích hợp thanh toán MoMo
      * @param restTemplate HTTP client gọi dịch vụ bên ngoài
      * @param objectMapper bộ ánh xạ dữ liệu Object
+     * @param orderReleaseHandler bộ ghi yêu cầu hoàn tiền
      */
-    public PaymentServiceImpl(OrderRepository orderRepository, PaymentIntentRepository paymentIntentRepository, PaymentTransactionRepository paymentTransactionRepository, PaymentMapper paymentMapper, AccessScopeService accessScopeService, MomoProperties momoProperties, RestTemplate restTemplate, ObjectMapper objectMapper) {
+    public PaymentServiceImpl(OrderRepository orderRepository, PaymentIntentRepository paymentIntentRepository, PaymentTransactionRepository paymentTransactionRepository, PaymentMapper paymentMapper, AccessScopeService accessScopeService, MomoProperties momoProperties, RestTemplate restTemplate, ObjectMapper objectMapper, OrderReleaseHandler orderReleaseHandler) {
         this.orderRepository = orderRepository;
         this.paymentIntentRepository = paymentIntentRepository;
         this.paymentTransactionRepository = paymentTransactionRepository;
@@ -91,6 +93,7 @@ public class PaymentServiceImpl implements PaymentService {
         this.momoProperties = momoProperties;
         this.restTemplate = restTemplate;
         this.objectMapper = objectMapper;
+        this.orderReleaseHandler = orderReleaseHandler;
     }
 
     /** {@inheritDoc} */
@@ -106,6 +109,7 @@ public class PaymentServiceImpl implements PaymentService {
         Order order = orderRepository.findByIdForUpdate(request.getOrderId())
                 .orElseThrow(() -> new BaseException(ErrorCode.ORDER_001));
 
+        accessScopeService.assertCanManageBranch(order.getBranch().getId());
         validateOrderCanRecordOfflinePayment(order, paymentMethod);
 
         if (STATUS_PAID.equals(order.getPaymentStatus())) {
@@ -152,6 +156,7 @@ public class PaymentServiceImpl implements PaymentService {
     public MomoCreatePaymentResponse createMomoPayment(MomoCreatePaymentRequest request) {
         Order order = orderRepository.findByIdForUpdate(request.getOrderId())
                 .orElseThrow(() -> new BaseException(ErrorCode.ORDER_001));
+        accessScopeService.assertCanViewOrder(order);
         validateOrderCanCreateMomoPayment(order);
 
         BigDecimal payableAmount = getPayableAmount(order);
@@ -194,7 +199,7 @@ public class PaymentServiceImpl implements PaymentService {
             paymentTransactionRepository.save(transaction);
 
             intent.setStatus(STATUS_FAILED);
-            intent.setResponsePayload(e.getMessage());
+            intent.setResponsePayload(writeJson(Map.of("error", String.valueOf(e.getMessage()))));
             paymentIntentRepository.save(intent);
 
             throw new BaseException(ErrorCode.PAYMENT_001);
@@ -270,13 +275,23 @@ public class PaymentServiceImpl implements PaymentService {
             transaction.setStatus(STATUS_PAID);
             transaction.setPaidAt(LocalDateTime.now());
             transaction.setFailedReason(null);
+            // Tiền về sau khi đơn đã đóng hoặc đã được trả bằng giao dịch khác thì phải hoàn lại.
+            boolean closed = ORDER_CANCELLED.equals(order.getStatus()) || ORDER_REJECTED.equals(order.getStatus());
+            boolean alreadyPaid = STATUS_PAID.equals(order.getPaymentStatus());
             intent.setStatus(STATUS_PAID);
             order.setPaymentStatus(STATUS_PAID);
+            if (closed || alreadyPaid) {
+                orderReleaseHandler.requestRefund(transaction, closed
+                        ? "Payment received after the order was closed" : "Order was already paid");
+            }
         } else {
             transaction.setStatus(STATUS_FAILED);
             transaction.setFailedReason(request.getMessage());
-            intent.setStatus(STATUS_FAILED);
-            order.setPaymentStatus(STATUS_UNPAID);
+            // Giao dịch cũ thất bại không được làm mất kết quả của giao dịch đã trả thành công.
+            if (!STATUS_PAID.equals(order.getPaymentStatus())) {
+                intent.setStatus(STATUS_FAILED);
+                order.setPaymentStatus(STATUS_UNPAID);
+            }
         }
 
         intent.setResponsePayload(writeJson(request));
@@ -372,7 +387,7 @@ public class PaymentServiceImpl implements PaymentService {
      */
     private boolean isOfflineMethod(String paymentMethod) {
         String normalized = paymentMethod == null ? "" : paymentMethod.trim().toUpperCase();
-        return METHOD_CASH.equals(normalized) || METHOD_COD.equals(normalized) || METHOD_BANK_TRANSFER.equals(normalized);
+        return METHOD_CASH.equals(normalized) || Constants.PAYMENT_METHOD_COD.equals(normalized) || METHOD_BANK_TRANSFER.equals(normalized);
     }
 
     /**
@@ -466,7 +481,7 @@ public class PaymentServiceImpl implements PaymentService {
      */
     private String normalizeOfflineMethod(String paymentMethod) {
         String normalized = paymentMethod == null ? "" : paymentMethod.trim().toUpperCase();
-        if (!METHOD_CASH.equals(normalized) && !METHOD_COD.equals(normalized) && !METHOD_BANK_TRANSFER.equals(normalized)) {
+        if (!METHOD_CASH.equals(normalized) && !Constants.PAYMENT_METHOD_COD.equals(normalized) && !METHOD_BANK_TRANSFER.equals(normalized)) {
             throw new BaseException(ErrorCode.COM_004);
         }
         return normalized;

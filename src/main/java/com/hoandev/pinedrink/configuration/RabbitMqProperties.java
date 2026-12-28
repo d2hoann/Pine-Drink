@@ -47,17 +47,9 @@ public record RabbitMqProperties(
      * Cấu hình kênh realtime (exchange và các queue liên quan).
      *
      * @param exchange tên exchange dùng cho realtime
-     * @param notificationQueue queue thông báo
-     * @param auditQueue queue audit
-     * @param chatQueue queue chat
-     * @param webhookQueue queue webhook
      */
     public record Realtime(
-            String exchange,
-            String notificationQueue,
-            String auditQueue,
-            String chatQueue,
-            String webhookQueue
+            String exchange
     ) {
     }
 

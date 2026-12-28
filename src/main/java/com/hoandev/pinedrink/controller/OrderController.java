@@ -1,5 +1,8 @@
 package com.hoandev.pinedrink.controller;
 
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
+import java.util.Map;
 import com.hoandev.pinedrink.entity.CustomerProfile;
 import com.hoandev.pinedrink.entity.dto.request.Order.CancelOrderRequest;
 import com.hoandev.pinedrink.entity.dto.request.Order.CreateOrderRequest;
@@ -91,10 +94,26 @@ public class OrderController {
     @PreAuthorize("hasAuthority('PERM_ORDER_VIEW')")
     public ResponseEntity<BaseResponse<Page<OrderListItemResponse>>> getAllOrderSummaries(
             @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate orderDate,
             Pageable pageable) {
-        log.info("Getting all order summaries: status={}", status);
-        Page<OrderListItemResponse> response = orderService.getAllOrderSummaries(status, pageable);
+        Page<OrderListItemResponse> response = orderService.getAllOrderSummaries(status, keyword, orderDate, pageable);
         return ResponseEntity.ok(BaseResponse.success(response, "Order summaries retrieved successfully"));
+    }
+
+    /**
+     * Đếm đơn theo trạng thái với cùng bộ lọc của danh sách.
+     *
+     * @param keyword từ khóa tìm kiếm
+     * @param orderDate ngày đặt
+     * @return phản hồi HTTP chứa số đơn theo trạng thái
+     */
+    @GetMapping("/status-counts")
+    @PreAuthorize("hasAuthority('PERM_ORDER_VIEW')")
+    public ResponseEntity<BaseResponse<Map<String, Long>>> countOrdersByStatus(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate orderDate) {
+        return ResponseEntity.ok(BaseResponse.success(orderService.countOrdersByStatus(keyword, orderDate)));
     }
 
     /**

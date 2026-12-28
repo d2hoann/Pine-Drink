@@ -1,5 +1,6 @@
 package com.hoandev.pinedrink.repository;
 
+import java.util.Collection;
 import com.hoandev.pinedrink.entity.BranchProductAvailability;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -91,4 +92,13 @@ public interface BranchProductAvailabilityRepository extends JpaRepository<Branc
      * @return {@code true} nếu có bản ghi thỏa điều kiện
      */
     boolean existsByBranchIdAndProductIdAndIdNot(String branchId, String productId, String id);
+
+    /**
+     * Tìm cấu hình bán của nhiều sản phẩm tại chi nhánh.
+     *
+     * @param branchId định danh chi nhánh
+     * @param productIds các định danh sản phẩm
+     * @return cấu hình bán tìm được
+     */
+    List<BranchProductAvailability> findByBranchIdAndProductIdIn(String branchId, Collection<String> productIds);
 }

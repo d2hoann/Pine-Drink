@@ -13,7 +13,7 @@ import java.util.List;
 public interface DashboardRepository {
 
     /**
-     * Calls {@code sp_dashboard_overview} from {@code V16__create_dashboard_procedures.sql}.
+     * Calls {@code sp_dashboard_overview} from {@code V24__fix_revenue_dates.sql}.
      * Returns summary KPIs for the selected date range and optional branch.
      * Revenue and average order value are calculated from completed orders only.
      *
@@ -25,7 +25,7 @@ public interface DashboardRepository {
     DashboardOverviewResponse getOverview(LocalDate fromDate, LocalDate toDate, String branchId);
 
     /**
-     * Calls {@code sp_dashboard_revenue_trend} from {@code V16__create_dashboard_procedures.sql}.
+     * Calls {@code sp_dashboard_revenue_trend} from {@code V24__fix_revenue_dates.sql}.
      * Groups completed order revenue by day.
      *
      * @param fromDate inclusive start date
@@ -36,7 +36,7 @@ public interface DashboardRepository {
     List<RevenueTrendResponse> getRevenueTrend(LocalDate fromDate, LocalDate toDate, String branchId);
 
     /**
-     * Calls {@code sp_dashboard_order_status} from {@code V16__create_dashboard_procedures.sql}.
+     * Calls {@code sp_dashboard_order_status} from {@code V24__fix_revenue_dates.sql}.
      * Counts orders by workflow status within the selected date range.
      *
      * @param fromDate inclusive start date
@@ -47,7 +47,7 @@ public interface DashboardRepository {
     List<OrderStatusSummaryResponse> getOrderStatus(LocalDate fromDate, LocalDate toDate, String branchId);
 
     /**
-     * Calls {@code sp_dashboard_top_products} from {@code V16__create_dashboard_procedures.sql}.
+     * Calls {@code sp_dashboard_top_products} from {@code V24__fix_revenue_dates.sql}.
      * Ranks products by sold quantity and revenue from completed orders.
      *
      * @param fromDate inclusive start date
@@ -59,7 +59,7 @@ public interface DashboardRepository {
     List<TopProductResponse> getTopProducts(LocalDate fromDate, LocalDate toDate, String branchId, int limit);
 
     /**
-     * Calls {@code sp_dashboard_branch_performance} from {@code V16__create_dashboard_procedures.sql}.
+     * Calls {@code sp_dashboard_branch_performance} from {@code V24__fix_revenue_dates.sql}.
      * Compares all branches by completed revenue, completed orders, cancelled orders, and average order value.
      *
      * @param fromDate inclusive start date

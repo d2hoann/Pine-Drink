@@ -16,5 +16,14 @@ public interface VoucherUsageRepository extends JpaRepository<VoucherUsage, Stri
      * @param customerId the ID of the customer
      * @return the number of usage records
      */
-    long countByVoucherIdAndCustomerId(String voucherId, String customerId);
+    long countByVoucherIdAndCustomerIdAndStatus(String voucherId, String customerId, String status);
+
+    /**
+     * Tìm lượt dùng voucher của đơn theo trạng thái.
+     *
+     * @param orderId định danh đơn hàng
+     * @param status trạng thái lượt dùng
+     * @return các lượt dùng phù hợp
+     */
+    List<VoucherUsage> findByOrderIdAndStatus(String orderId, String status);
 }

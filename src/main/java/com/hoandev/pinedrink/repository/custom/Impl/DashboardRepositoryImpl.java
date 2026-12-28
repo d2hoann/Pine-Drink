@@ -26,7 +26,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
     /** {@inheritDoc} */
     @Override
     public DashboardOverviewResponse getOverview(LocalDate fromDate, LocalDate toDate, String branchId) {
-        Query query = entityManager.createNativeQuery("CALL sp_dashboard_overview(:fromDate, :toDate, :branchId)");
+        Query query = entityManager.createNativeQuery("CALL sp_dashboard_overview(:startAt, :endAt, :branchId)");
         setDateRangeAndBranch(query, fromDate, toDate, branchId);
         Object[] row = singleRow(query.getResultList());
         return DashboardOverviewResponse.builder()
@@ -41,8 +41,9 @@ public class DashboardRepositoryImpl implements DashboardRepository {
     /** {@inheritDoc} */
     @Override
     public List<RevenueTrendResponse> getRevenueTrend(LocalDate fromDate, LocalDate toDate, String branchId) {
-        Query query = entityManager.createNativeQuery("CALL sp_dashboard_revenue_trend(:fromDate, :toDate, :branchId)");
+        Query query = entityManager.createNativeQuery("CALL sp_dashboard_revenue_trend(:fromDate, :startAt, :endAt, :branchId)");
         setDateRangeAndBranch(query, fromDate, toDate, branchId);
+        query.setParameter("fromDate", fromDate);
         return rows(query).stream()
                 .map(row -> RevenueTrendResponse.builder()
                         .date(toLocalDate(row[0]))
@@ -56,7 +57,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
     /** {@inheritDoc} */
     @Override
     public List<OrderStatusSummaryResponse> getOrderStatus(LocalDate fromDate, LocalDate toDate, String branchId) {
-        Query query = entityManager.createNativeQuery("CALL sp_dashboard_order_status(:fromDate, :toDate, :branchId)");
+        Query query = entityManager.createNativeQuery("CALL sp_dashboard_order_status(:startAt, :endAt, :branchId)");
         setDateRangeAndBranch(query, fromDate, toDate, branchId);
         return rows(query).stream()
                 .map(row -> OrderStatusSummaryResponse.builder()
@@ -69,7 +70,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
     /** {@inheritDoc} */
     @Override
     public List<TopProductResponse> getTopProducts(LocalDate fromDate, LocalDate toDate, String branchId, int limit) {
-        Query query = entityManager.createNativeQuery("CALL sp_dashboard_top_products(:fromDate, :toDate, :branchId, :limit)");
+        Query query = entityManager.createNativeQuery("CALL sp_dashboard_top_products(:startAt, :endAt, :branchId, :limit)");
         setDateRangeAndBranch(query, fromDate, toDate, branchId);
         query.setParameter("limit", limit);
         return rows(query).stream()
@@ -85,9 +86,8 @@ public class DashboardRepositoryImpl implements DashboardRepository {
     /** {@inheritDoc} */
     @Override
     public List<BranchPerformanceResponse> getBranchPerformance(LocalDate fromDate, LocalDate toDate) {
-        Query query = entityManager.createNativeQuery("CALL sp_dashboard_branch_performance(:fromDate, :toDate)");
-        query.setParameter("fromDate", fromDate);
-        query.setParameter("toDate", toDate);
+        Query query = entityManager.createNativeQuery("CALL sp_dashboard_branch_performance(:startAt, :endAt)");
+        setDateRange(query, fromDate, toDate);
         return rows(query).stream()
                 .map(row -> BranchPerformanceResponse.builder()
                         .branchId((String) row[0])
@@ -109,8 +109,7 @@ public class DashboardRepositoryImpl implements DashboardRepository {
      * @param branchId định danh chi nhánh
      */
     private void setDateRangeAndBranch(Query query, LocalDate fromDate, LocalDate toDate, String branchId) {
-        query.setParameter("fromDate", fromDate);
-        query.setParameter("toDate", toDate);
+        setDateRange(query, fromDate, toDate);
         query.setParameter("branchId", branchId);
     }
 
@@ -178,5 +177,11 @@ public class DashboardRepositoryImpl implements DashboardRepository {
             return date.toLocalDate();
         }
         return LocalDate.parse(value.toString());
+    }
+
+    /** Truyền mốc 0 giờ theo giờ cửa hàng, driver quy đổi sang múi giờ lưu trong cơ sở dữ liệu. */
+    private void setDateRange(Query query, LocalDate fromDate, LocalDate toDate) {
+        query.setParameter("startAt", fromDate.atStartOfDay());
+        query.setParameter("endAt", toDate.plusDays(1).atStartOfDay());
     }
 }

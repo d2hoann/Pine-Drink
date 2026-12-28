@@ -105,8 +105,14 @@ public class BranchServiceImpl implements BranchService {
     @Override
     @Transactional(readOnly = true)
     public BranchResponse getById(String id) {
-        accessScopeService.assertCanAccessBranch(id);
-        return branchMapper.toResponse(getBranchOrThrow(id));
+        Branch branch = getBranchOrThrow(id);
+        // Khách hàng chỉ xem được chi nhánh đang hoạt động, nhân sự xem chi nhánh trong phạm vi.
+        if (!accessScopeService.resolveCurrentScope().hasNoStaffScope()) {
+            accessScopeService.assertCanAccessBranch(id);
+        } else if (!BranchStatus.ACTIVE.getValue().equals(branch.getStatus())) {
+            throw new BaseException(ErrorCode.BRANCH_001);
+        }
+        return branchMapper.toResponse(branch);
     }
 
     /** {@inheritDoc} */
@@ -152,7 +158,7 @@ public class BranchServiceImpl implements BranchService {
         }
 
         AccessScopeContext scope = accessScopeService.resolveCurrentScope();
-        Page<Branch> branches = scope.fullAccess()
+        Page<Branch> branches = scope.fullAccess() || scope.hasNoStaffScope()
                 ? branchRepository.findByStatus(BranchStatus.ACTIVE.getValue(), pageable)
                 : findScopedActiveBranches(scope, pageable);
         List<BranchOptionResponse> content = mapOptionsWithHours(branches.getContent());

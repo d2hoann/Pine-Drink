@@ -1,5 +1,7 @@
 package com.hoandev.pinedrink.service;
 
+import java.time.LocalDate;
+import java.util.Map;
 import com.hoandev.pinedrink.entity.dto.request.Order.CancelOrderRequest;
 import com.hoandev.pinedrink.entity.dto.request.Order.CreateOrderRequest;
 import com.hoandev.pinedrink.entity.dto.request.Order.UpdateOrderStatusRequest;
@@ -112,7 +114,16 @@ public interface OrderService {
      * @param pageable thông tin phân trang và sắp xếp
      * @return trang dữ liệu đơn hàng cùng thông tin phân trang
      */
-    Page<OrderListItemResponse> getAllOrderSummaries(String status, Pageable pageable);
+    Page<OrderListItemResponse> getAllOrderSummaries(String status, String keyword, LocalDate orderDate, Pageable pageable);
+
+    /**
+     * Đếm đơn theo trạng thái trong phạm vi của tài khoản hiện tại.
+     *
+     * @param keyword mã đơn, khách hàng, số điện thoại hoặc chi nhánh, có thể rỗng
+     * @param orderDate ngày đặt, có thể rỗng
+     * @return số đơn theo mã trạng thái
+     */
+    Map<String, Long> countOrdersByStatus(String keyword, LocalDate orderDate);
     
     /**
      * Update order status

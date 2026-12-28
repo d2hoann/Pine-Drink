@@ -1,5 +1,7 @@
 package com.hoandev.pinedrink.service;
 
+import java.util.Collection;
+import java.util.Map;
 import com.hoandev.pinedrink.entity.dto.report.ProductCatalogReportDto;
 import com.hoandev.pinedrink.entity.dto.report.SalesDetailReportDto;
 import com.hoandev.pinedrink.entity.dto.report.CashClosingReportDto;
@@ -32,4 +34,15 @@ public interface JasperReportService {
 
     /** Sinh biên bản hoặc bảng kê chốt quỹ dưới dạng PDF hoặc XLSX. */
     byte[] generateCashClosing(CashClosingReportDto data, ReportFileFormat format);
+
+    /**
+     * Dựng báo cáo dạng bảng từ mẫu Jasper.
+     *
+     * @param template đường dẫn mẫu trong classpath
+     * @param params tham số của mẫu
+     * @param rows các dòng dữ liệu
+     * @param format định dạng PDF hoặc XLSX
+     * @return nội dung tệp báo cáo
+     */
+    byte[] generateTable(String template, Map<String, Object> params, Collection<?> rows, ReportFileFormat format);
 }

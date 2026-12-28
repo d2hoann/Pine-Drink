@@ -1,9 +1,12 @@
 package com.hoandev.pinedrink.security.websocket;
 
+import com.hoandev.pinedrink.entity.Account;
 import com.hoandev.pinedrink.security.CustomUserDetailsService;
 import com.hoandev.pinedrink.security.JwtTokenProvider;
 import com.hoandev.pinedrink.security.UserPrincipal;
+import com.hoandev.pinedrink.utils.Constants;
 import io.jsonwebtoken.Claims;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.stomp.StompCommand;
@@ -15,9 +18,10 @@ import org.springframework.stereotype.Component;
 
 /** Xác thực phiên STOMP và chuyển kiểm tra đăng ký kênh cho bộ bảo vệ. */
 @Component
+@Slf4j
 public class JwtStompChannelInterceptor implements ChannelInterceptor {
 
-    private static final String BEARER_PREFIX = "Bearer ";
+    private static final String APPLICATION_PREFIX = "/app/";
 
     private final JwtTokenProvider jwtTokenProvider;
     private final CustomUserDetailsService userDetailsService;
@@ -44,12 +48,22 @@ public class JwtStompChannelInterceptor implements ChannelInterceptor {
             return message;
         }
 
-        if (StompCommand.CONNECT.equals(accessor.getCommand())) {
+        if (StompCommand.CONNECT.equals(accessor.getCommand()) || StompCommand.STOMP.equals(accessor.getCommand())) {
             authenticate(accessor);
         }
 
-        if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
-            subscribeGuard.assertCanSubscribe(accessor.getUser(), accessor.getDestination());
+        // Bỏ qua yêu cầu sai quyền thay vì ngắt kết nối, để các kênh hợp lệ khác vẫn hoạt động.
+        if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())
+                && !subscribeGuard.canSubscribe(accessor.getUser(), accessor.getDestination())) {
+            log.warn("STOMP subscription denied: destination={}", accessor.getDestination());
+            return null;
+        }
+
+        // Client chỉ được gửi qua /app, không được phát thẳng sự kiện giả vào /topic hoặc /queue.
+        if (StompCommand.SEND.equals(accessor.getCommand())
+                && (accessor.getDestination() == null || !accessor.getDestination().startsWith(APPLICATION_PREFIX))) {
+            log.warn("STOMP send denied: destination={}", accessor.getDestination());
+            return null;
         }
 
         return message;
@@ -62,14 +76,23 @@ public class JwtStompChannelInterceptor implements ChannelInterceptor {
      */
     private void authenticate(StompHeaderAccessor accessor) {
         String authHeader = accessor.getFirstNativeHeader("Authorization");
-        if (authHeader == null || !authHeader.startsWith(BEARER_PREFIX)) {
+        if (authHeader == null || !authHeader.startsWith(Constants.BEARER_PREFIX)) {
             throw new BadCredentialsException("Missing WebSocket access token");
         }
 
-        String token = authHeader.substring(BEARER_PREFIX.length());
+        String token = authHeader.substring(Constants.BEARER_PREFIX.length());
         Claims claims = jwtTokenProvider.parseToken(token);
-        String accountId = claims.getSubject();
-        UserPrincipal principal = userDetailsService.loadPrincipalById(accountId);
+        if (jwtTokenProvider.isResetToken(claims)) {
+            throw new BadCredentialsException("Reset token cannot open a WebSocket session");
+        }
+        Account account = userDetailsService.loadAccountById(claims.getSubject());
+        if (jwtTokenProvider.isIssuedBefore(claims, account.getPasswordChangedAt())) {
+            throw new BadCredentialsException("Token was issued before the last password change");
+        }
+        UserPrincipal principal = userDetailsService.buildPrincipal(account);
+        if (!principal.isEnabled()) {
+            throw new BadCredentialsException("Account is not active");
+        }
         accessor.setUser(new StompPrincipal(principal));
     }
 }

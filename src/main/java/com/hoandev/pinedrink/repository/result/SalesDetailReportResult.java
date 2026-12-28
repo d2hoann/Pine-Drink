@@ -25,6 +25,15 @@ public class SalesDetailReportResult {
     private final Long totalRows;
     private final BigDecimal reportTotal;
 
+    /** Tổng giảm giá của các đơn, rỗng khi lọc theo sản phẩm. */
+    private final BigDecimal discountTotal;
+
+    /** Tổng phí giao hàng của các đơn, rỗng khi lọc theo sản phẩm. */
+    private final BigDecimal deliveryTotal;
+
+    /** Tổng tiền thực thu của các đơn, rỗng khi lọc theo sản phẩm. */
+    private final BigDecimal netTotal;
+
     /**
      * Khởi tạo một dòng từ kết quả của {@code sp_report_sales_detail}.
      */
@@ -43,7 +52,10 @@ public class SalesDetailReportResult {
             String paymentMethod,
             String customerName,
             Long totalRows,
-            BigDecimal reportTotal) {
+            BigDecimal reportTotal,
+            BigDecimal discountTotal,
+            BigDecimal deliveryTotal,
+            BigDecimal netTotal) {
         this.orderCode = orderCode;
         this.completedAt = completedAt;
         this.branchCode = branchCode;
@@ -59,6 +71,9 @@ public class SalesDetailReportResult {
         this.customerName = customerName;
         this.totalRows = totalRows;
         this.reportTotal = reportTotal;
+        this.discountTotal = discountTotal;
+        this.deliveryTotal = deliveryTotal;
+        this.netTotal = netTotal;
     }
 
     /** Jasper dùng kiểu Date để giữ đúng kiểu ô ngày giờ khi xuất Excel. */

@@ -205,7 +205,6 @@ public class BranchVariantDailyStockServiceImpl implements BranchVariantDailySto
     @Override
     @Transactional(readOnly = true)
     public int getAvailableQuantity(String branchId, String variantId, LocalDate stockDate) {
-        accessScopeService.assertCanAccessBranch(branchId);
         return stockRepository.findByBranchIdAndVariantIdAndStockDate(branchId, variantId, stockDate)
                 .map(this::available)
                 .orElse(0);

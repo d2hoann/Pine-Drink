@@ -22,6 +22,7 @@ import com.hoandev.pinedrink.security.scope.AccessScopeContext;
 import com.hoandev.pinedrink.service.AccessScopeService;
 import com.hoandev.pinedrink.service.ChatAccessService;
 import com.hoandev.pinedrink.service.ChatMessageService;
+import com.hoandev.pinedrink.utils.Constants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -110,7 +111,7 @@ public class ChatMessageServiceImpl implements ChatMessageService {
         ChatRoom room = chatRoomRepository.findById(roomId)
                 .orElseThrow(() -> new BaseException(ErrorCode.CHAT_001));
         chatAccessService.assertCanAccessRoom(room, accountId);
-        Page<ChatMessage> messages = chatMessageRepository.findByRoomIdAndStatusOrderByCreatedAtDesc(roomId, "ACTIVE", pageable);
+        Page<ChatMessage> messages = chatMessageRepository.findByRoomIdAndStatusOrderByCreatedAtDesc(roomId, Constants.STATUS_ACTIVE, pageable);
         List<ChatMessageResponse> content = messages.getContent().stream()
                 .map(chatMapper::toMessageResponse)
                 .toList();

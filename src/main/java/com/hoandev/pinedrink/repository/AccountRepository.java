@@ -108,4 +108,13 @@ public interface AccountRepository extends JpaRepository<Account, String>, JpaSp
             order by account.fullName, account.id
             """)
     List<Account> findActiveStaffByBranch(String branchId, String accountId, LocalDateTime now);
+
+    /**
+     * Kiểm tra ảnh đại diện có đang được tài khoản khác sử dụng.
+     *
+     * @param avatarUrl đường dẫn ảnh đại diện
+     * @param id định danh tài khoản được bỏ qua
+     * @return {@code true} nếu có tài khoản khác dùng ảnh này
+     */
+    boolean existsByAvatarUrlAndIdNot(String avatarUrl, String id);
 }

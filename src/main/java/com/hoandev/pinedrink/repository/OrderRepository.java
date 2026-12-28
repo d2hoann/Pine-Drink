@@ -89,5 +89,6 @@ public interface OrderRepository extends JpaRepository<Order, String>, OrderRepo
      * @param createdAt mốc thời gian (tất cả đơn trước mốc này)
      * @return danh sách Order
      */
-    List<Order> findByStatusAndCreatedAtBefore(String status, LocalDateTime createdAt);
+    List<Order> findByStatusAndPaymentStatusNotAndCreatedAtBefore(
+            String status, String paymentStatus, LocalDateTime createdAt);
 }

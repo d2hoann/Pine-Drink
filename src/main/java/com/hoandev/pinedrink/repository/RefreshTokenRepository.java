@@ -1,5 +1,9 @@
 package com.hoandev.pinedrink.repository;
 
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import java.time.LocalDateTime;
 import com.hoandev.pinedrink.entity.RefreshToken;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -26,4 +30,19 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Stri
      * @param accountId the account ID
      */
     void deleteByAccountId(String accountId);
+
+    /**
+     * Thu hồi mọi phiên của tài khoản, trừ phiên đang dùng.
+     *
+     * @param accountId định danh tài khoản
+     * @param keptTokenHash mã băm refresh token được giữ lại
+     * @param revokedAt thời điểm thu hồi
+     */
+    @Modifying
+    @Query("""
+            UPDATE RefreshToken t SET t.revokedAt = :revokedAt
+            WHERE t.account.id = :accountId AND t.revokedAt IS NULL AND t.tokenHash <> :keptTokenHash
+            """)
+    void revokeOthers(@Param("accountId") String accountId, @Param("keptTokenHash") String keptTokenHash,
+                      @Param("revokedAt") LocalDateTime revokedAt);
 }

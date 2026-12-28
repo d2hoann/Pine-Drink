@@ -1,8 +1,10 @@
 package com.hoandev.pinedrink.security;
 
+import com.hoandev.pinedrink.entity.Account;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hoandev.pinedrink.entity.dto.response.BaseResponse;
 import com.hoandev.pinedrink.exception.ErrorCode;
+import com.hoandev.pinedrink.utils.Constants;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -32,8 +34,7 @@ import java.util.List;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private static final String AUTHORIZATION_HEADER = "Authorization";
-    private static final String BEARER_PREFIX = "Bearer ";
-    private static final String RESET_TOKEN_TYPE = "reset";
+    private static final String RESET_PASSWORD_PATH = "/api/v1/auth/reset-password";
 
     private final JwtTokenProvider jwtTokenProvider;
     private final CustomUserDetailsService customUserDetailsService;
@@ -110,7 +111,19 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }
 
         Claims claims = jwtTokenProvider.parseToken(token);
-        UserPrincipal userPrincipal = createUserPrincipal(claims);
+        // Token đặt lại mật khẩu chỉ dùng cho đúng API đó, và API đó không nhận token đăng nhập.
+        if (jwtTokenProvider.isResetToken(claims) != isResetPasswordRequest(request)) {
+            log.warn("Token type is not accepted for request: {}", request.getRequestURI());
+            return;
+        }
+
+        Account account = customUserDetailsService.loadAccountById(claims.getSubject());
+        if (jwtTokenProvider.isIssuedBefore(claims, account.getPasswordChangedAt())) {
+            log.warn("Token was issued before the last password change: accountId={}", account.getId());
+            return;
+        }
+
+        UserPrincipal userPrincipal = createUserPrincipal(claims, account);
 
         if (!userPrincipal.isEnabled()) {
             rejectDisabledAccount(userPrincipal, response);
@@ -121,51 +134,26 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     }
 
     /**
+     * Kiểm tra yêu cầu có phải là đặt lại mật khẩu hay không.
+     *
+     * @param request yêu cầu HTTP hiện tại
+     * @return {@code true} nếu là API đặt lại mật khẩu
+     */
+    private boolean isResetPasswordRequest(HttpServletRequest request) {
+        return RESET_PASSWORD_PATH.equals(request.getRequestURI().substring(request.getContextPath().length()));
+    }
+
+    /**
      * Tạo UserPrincipal theo loại token: reset token hoặc access token.
      *
      * @param claims các thuộc tính đã trích xuất từ JWT
+     * @param account tài khoản sở hữu token
      * @return danh tính được nạp theo loại token và các thuộc tính đi kèm
      */
-    private UserPrincipal createUserPrincipal(Claims claims) {
-        String tokenType = claims.get("type", String.class);
-
-        if (RESET_TOKEN_TYPE.equals(tokenType)) {
-            return loadPrincipalFromResetToken(claims);
-        }
-
-        return loadPrincipalFromAccessToken(claims);
-    }
-
-    /**
-     * Load người dùng từ subject của reset token.
-     *
-     * @param claims các thuộc tính đã trích xuất từ JWT
-     * @return danh tính dùng trong luồng đặt lại mật khẩu
-     */
-    private UserPrincipal loadPrincipalFromResetToken(Claims claims) {
-        String userId = claims.getSubject();
-
-        log.debug("Reset token validated for userId: {}", userId);
-
-        return (UserPrincipal) customUserDetailsService.loadUserById(userId);
-    }
-
-    /**
-     * Load tài khoản từ access token, kèm danh sách role trong claims.
-     *
-     * @param claims các thuộc tính đã trích xuất từ JWT
-     * @return danh tính dùng để xác thực yêu cầu API
-     */
-    private UserPrincipal loadPrincipalFromAccessToken(Claims claims) {
-        String accountId = claims.getSubject();
-        List<String> roles = extractRoles(claims);
-
-        log.debug("Access token validated for accountId: {}", accountId);
-
-        return customUserDetailsService.buildPrincipal(
-                customUserDetailsService.loadAccountById(accountId),
-                roles
-        );
+    private UserPrincipal createUserPrincipal(Claims claims, Account account) {
+        return jwtTokenProvider.isResetToken(claims)
+                ? customUserDetailsService.buildPrincipal(account)
+                : customUserDetailsService.buildPrincipal(account, extractRoles(claims));
     }
 
     /**
@@ -254,11 +242,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 request.getHeader(AUTHORIZATION_HEADER);
 
         if (!StringUtils.hasText(authorizationHeader)
-                || !authorizationHeader.startsWith(BEARER_PREFIX)) {
+                || !authorizationHeader.startsWith(Constants.BEARER_PREFIX)) {
             return null;
         }
 
-        return authorizationHeader.substring(BEARER_PREFIX.length());
+        return authorizationHeader.substring(Constants.BEARER_PREFIX.length());
     }
 
     /**

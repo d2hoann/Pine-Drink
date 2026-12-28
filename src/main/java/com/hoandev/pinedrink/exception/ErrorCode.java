@@ -149,6 +149,8 @@ public enum ErrorCode {
     TOPPING_006("TOPPING_006", "Topping của sản phẩm đã ngừng hoạt động"),
     /** Topping này không thuộc sản phẩm đã chọn. */
     TOPPING_007("TOPPING_007", "Topping này không thuộc sản phẩm đã chọn"),
+    /** Topping đang ngừng bán tại chi nhánh đã chọn. */
+    TOPPING_008("TOPPING_008", "Topping hiện không bán tại chi nhánh đã chọn"),
 
     /** Không tìm thấy sản phẩm. */
     PRODUCT_001("PRODUCT_001", "Không tìm thấy sản phẩm"),
@@ -170,6 +172,8 @@ public enum ErrorCode {
     PRODUCT_009("PRODUCT_009", "Biến thể sản phẩm đã ngừng hoạt động"),
     /** Biến thể này không thuộc sản phẩm đã chọn. */
     PRODUCT_010("PRODUCT_010", "Biến thể này không thuộc sản phẩm đã chọn"),
+    /** Sản phẩm đang ngừng bán tại chi nhánh đã chọn. */
+    PRODUCT_011("PRODUCT_011", "Sản phẩm hiện không bán tại chi nhánh đã chọn"),
 
     /** Không tìm thấy tồn kho trong ngày. */
     DAILY_STOCK_001("DAILY_STOCK_001", "Không tìm thấy tồn kho trong ngày"),
@@ -186,6 +190,10 @@ public enum ErrorCode {
     ORDER_002("ORDER_002", "Đơn hàng đã hết hạn và bị tự động từ chối"),
     /** Đơn hàng không còn ở trạng thái chờ xác nhận. */
     ORDER_003("ORDER_003", "Đơn hàng không còn ở trạng thái chờ xác nhận"),
+    /** Giá trong giỏ khác giá hiện tại của chi nhánh. */
+    ORDER_004("ORDER_004", "Giá món vừa thay đổi. Vui lòng kiểm tra lại giỏ hàng trước khi đặt"),
+    /** Thao tác với đơn hàng không hợp lệ, lý do nằm trong thông điệp của ngoại lệ. */
+    ORDER_005("ORDER_005", "Không thể thực hiện thao tác với đơn hàng"),
 
     /** Cổng thanh toán đang tạm thời không khả dụng. */
     PAYMENT_001("PAYMENT_001", "Cổng thanh toán đang tạm thời không khả dụng"),
@@ -238,7 +246,14 @@ public enum ErrorCode {
     /** Không tìm thấy dữ liệu chấm công hoặc lương. */
     ATTENDANCE_404("ATTENDANCE_404", "Không tìm thấy dữ liệu chấm công hoặc lương"),
     /** Trạng thái chấm công hoặc lương không cho phép thao tác. */
-    ATTENDANCE_409("ATTENDANCE_409", "Trạng thái chấm công hoặc lương không cho phép thao tác");
+    ATTENDANCE_409("ATTENDANCE_409", "Trạng thái chấm công hoặc lương không cho phép thao tác"),
+
+    /** Thông tin đối soát hoặc chốt quỹ không hợp lệ. */
+    RECONCILIATION_400("RECONCILIATION_400", "Thông tin chốt quỹ không hợp lệ"),
+    /** Không tìm thấy phiếu chốt quỹ. */
+    RECONCILIATION_404("RECONCILIATION_404", "Không tìm thấy phiếu chốt quỹ"),
+    /** Phiếu hoặc giao dịch đã thay đổi nên chưa thể thao tác. */
+    RECONCILIATION_409("RECONCILIATION_409", "Trạng thái phiếu chốt quỹ không cho phép thao tác");
 
     private final String code;
     private final String message;

@@ -29,6 +29,7 @@ import com.hoandev.pinedrink.service.SalesReconciliationService;
 import com.hoandev.pinedrink.service.ReportJobService;
 import com.hoandev.pinedrink.service.ReportStorageService;
 import com.hoandev.pinedrink.service.SalesDetailReportService;
+import com.hoandev.pinedrink.utils.Constants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
@@ -48,7 +49,6 @@ import static com.hoandev.pinedrink.utils.Constants.RECONCILIATION_VIEW;
 @Service
 @Slf4j
 public class ReportJobServiceImpl implements ReportJobService {
-    private static final long MAX_REPORT_RANGE_DAYS = 366;
     private static final String NO_BRANCH_ACCESS = "__NO_BRANCH_ACCESS__";
 
     private final ExportRequestRepository exportRequestRepository;
@@ -375,7 +375,7 @@ public class ReportJobServiceImpl implements ReportJobService {
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
             throw new BaseException(ErrorCode.REPORT_004);
         }
-        if (fromDate != null && toDate != null && java.time.temporal.ChronoUnit.DAYS.between(fromDate, toDate) > MAX_REPORT_RANGE_DAYS) {
+        if (fromDate != null && toDate != null && java.time.temporal.ChronoUnit.DAYS.between(fromDate, toDate) > Constants.MAX_REPORT_RANGE_DAYS) {
             throw new BaseException(ErrorCode.REPORT_007);
         }
     }

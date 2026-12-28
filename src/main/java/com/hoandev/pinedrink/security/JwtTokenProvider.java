@@ -1,5 +1,8 @@
 package com.hoandev.pinedrink.security;
 
+import java.util.UUID;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,6 +21,8 @@ import org.springframework.security.core.GrantedAuthority;
 @Component
 public class JwtTokenProvider {
 
+    private static final String TYPE_CLAIM = "type";
+    private static final String RESET_TYPE = "reset";
     private final SecretKey key;
     private final long accessTokenExpirationSeconds;
     private final long refreshTokenExpirationSeconds;
@@ -76,6 +81,8 @@ public class JwtTokenProvider {
 
         return Jwts.builder()
                 .subject("refresh")
+                // Hai lần đăng nhập trong cùng một giây vẫn phải nhận token khác nhau.
+                .id(UUID.randomUUID().toString())
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(key)
@@ -95,11 +102,33 @@ public class JwtTokenProvider {
 
         return Jwts.builder()
                 .subject(userId)
-                .claim("type", "reset")
+                .claim(TYPE_CLAIM, RESET_TYPE)
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(key)
                 .compact();
+    }
+
+    /**
+     * Cho biết token chỉ dùng để đặt lại mật khẩu.
+     *
+     * @param claims nội dung token đã xác thực chữ ký
+     * @return {@code true} nếu là token đặt lại mật khẩu
+     */
+    public boolean isResetToken(Claims claims) {
+        return RESET_TYPE.equals(claims.get(TYPE_CLAIM, String.class));
+    }
+
+    /**
+     * Cho biết token được phát hành trước lần đổi mật khẩu gần nhất.
+     *
+     * @param claims nội dung token đã xác thực chữ ký
+     * @param passwordChangedAt thời điểm đổi mật khẩu, rỗng nếu chưa đổi
+     * @return {@code true} nếu token không còn hiệu lực
+     */
+    public boolean isIssuedBefore(Claims claims, LocalDateTime passwordChangedAt) {
+        return passwordChangedAt != null && claims.getIssuedAt().toInstant()
+                .isBefore(passwordChangedAt.atZone(ZoneId.systemDefault()).toInstant());
     }
 
     /**

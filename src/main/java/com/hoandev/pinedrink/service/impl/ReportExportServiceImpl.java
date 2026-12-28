@@ -1,5 +1,9 @@
 package com.hoandev.pinedrink.service.impl;
 
+import com.hoandev.pinedrink.entity.dto.request.Report.ProductReportRequest;
+import java.util.Optional;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.beans.factory.annotation.Value;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hoandev.pinedrink.entity.ExportRequest;
@@ -19,6 +23,7 @@ import com.hoandev.pinedrink.service.CashClosingReportService;
 import com.hoandev.pinedrink.service.ReportExportService;
 import com.hoandev.pinedrink.service.ReportStorageService;
 import com.hoandev.pinedrink.service.SalesDetailReportService;
+import com.hoandev.pinedrink.utils.Constants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -40,8 +45,6 @@ import java.util.List;
 @Service
 public class ReportExportServiceImpl implements ReportExportService {
 
-    private static final long MAX_REPORT_RANGE_DAYS = 366;
-
     private final ExportRequestRepository exportRequestRepository;
     private final JasperReportService jasperReportService;
     private final ReportStorageService reportStorageService;
@@ -50,6 +53,7 @@ public class ReportExportServiceImpl implements ReportExportService {
     private final ProductCatalogReportMapper productCatalogReportMapper;
     private final SalesDetailReportService salesDetailReportService;
     private final CashClosingReportService cashClosingReportService;
+    private final int asyncThresholdRows;
 
     /**
      * Khởi tạo thành phần xử lý xuất báo cáo với các phụ thuộc cần dùng.
@@ -70,7 +74,8 @@ public class ReportExportServiceImpl implements ReportExportService {
             ProductRepository productRepository,
             ProductCatalogReportMapper productCatalogReportMapper,
             SalesDetailReportService salesDetailReportService,
-            CashClosingReportService cashClosingReportService) {
+            CashClosingReportService cashClosingReportService,
+            @Value("${app.report.export.async-threshold-rows}") int asyncThresholdRows) {
         this.exportRequestRepository = exportRequestRepository;
         this.jasperReportService = jasperReportService;
         this.reportStorageService = reportStorageService;
@@ -79,6 +84,7 @@ public class ReportExportServiceImpl implements ReportExportService {
         this.productCatalogReportMapper = productCatalogReportMapper;
         this.salesDetailReportService = salesDetailReportService;
         this.cashClosingReportService = cashClosingReportService;
+        this.asyncThresholdRows = asyncThresholdRows;
     }
 
     /**
@@ -125,6 +131,21 @@ public class ReportExportServiceImpl implements ReportExportService {
             job.setCompletedAt(LocalDateTime.now());
             exportRequestRepository.save(job);
         }
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Optional<GeneratedReportFile> exportProductCatalogIfSmall(ProductReportRequest request) {
+        String status = normalizeFilter(request.status());
+        String categoryId = normalizeFilter(request.categoryId());
+        long total = productRepository.searchProductSummaries(null, categoryId, status, PageRequest.of(0, 1)).getTotalElements();
+        if (total >= asyncThresholdRows) {
+            return Optional.empty();
+        }
+        ProductCatalogReportDto data = productCatalogReportMapper.toReportDto(
+                productRepository.findProductCatalogReport(status, categoryId, null, null), status, categoryId);
+        return Optional.of(new GeneratedReportFile(
+                jasperReportService.generateProductCatalogPdf(data), "bao-cao-san-pham.pdf", ReportFileFormat.PDF));
     }
 
     /**
@@ -190,6 +211,7 @@ public class ReportExportServiceImpl implements ReportExportService {
             throw new BaseException(ErrorCode.REPORT_001);
         }
     }
+
     /**
      * Thực hiện query và lấy dữ liệu cho báo cáo.
      *
@@ -246,7 +268,7 @@ public class ReportExportServiceImpl implements ReportExportService {
         if (toDate != null && toDate.toLocalDate().minusDays(1).isAfter(today)) {
             throw new BaseException(ErrorCode.REPORT_006);
         }
-        if (fromDate != null && toDate != null && java.time.Duration.between(fromDate, toDate).toDays() > MAX_REPORT_RANGE_DAYS) {
+        if (fromDate != null && toDate != null && java.time.Duration.between(fromDate, toDate).toDays() > Constants.MAX_REPORT_RANGE_DAYS) {
             throw new BaseException(ErrorCode.REPORT_007);
         }
     }

@@ -3,6 +3,7 @@ package com.hoandev.pinedrink.queue.publisher;
 import com.hoandev.pinedrink.configuration.OrderProperties;
 import com.hoandev.pinedrink.entity.Order;
 import com.hoandev.pinedrink.entity.enums.OrderStatus;
+import com.hoandev.pinedrink.entity.enums.PaymentStatus;
 import com.hoandev.pinedrink.repository.OrderRepository;
 import com.hoandev.pinedrink.service.OrderExpiryService;
 import lombok.extern.slf4j.Slf4j;
@@ -47,8 +48,9 @@ public class OrderExpiryFallbackPublisher {
                 .minusMinutes(orderProperties.getExpire().getTimeoutMinutes());
 
         List<Order> expiredOrders = orderRepository
-                .findByStatusAndCreatedAtBefore(
+                .findByStatusAndPaymentStatusNotAndCreatedAtBefore(
                         OrderStatus.PENDING.getValue(),
+                        PaymentStatus.PAID.getValue(),
                         cutoff
                 );
 

@@ -1,21 +1,17 @@
 package com.hoandev.pinedrink.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.hoandev.pinedrink.entity.dto.report.GeneratedReportFile;
 import com.hoandev.pinedrink.entity.dto.request.Report.CreateReportJobRequest;
 import com.hoandev.pinedrink.entity.dto.request.Report.SalesDetailReportFilters;
 import com.hoandev.pinedrink.entity.dto.request.Report.SalesDetailReportRequest;
 import com.hoandev.pinedrink.entity.dto.response.BaseResponse;
 import com.hoandev.pinedrink.entity.dto.response.PageResponse;
-import com.hoandev.pinedrink.entity.enums.ReportFileFormat;
 import com.hoandev.pinedrink.entity.enums.ReportType;
 import com.hoandev.pinedrink.repository.result.SalesDetailReportResult;
 import com.hoandev.pinedrink.security.UserPrincipal;
 import com.hoandev.pinedrink.service.ReportJobService;
 import com.hoandev.pinedrink.service.SalesDetailReportService;
 import jakarta.validation.Valid;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,15 +22,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.nio.charset.StandardCharsets;
 
 /** API xem trước và kết xuất bảng kê chi tiết bán hàng. */
 @RestController
 @RequestMapping("/api/v1/reports/sales-detail")
 public class SalesReportController {
-    private static final MediaType XLSX_MEDIA_TYPE = MediaType.parseMediaType(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-
     private final SalesDetailReportService salesDetailReportService;
     private final ReportJobService reportJobService;
     private final ObjectMapper objectMapper;
@@ -69,7 +61,7 @@ public class SalesReportController {
             @AuthenticationPrincipal UserPrincipal principal) {
         var file = salesDetailReportService.exportIfSmall(request);
         if (file.isPresent()) {
-            return download(file.get());
+            return ReportFileResponse.of(file.get());
         }
 
         var filters = new SalesDetailReportFilters(request.getFromDate(), request.getToDate(), request.getProductId());
@@ -82,16 +74,5 @@ public class SalesReportController {
         return ResponseEntity.accepted()
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(BaseResponse.success(reportJobService.createJob(jobRequest, principal.getId())));
-    }
-
-    private ResponseEntity<byte[]> download(GeneratedReportFile file) {
-        MediaType mediaType = file.format() == ReportFileFormat.PDF ? MediaType.APPLICATION_PDF : XLSX_MEDIA_TYPE;
-        return ResponseEntity.ok()
-                .contentType(mediaType)
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                        .filename(file.filename(), StandardCharsets.UTF_8)
-                        .build()
-                        .toString())
-                .body(file.content());
     }
 }

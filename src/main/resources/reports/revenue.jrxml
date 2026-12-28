@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="revenue" pageWidth="842" pageHeight="595" orientation="Landscape" columnWidth="802"
+              leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" whenNoDataType="AllSectionsNoDetail">
+    <style name="Base" isDefault="true" fontName="Liberation Serif" fontSize="10"/>
+    <style name="Header" style="Base" mode="Opaque" backcolor="#14532D" forecolor="#FFFFFF" isBold="true">
+        <box leftPadding="4" rightPadding="4" topPadding="3" bottomPadding="3"><pen lineWidth="0.5" lineColor="#D1D5DB"/></box>
+    </style>
+    <style name="Cell" style="Base">
+        <box leftPadding="4" rightPadding="4" topPadding="3" bottomPadding="3"><pen lineWidth="0.5" lineColor="#D1D5DB"/></box>
+    </style>
+    <style name="Total" style="Cell" mode="Opaque" backcolor="#E8F0E4" isBold="true"/>
+
+    <parameter name="branchName" class="java.lang.String"/>
+    <parameter name="dateRange" class="java.lang.String"/>
+    <parameter name="periodTitle" class="java.lang.String"/>
+    <parameter name="totalOrders" class="java.lang.Long"/>
+    <parameter name="totalGoods" class="java.math.BigDecimal"/>
+    <parameter name="totalDiscount" class="java.math.BigDecimal"/>
+    <parameter name="totalDelivery" class="java.math.BigDecimal"/>
+    <parameter name="totalRevenue" class="java.math.BigDecimal"/>
+    <parameter name="totalAverage" class="java.math.BigDecimal"/>
+
+    <field name="period" class="java.lang.String"/>
+    <field name="branchCode" class="java.lang.String"/>
+    <field name="branchName" class="java.lang.String"/>
+    <field name="orders" class="java.lang.Long"/>
+    <field name="goodsAmount" class="java.math.BigDecimal"/>
+    <field name="discountAmount" class="java.math.BigDecimal"/>
+    <field name="deliveryFee" class="java.math.BigDecimal"/>
+    <field name="revenue" class="java.math.BigDecimal"/>
+    <field name="averageOrderValue" class="java.math.BigDecimal"/>
+
+    <title>
+        <band height="68">
+            <staticText>
+                <reportElement x="0" y="0" width="802" height="28"/>
+                <textElement textAlignment="Center"><font size="16" isBold="true"/></textElement>
+                <text><![CDATA[BÁO CÁO DOANH THU THEO CHI NHÁNH]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="0" y="30" width="802" height="16"/>
+                <textElement textAlignment="Center"/>
+                <textFieldExpression><![CDATA["Chi nhánh: " + $P{branchName} + "  |  Khoảng ngày: " + $P{dateRange}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="0" y="46" width="802" height="16"/>
+                <textElement textAlignment="Center"><font isItalic="true"/></textElement>
+                <textFieldExpression><![CDATA["Đơn vị: đồng. Tính theo ngày hoàn tất đơn. Doanh thu = Tiền hàng - Giảm giá + Phí giao hàng."]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+
+    <columnHeader>
+        <band height="26">
+            <textField><reportElement style="Header" x="0" y="0" width="75" height="26"/><textElement textAlignment="Center" verticalAlignment="Middle"/><textFieldExpression><![CDATA[$P{periodTitle}]]></textFieldExpression></textField>
+            <staticText><reportElement style="Header" x="75" y="0" width="85" height="26"/><textElement textAlignment="Center" verticalAlignment="Middle"/><text><![CDATA[Mã chi nhánh]]></text></staticText>
+            <staticText><reportElement style="Header" x="160" y="0" width="187" height="26"/><textElement textAlignment="Center" verticalAlignment="Middle"/><text><![CDATA[Tên chi nhánh]]></text></staticText>
+            <staticText><reportElement style="Header" x="347" y="0" width="55" height="26"/><textElement textAlignment="Center" verticalAlignment="Middle"/><text><![CDATA[Số đơn]]></text></staticText>
+            <staticText><reportElement style="Header" x="402" y="0" width="85" height="26"/><textElement textAlignment="Center" verticalAlignment="Middle"/><text><![CDATA[Tiền hàng]]></text></staticText>
+            <staticText><reportElement style="Header" x="487" y="0" width="75" height="26"/><textElement textAlignment="Center" verticalAlignment="Middle"/><text><![CDATA[Giảm giá]]></text></staticText>
+            <staticText><reportElement style="Header" x="562" y="0" width="75" height="26"/><textElement textAlignment="Center" verticalAlignment="Middle"/><text><![CDATA[Phí giao hàng]]></text></staticText>
+            <staticText><reportElement style="Header" x="637" y="0" width="90" height="26"/><textElement textAlignment="Center" verticalAlignment="Middle"/><text><![CDATA[Doanh thu]]></text></staticText>
+            <staticText><reportElement style="Header" x="727" y="0" width="75" height="26"/><textElement textAlignment="Center" verticalAlignment="Middle"/><text><![CDATA[TB mỗi đơn]]></text></staticText>
+        </band>
+    </columnHeader>
+
+    <detail>
+        <band height="24" splitType="Prevent">
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true"><reportElement style="Cell" stretchType="ContainerHeight" x="0" y="0" width="75" height="24"/><textElement textAlignment="Center" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$F{period}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true"><reportElement style="Cell" stretchType="ContainerHeight" x="75" y="0" width="85" height="24"/><textElement textAlignment="Left" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$F{branchCode}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true"><reportElement style="Cell" stretchType="ContainerHeight" x="160" y="0" width="187" height="24"/><textElement textAlignment="Left" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$F{branchName}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true" pattern="#,##0"><reportElement style="Cell" stretchType="ContainerHeight" x="347" y="0" width="55" height="24"/><textElement textAlignment="Right" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$F{orders}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true" pattern="#,##0"><reportElement style="Cell" stretchType="ContainerHeight" x="402" y="0" width="85" height="24"/><textElement textAlignment="Right" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$F{goodsAmount}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true" pattern="#,##0"><reportElement style="Cell" stretchType="ContainerHeight" x="487" y="0" width="75" height="24"/><textElement textAlignment="Right" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$F{discountAmount}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true" pattern="#,##0"><reportElement style="Cell" stretchType="ContainerHeight" x="562" y="0" width="75" height="24"/><textElement textAlignment="Right" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$F{deliveryFee}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true" pattern="#,##0"><reportElement style="Cell" stretchType="ContainerHeight" x="637" y="0" width="90" height="24"/><textElement textAlignment="Right" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$F{revenue}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true" pattern="#,##0"><reportElement style="Cell" stretchType="ContainerHeight" x="727" y="0" width="75" height="24"/><textElement textAlignment="Right" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$F{averageOrderValue}]]></textFieldExpression></textField>
+        </band>
+    </detail>
+
+    <pageFooter>
+        <band height="20">
+            <textField>
+                <reportElement x="652" y="2" width="150" height="16"/>
+                <textElement textAlignment="Right"/>
+                <textFieldExpression><![CDATA["Trang " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+
+    <summary>
+        <band height="26">
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true"><reportElement style="Total" stretchType="ContainerHeight" x="0" y="0" width="347" height="26"/><textElement textAlignment="Right" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA["Tổng cộng"]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true" pattern="#,##0"><reportElement style="Total" stretchType="ContainerHeight" x="347" y="0" width="55" height="26"/><textElement textAlignment="Right" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$P{totalOrders}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true" pattern="#,##0"><reportElement style="Total" stretchType="ContainerHeight" x="402" y="0" width="85" height="26"/><textElement textAlignment="Right" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$P{totalGoods}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true" pattern="#,##0"><reportElement style="Total" stretchType="ContainerHeight" x="487" y="0" width="75" height="26"/><textElement textAlignment="Right" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$P{totalDiscount}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true" pattern="#,##0"><reportElement style="Total" stretchType="ContainerHeight" x="562" y="0" width="75" height="26"/><textElement textAlignment="Right" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$P{totalDelivery}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true" pattern="#,##0"><reportElement style="Total" stretchType="ContainerHeight" x="637" y="0" width="90" height="26"/><textElement textAlignment="Right" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$P{totalRevenue}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true" pattern="#,##0"><reportElement style="Total" stretchType="ContainerHeight" x="727" y="0" width="75" height="26"/><textElement textAlignment="Right" verticalAlignment="Middle"></textElement><textFieldExpression><![CDATA[$P{totalAverage}]]></textFieldExpression></textField>
+        </band>
+    </summary>
+</jasperReport>
